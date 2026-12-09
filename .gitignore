@@ -1,0 +1,23 @@
+# Fichiers confidentiels — ne jamais publier
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+credentials*.json
+
+# Fichiers système et outils locaux
+.DS_Store
+node_modules/
+.netlify/
+.claude/settings.local.json
+
+# Brouillons et captures (à garder hors du site publié)
+Capture d*.png
+Screenshot*.png
+*.zip
+
+# Photos sources du configurateur (originaux, non publiés)
+studio-sources/
