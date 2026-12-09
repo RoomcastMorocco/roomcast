@@ -472,7 +472,7 @@ body {
 @media (max-width: 900px) {
   .nav { padding: 0 24px; }
   .nav-links { display: none; }
-  .mobile-nav { display: flex; }
+  .mobile-nav { display: flex; top: 0; } /* la barre du logo n'est pas épinglée : le menu se colle en haut, sans espace vide */
   .hero { padding: 48px 24px 40px; }
   .hero h1 { font-size: 36px; }
   .badges { flex-wrap: wrap; }
@@ -725,8 +725,8 @@ body {
     <div class="pc">
       <div class="pc-name">Session mobile</div>
       <div class="pc-sub">Session unique, tous équipements inclus</div>
-      <div class="pc-val">4 500 DH</div>
-      <div class="pc-unit">par session (jusqu'à 2h)</div>
+      <div class="pc-val">Sur devis</div>
+      <div class="pc-unit">tarif en cours de mise à jour</div>
       <ul class="pc-feats">
         <li>Dispositif complet 3 caméras</li>
         <li>Son broadcast SM7B</li>
@@ -740,8 +740,8 @@ body {
       <span class="rec-badge">Recommandé</span>
       <div class="pc-name">Abonnement mensuel</div>
       <div class="pc-sub">Le moyen le plus rentable de construire une série régulière</div>
-      <div class="pc-val">16 000 DH</div>
-      <div class="pc-unit">par mois (jusqu'à 2h/session)</div>
+      <div class="pc-val">Sur devis</div>
+      <div class="pc-unit">tarif en cours de mise à jour</div>
       <ul class="pc-feats">
         <li>4 sessions par mois (2h chacune)</li>
         <li>Créneaux prioritaires</li>
@@ -755,8 +755,8 @@ body {
     <div class="pc">
       <div class="pc-name">Série corporate</div>
       <div class="pc-sub">Le programme podcast de marque complet pour les entreprises</div>
-      <div class="pc-val">34 500 DH</div>
-      <div class="pc-unit">par série (jusqu'à 2h/session)</div>
+      <div class="pc-val">Sur devis</div>
+      <div class="pc-unit">tarif en cours de mise à jour</div>
       <ul class="pc-feats">
         <li>8 épisodes intégralement produits</li>
         <li>Stratégie de marque &amp; podcast</li>
@@ -770,8 +770,8 @@ body {
     <div class="pc">
       <div class="pc-name">Post-production seule</div>
       <div class="pc-sub">Envoyez vos rushes, nous gérons le reste</div>
-      <div class="pc-val">1 600 DH</div>
-      <div class="pc-unit">par épisode (jusqu'à 2h)</div>
+      <div class="pc-val">Sur devis</div>
+      <div class="pc-unit">tarif en cours de mise à jour</div>
       <ul class="pc-feats">
         <li>Montage complet &amp; étalonnage colorimétrique</li>
         <li>Mix et mastering audio</li>
@@ -782,8 +782,8 @@ body {
     </div>
   </div>
   <div class="options-row">
-    <div class="opt"><span class="opt-name">Backdrop personnalisé</span><span class="opt-price">+ 1 000 DH</span></div>
-    <div class="opt"><span class="opt-name">Téléprompteur</span><span class="opt-price">+ 600 DH</span></div>
+    <div class="opt"><span class="opt-name">Backdrop personnalisé</span><span class="opt-price">sur demande</span></div>
+    <div class="opt"><span class="opt-name">Téléprompteur</span><span class="opt-price">sur demande</span></div>
     <div class="opt"><span class="opt-name">Livraison express</span><span class="opt-price">sur demande</span></div>
   </div>
 </section>
@@ -899,29 +899,29 @@ body {
         <h2>Choisissez votre formule.</h2>
         <p class="bk-sub">Sélectionnez la formule qui correspond le mieux à votre projet.</p>
         <div class="bk-pkg-grid" id="bkPkgGrid">
-          <label class="bk-pkg" data-name="Session mobile" data-price="4 500 DH">
+          <label class="bk-pkg" data-name="Session mobile" data-price="0">
             <input type="radio" name="bkpkg" value="Session mobile">
             <span class="bk-pkg-check"></span>
             <div class="bk-pkg-name">Session mobile</div>
-            <div class="bk-pkg-price">4 500 DH / session</div>
+            <div class="bk-pkg-price">Tarif sur demande</div>
           </label>
-          <label class="bk-pkg" data-name="Abonnement mensuel" data-price="16 000 DH">
+          <label class="bk-pkg" data-name="Abonnement mensuel" data-price="0">
             <input type="radio" name="bkpkg" value="Abonnement mensuel">
             <span class="bk-pkg-check"></span>
             <div class="bk-pkg-name">Abonnement mensuel</div>
-            <div class="bk-pkg-price">16 000 DH / mois</div>
+            <div class="bk-pkg-price">Tarif sur demande</div>
           </label>
-          <label class="bk-pkg" data-name="Série corporate" data-price="34 500 DH">
+          <label class="bk-pkg" data-name="Série corporate" data-price="0">
             <input type="radio" name="bkpkg" value="Série corporate">
             <span class="bk-pkg-check"></span>
             <div class="bk-pkg-name">Série corporate</div>
-            <div class="bk-pkg-price">34 500 DH / série</div>
+            <div class="bk-pkg-price">Tarif sur demande</div>
           </label>
-          <label class="bk-pkg" data-name="Post-production seule" data-price="1 600 DH">
+          <label class="bk-pkg" data-name="Post-production seule" data-price="0">
             <input type="radio" name="bkpkg" value="Post-production seule">
             <span class="bk-pkg-check"></span>
             <div class="bk-pkg-name">Post-production seule</div>
-            <div class="bk-pkg-price">1 600 DH / épisode</div>
+            <div class="bk-pkg-price">Tarif sur demande</div>
           </label>
         </div>
         <p class="bk-error" id="bkErrorStep1">Merci de choisir une formule pour continuer.</p>
@@ -947,12 +947,12 @@ body {
           <label for="bkExtraHours">Heures supplémentaires <span style="color:var(--ink3);">(session de base : 2h, 8h max)</span></label>
           <select id="bkExtraHours" onchange="bkUpdateExtraHours()">
             <option value="0">Aucune — 2h incluses</option>
-            <option value="1">+ 1h supplémentaire — +2 000 DH</option>
-            <option value="2">+ 2h supplémentaires — +4 000 DH</option>
-            <option value="3">+ 3h supplémentaires — +6 000 DH</option>
-            <option value="4">+ 4h supplémentaires — +8 000 DH</option>
-            <option value="5">+ 5h supplémentaires — +10 000 DH</option>
-            <option value="6">+ 6h supplémentaires — +12 000 DH</option>
+            <option value="1">+ 1h supplémentaire</option>
+            <option value="2">+ 2h supplémentaires</option>
+            <option value="3">+ 3h supplémentaires</option>
+            <option value="4">+ 4h supplémentaires</option>
+            <option value="5">+ 5h supplémentaires</option>
+            <option value="6">+ 6h supplémentaires</option>
           </select>
         </div>
         <p class="bk-error" id="bkErrorStep2">Merci de choisir une date et un créneau horaire.</p>

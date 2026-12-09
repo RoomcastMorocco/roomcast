@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────────────────────
-   ROOMCAST — Configurateur studio (moteur + interface)
+   ROOMCAST — Configurateur studio (moteur + interface), version 2
    Données : studio.config.js · Styles : configurator.css
    Aucune dépendance externe.
    ───────────────────────────────────────────────────────────── */
@@ -11,12 +11,16 @@
   if (!CAT || !host) return;
 
   var STORE_KEY = 'roomcast.studio.v' + (CAT.version || 1);
-  var FIX = CAT.lights.fixtures;
-  var REF = CAT.lights.reference;
+  var LIGHTS = CAT.lights, FIX = LIGHTS.fixtures, REF = LIGHTS.reference, AUD = CAT.audio;
+  var MAX_SETUPS = CAT.maxSetups > 0 ? CAT.maxSetups : Infinity;
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ══════════════ Utilitaires ══════════════ */
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
-  function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  function byId(list, id) { for (var i = 0; i < (list || []).length; i++) if (list[i].id === id) return list[i]; return null; }
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
   function h(tag, attrs, kids) {
     var n = document.createElement(tag);
     if (attrs) for (var k in attrs) {
@@ -30,7 +34,27 @@
     (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return n;
   }
-  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  var SVG = {
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    reset: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>',
+    close: '<path d="M7 7l10 10M17 7L7 17"/>',
+    next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    prev: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    land: '<rect x="3" y="7" width="18" height="10" rx="1.5"/>',
+    port: '<rect x="7" y="3" width="10" height="18" rx="1.5"/>',
+    move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>'
+  };
+  function icon(name, cls) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('class', 'rcfg-ico' + (cls ? ' ' + cls : ''));
+    s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = SVG[name];
+    return s;
+  }
 
   /* ══════════════ Couleur de la lumière ══════════════ */
   function srgbToLin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -54,7 +78,6 @@
     return [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]][i % 6];
   }
   var WB = kelvinRGB(REF.kelvin).map(srgbToLin); // balance des blancs de la prise de vue
-  // Couleur linéaire relative à la balance des blancs, sans l'intensité
   function lightTint(l) {
     var k = kelvinRGB(l.kelvin).map(srgbToLin), hu = hueRGB(l.hue), s = l.saturation / 100;
     return [0, 1, 2].map(function (i) { return (1 - s) * (k[i] / WB[i]) + s * hu[i]; });
@@ -65,75 +88,159 @@
     return t.map(function (v) { return v * p; });
   }
   function tintCss(l) {
+    if (!l.on) return '#1a1a1a';
     var t = lightTint(l), m = Math.max(t[0], t[1], t[2]) || 1;
     return 'rgb(' + t.map(function (v) { return Math.round(linToSrgb(v / m) * 255); }).join(',') + ')';
   }
 
+  /* ══════════════ Équipement : attribution automatique selon les stocks ══════════════ */
+  function stockOf(m) { return m.stock == null ? Infinity : m.stock; }
+  function totalStock(group) { return group.models.reduce(function (t, m) { return t + stockOf(m); }, 0); }
+  // Quantités proposées (jamais au-delà du stock total, jamais affiché)
+  function counts(group) { return group.counts.filter(function (n) { return n <= totalStock(group); }); }
+  // Modèles attribués pour n éléments, dans l'ordre de priorité du catalogue
+  function autoMix(group, n) {
+    var mix = {}, left = n;
+    group.models.forEach(function (m) { var k = Math.min(left, stockOf(m)); if (k > 0) { mix[m.id] = k; left -= k; } });
+    return mix;
+  }
+  function mixLabel(group, mix) {
+    return group.models.filter(function (m) { return mix[m.id]; })
+      .map(function (m) { return (mix[m.id] > 1 ? mix[m.id] + ' × ' : '') + m.label; }).join(' + ');
+  }
+
+  /* ══════════════ Catalogue : mobilier et photos ══════════════ */
+  var ANGLES = CAT.angles.filter(function (a) {
+    return Object.keys(CAT.photos).some(function (k) { return k.split('/')[0] === a.id; });
+  });
+  if (!ANGLES.length) ANGLES = [CAT.angles[0]];
+  function photoExists(angle, wall, photo) { return !!CAT.photos[angle + '/' + wall + '/' + photo]; }
+  function photoFile(angle, wall, photo) { return angle + '/' + wall + '__' + photo; }
+  function setupDef(s) { return byId(CAT.setups, s.setup) || CAT.setups[0]; }
+  function seatDef(s) { var d = setupDef(s); return d.seats ? (byId(d.seats, s.seatBy[d.id]) || d.seats[0]) : null; }
+  function addSeatDef(s) { var sd = seatDef(s); return sd ? (sd.addSeat || null) : (setupDef(s).addSeat || null); }
+  function dblKey(s) { var sd = seatDef(s); return setupDef(s).id + (sd ? '/' + sd.id : ''); }
+  function isDouble(s) { return !!(addSeatDef(s) && s.double[dblKey(s)]); }
+  function soloPhoto(s) { var sd = seatDef(s); return sd ? sd.photo : setupDef(s).photo; }
+  function photoOf(s) { return isDouble(s) ? addSeatDef(s).photo : soloPhoto(s); }
+  function furnitureLabel(s) {
+    var d = setupDef(s), sd = seatDef(s);
+    if (sd) return sd.photo === d.photo ? d.label + ', sans chaise' : d.label + ' + ' + (isDouble(s) ? sd.addSeat.label : sd.label.toLowerCase());
+    return isDouble(s) ? d.addSeat.label : d.label;
+  }
+  // Nombre de personnes assises dans le décor (sert au nombre de micros proposé)
+  function placesOf(s) {
+    var d = setupDef(s), sd = seatDef(s), n = sd ? (sd.places || 0) : (d.places || 0);
+    return isDouble(s) ? n + 1 : n;
+  }
+  function suggestedMics(s) {
+    var c = counts(AUD.mics), want = Math.max(1, placesOf(s)), best = c[0];
+    c.forEach(function (n) { if (n <= want) best = n; });
+    return best;
+  }
+  function wallLabel(id) { var w = byId(CAT.walls, id); return w ? w.label : id; }
+  function standOK(st, s) {
+    if (st.requires && st.requires.setups && st.requires.setups.indexOf(s.setup) < 0) return false;
+    return stockOf(st) >= s.mics;
+  }
+  function standText(st) { return st.short ? st.short.toLowerCase() + ' (' + st.label + ')' : st.label; }
+  function standsFor(s) { return AUD.stands.filter(function (st) { return standOK(st, s); }); }
+  function standOf(s) {
+    var p = byId(AUD.stands, s.stand);
+    return p && standOK(p, s) ? p : (standsFor(s)[0] || AUD.stands[0]);
+  }
+
   /* ══════════════ État ══════════════ */
   function refLight() { return { on: REF.on, intensity: REF.intensity, kelvin: REF.kelvin, hue: REF.hue, saturation: REF.saturation }; }
-  var CHOICES = CAT.choices || [];
-  // Un choix n'est proposé que si ses conditions (showIf) sont remplies
-  function choiceActive(c, st) {
-    var cond = c.showIf || {};
-    return Object.keys(cond).every(function (k) { return (st || state).choices[k] === cond[k]; });
+  function lightsDefault() { var o = {}; FIX.forEach(function (f) { o[f.id] = refLight(); }); return o; }
+  function applyLight(l, r) {
+    var kv = LIGHTS.kelvin;
+    if (!r || typeof r !== 'object') return l;
+    if ('on' in r) l.on = !!r.on;
+    if (isFinite(r.intensity)) l.intensity = clamp(Math.round(r.intensity), 0, 100);
+    if (isFinite(r.kelvin)) l.kelvin = clamp(Math.round(r.kelvin), kv.min, kv.max);
+    if (isFinite(r.hue)) l.hue = ((Math.round(r.hue) % 360) + 360) % 360;
+    if (isFinite(r.saturation)) l.saturation = clamp(Math.round(r.saturation), 0, 100);
+    return l;
   }
-  function photoKey(s) { return s.angle + '/' + s.wall + '/' + s.seat; }
-  function hasPhoto(s) { return !!CAT.photos[photoKey(s)]; }
-  function inAnyPhoto(kind, id) {
-    var idx = { angle: 0, wall: 1, seat: 2 }[kind];
-    return Object.keys(CAT.photos).some(function (k) { return k.split('/')[idx] === id; });
+  function baseSetup() {
+    return {
+      wall: CAT.walls[0].id, setup: CAT.setups[0].id, seatBy: {}, double: {},
+      angle: ANGLES[0].id, aspect: '16:9', zoom: 1, cx: 0.5, cy: 0.5, lights: lightsDefault(),
+      mics: counts(AUD.mics)[0], micsAuto: true, stand: AUD.stands[0].id,
+      phones: counts(AUD.phones)[0]
+    };
   }
-  function listFor(kind) {
-    var list = { wall: CAT.walls, seat: CAT.seats, angle: CAT.angles }[kind];
-    if (!CAT.hideMissing) return list;
-    var f = list.filter(function (o) { return inAnyPhoto(kind, o.id); });
-    return f.length ? f : list;
+  // Applique des réglages (mémorisés ou du catalogue) en ne gardant que les valeurs valides
+  function applySetup(d, raw) {
+    if (!raw || typeof raw !== 'object') return d;
+    if (byId(CAT.walls, raw.wall)) d.wall = raw.wall;
+    if (byId(CAT.setups, raw.setup)) d.setup = raw.setup;
+    CAT.setups.forEach(function (x) {
+      if (!x.seats) return;
+      var v = raw.seatBy && raw.seatBy[x.id];
+      if (byId(x.seats, v)) d.seatBy[x.id] = v;
+      if (raw.seat && x.id === d.setup && byId(x.seats, raw.seat)) d.seatBy[x.id] = raw.seat;
+    });
+    if (raw.double && typeof raw.double === 'object') for (var k in raw.double) d.double[k] = !!raw.double[k];
+    if (raw.double === true) d.double[dblKey(d)] = true;
+    if (byId(ANGLES, raw.angle)) d.angle = raw.angle;
+    if (raw.aspect === '16:9' || raw.aspect === '9:16') d.aspect = raw.aspect;
+    if (isFinite(raw.zoom)) d.zoom = clamp(+raw.zoom, 1, 3);
+    if (isFinite(raw.cx)) d.cx = clamp(+raw.cx, 0, 1);
+    if (isFinite(raw.cy)) d.cy = clamp(+raw.cy, 0, 1);
+    if (raw.lights) FIX.forEach(function (f) { applyLight(d.lights[f.id], raw.lights[f.id]); });
+    ['mics', 'phones'].forEach(function (k) { if (counts(AUD[k]).indexOf(raw[k]) >= 0) d[k] = raw[k]; });
+    if ('micsAuto' in raw) d.micsAuto = !!raw.micsAuto;
+    else if (counts(AUD.mics).indexOf(raw.mics) >= 0) d.micsAuto = false;
+    if (d.micsAuto) d.mics = suggestedMics(d);
+    if (byId(AUD.stands, raw.stand)) d.stand = raw.stand;
+    return d;
+  }
+  var START = CAT.start || {};
+  function setupDefaults() { return applySetup(baseSetup(), START.setup); }
+  function applyGlobal(d, raw) {
+    if (!raw || typeof raw !== 'object') return d;
+    if (byId(CAT.sessions, raw.session)) d.session = raw.session;
+    if (byId(CAT.cameras, raw.camera)) d.camera = raw.camera;
+    if (byId(CAT.cameraCard, raw.cameraCard)) d.cameraCard = raw.cameraCard;
+    if (byId(AUD.media, raw.media)) d.media = raw.media;
+    if (isFinite(raw.hours)) d.hours = clamp(Math.round(raw.hours), 1, 8);
+    return d;
   }
   function defaults() {
-    var lights = {};
-    FIX.forEach(function (f) { lights[f.id] = refLight(); });
-    var st = CAT.start || {};
-    function first(kind) { var l = listFor(kind); return (byId(l, st[kind]) || l[0]).id; }
-    var choices = {};
-    CHOICES.forEach(function (c) { choices[c.id] = (byId(c.options, c.default) || c.options[0]).id; });
-    return {
-      wall: first('wall'), seat: first('seat'), angle: first('angle'),
-      aspect: '16:9', zoom: 1, cx: 0.5, cy: 0.5, lights: lights, choices: choices, touched: false
-    };
+    var d = applyGlobal({
+      session: CAT.sessions[CAT.sessions.length - 1].id, camera: CAT.cameras[0].id,
+      cameraCard: CAT.cameraCard[0].id, media: AUD.media[0].id, hours: 2
+    }, START);
+    d.setups = [setupDefaults()]; d.active = 0; d.touched = false;
+    return d;
   }
   function sanitize(raw) {
     var d = defaults();
     if (!raw || typeof raw !== 'object') return d;
-    ['wall', 'seat', 'angle'].forEach(function (k) { if (byId(listFor(k), raw[k])) d[k] = raw[k]; });
-    if (raw.aspect === '9:16') d.aspect = '9:16';
-    if (isFinite(raw.zoom)) d.zoom = clamp(+raw.zoom, 1, 3);
-    if (isFinite(raw.cx)) d.cx = clamp(+raw.cx, 0, 1);
-    if (isFinite(raw.cy)) d.cy = clamp(+raw.cy, 0, 1);
-    var kv = CAT.lights.kelvin;
-    FIX.forEach(function (f) {
-      var r = raw.lights && raw.lights[f.id];
-      if (!r) return;
-      var l = d.lights[f.id];
-      l.on = !!r.on;
-      if (isFinite(r.intensity)) l.intensity = clamp(Math.round(r.intensity), 0, 100);
-      if (isFinite(r.kelvin)) l.kelvin = clamp(Math.round(r.kelvin), kv.min, kv.max);
-      if (isFinite(r.hue)) l.hue = ((Math.round(r.hue) % 360) + 360) % 360;
-      if (isFinite(r.saturation)) l.saturation = clamp(Math.round(r.saturation), 0, 100);
-    });
-    CHOICES.forEach(function (c) {
-      var v = raw.choices && raw.choices[c.id];
-      if (byId(c.options, v)) d.choices[c.id] = v;
-    });
+    applyGlobal(d, raw);
+    if (Array.isArray(raw.setups) && raw.setups.length) {
+      d.setups = raw.setups.slice(0, MAX_SETUPS).map(function (r) { return applySetup(setupDefaults(), r); });
+    }
+    d.active = clamp(Math.round(+raw.active || 0), 0, d.setups.length - 1);
     d.touched = !!raw.touched;
     return d;
   }
   var state;
   try { state = sanitize(JSON.parse(localStorage.getItem(STORE_KEY))); } catch (e) { state = defaults(); }
+  function cur() { return state.setups[state.active]; }
+  function isAV() { return state.session === 'av'; }
+  function angleOf(s) { return isAV() && byId(ANGLES, s.angle) ? s.angle : ANGLES[0].id; }
+
   var saveTimer = null;
-  function save() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }, 250);
+  function saveNow() {
+    clearTimeout(saveTimer); saveTimer = null;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
   }
+  function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }
+  window.addEventListener('pagehide', function () { if (saveTimer) saveNow(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && saveTimer) saveNow(); });
 
   /* ══════════════ Rendu WebGL ══════════════ */
   var VS = 'attribute vec2 aPos;varying vec2 vUv;void main(){vUv=aPos*0.5+0.5;gl_Position=vec4(aPos,0.0,1.0);}';
@@ -150,7 +257,7 @@
     '  vec2 t=vec2(uView.x+(vUv.x-0.5)*uView.z,uView.y-(vUv.y-0.5)*uView.w);',
     '  vec3 base=toLin(texture2D(uBase,t).rgb);vec3 col;',
     '  if(uPasses>0.5){',
-    // Passes lumière : la lumière s'additionne (transport lumineux linéaire)
+    // Trois prises de vue : éteint + gauche seul + droite seul (la lumière s'additionne)
     '    vec3 l=max(toLin(texture2D(uPassL,t).rgb)-base,0.0);',
     '    vec3 r=max(toLin(texture2D(uPassR,t).rgb)-base,0.0);',
     '    col=base+l*uColL+r*uColR;',
@@ -169,8 +276,8 @@
   ].join('\n');
 
   function createGL(canvas) {
-    var gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false, alpha: false }) ||
-             canvas.getContext('experimental-webgl');
+    var opts = { antialias: false, premultipliedAlpha: false, alpha: false, preserveDrawingBuffer: true };
+    var gl = canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts);
     if (!gl) return null;
     function sh(type, src) {
       var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -259,9 +366,7 @@
     return imgCache[url];
   }
   // AVIF d'abord, JPEG en secours
-  function loadImage(stem) {
-    return loadOne(stem + '.avif').catch(function () { return loadOne(stem + '.jpg'); });
-  }
+  function loadImage(stem) { return loadOne(stem + '.avif').catch(function () { return loadOne(stem + '.jpg'); }); }
   var placeholders = {};
   function placeholder(wallId) {
     if (placeholders[wallId]) return placeholders[wallId];
@@ -278,131 +383,207 @@
     for (var i = 0; i < ws.length; i++) if (ws[i] >= need) return ws[i];
     return ws[ws.length - 1];
   }
+  // Petite image (vignette) avec repli JPEG
+  function photoImg(file, cls) {
+    var im = h('img', { class: cls || '', alt: '', decoding: 'async', draggable: 'false' });
+    im.onerror = function () {
+      if (/\.avif$/.test(im.src)) im.src = im.src.replace(/\.avif$/, '.jpg');
+      else im.style.visibility = 'hidden';
+    };
+    setImg(im, file);
+    return im;
+  }
+  function setImg(im, file) {
+    var src = file ? CAT.imageBase + file + '-' + (CAT.imageWidths || [1280])[0] + '.avif' : '';
+    if (im._file === file) return;
+    im._file = file; im.style.visibility = file ? '' : 'hidden';
+    if (file) im.src = src; else im.removeAttribute('src');
+  }
+  // Visuel à afficher pour un décor (repli sur la version solo si le visuel manque)
+  function visualFor(s) {
+    var a = angleOf(s), ph = photoOf(s);
+    if (photoExists(a, s.wall, ph)) return { file: photoFile(a, s.wall, ph), meta: CAT.photos[a + '/' + s.wall + '/' + ph], missing: false };
+    var alts = [soloPhoto(s), setupDef(s).photo];
+    for (var i = 0; i < alts.length; i++) {
+      if (photoExists(a, s.wall, alts[i])) return { file: photoFile(a, s.wall, alts[i]), meta: CAT.photos[a + '/' + s.wall + '/' + alts[i]], missing: true };
+    }
+    return { file: null, meta: null, missing: true };
+  }
 
-  /* ══════════════ Interface ══════════════ */
+  /* ══════════════ Interface : composants ══════════════ */
+  // Groupe d'options : reconstruit seulement si la liste change (le focus est préservé)
+  function OptGroup(cls, label) {
+    var wrap = h('div', { class: 'rcfg-opts ' + (cls || ''), role: 'group', 'aria-label': label || null });
+    var sig = null, btns = [];
+    return {
+      el: wrap,
+      render: function (items, selected, onPick) {
+        var s = items.map(function (i) { return [i.id, i.label, i.detail || '', i.soon ? 1 : 0, i.img || '', i.swatch || ''].join('|'); }).join('~');
+        if (s !== sig) {
+          sig = s; wrap.innerHTML = '';
+          btns = items.map(function (it) {
+            var kids = [];
+            if (it.img !== undefined) kids.push(h('span', { class: 'rcfg-opt-pic' }, [photoImg(it.img)]));
+            if (it.icon) kids.push(icon(it.icon, 'rcfg-opt-ico'));
+            if (it.swatch) kids.push(h('span', { class: 'rcfg-swatch', style: 'background:' + it.swatch }));
+            kids.push(h('span', { class: 'rcfg-opt-txt' }, [
+              h('span', { class: 'rcfg-opt-lbl', text: it.label }),
+              it.detail ? h('span', { class: 'rcfg-opt-det', text: it.detail }) : null,
+              it.soon ? h('span', { class: 'rcfg-opt-soon', text: 'Visuel à venir' }) : null
+            ]));
+            var b = h('button', { class: 'rcfg-opt' + (it.img !== undefined ? ' has-pic' : ''), type: 'button', 'aria-pressed': 'false' }, kids);
+            b._id = it.id;
+            b.addEventListener('click', function () { b._pick(it.id); });
+            wrap.appendChild(b);
+            return b;
+          });
+        }
+        btns.forEach(function (b) { b._pick = onPick; b.setAttribute('aria-pressed', b._id === selected ? 'true' : 'false'); });
+      }
+    };
+  }
+  // Commande segmentée (quantités, format…)
+  function Seg(label, items, onPick) {
+    var el = h('div', { class: 'rcfg-seg', role: 'group', 'aria-label': label });
+    var btns = items.map(function (it) {
+      var b = h('button', { type: 'button', 'aria-pressed': 'false', 'aria-label': it.aria || null,
+        onclick: function () { onPick(it.id); } }, [it.icon ? icon(it.icon) : null, it.label]);
+      b._id = it.id; el.appendChild(b); return b;
+    });
+    return {
+      el: el,
+      set: function (v, enabled) {
+        btns.forEach(function (b) {
+          b.setAttribute('aria-pressed', b._id === v ? 'true' : 'false');
+          b.disabled = enabled ? !enabled(b._id) : false;
+        });
+      }
+    };
+  }
+  function section(title, kids, cls) {
+    return h('div', { class: 'rcfg-sec' + (cls ? ' ' + cls : '') }, [title ? h('div', { class: 'rcfg-sec-t', text: title }) : null].concat(kids));
+  }
+
+  /* ══════════════ Interface : structure ══════════════ */
   host.classList.add('rcfg-host');
   host.innerHTML = '';
-  var root = h('div', { class: 'rcfg', 'data-aspect': state.aspect });
+  var root = h('div', { class: 'rcfg' });
   var canvas = h('canvas', { class: 'rcfg-canvas', 'aria-hidden': 'true' });
-  var pending = h('div', { class: 'rcfg-pending', hidden: true }, [
-    h('div', { class: 'rcfg-pending-eye', text: 'Visuel à venir' }),
-    h('div', { class: 'rcfg-pending-txt' })
-  ]);
+  var fade = h('canvas', { class: 'rcfg-fade', 'aria-hidden': 'true' });
+  var pendingTxt = h('div', { class: 'rcfg-pending-txt' });
+  var pending = h('div', { class: 'rcfg-pending', hidden: true }, [h('div', { class: 'rcfg-pending-eye', text: 'Visuel à venir' }), pendingTxt]);
   var tag = h('div', { class: 'rcfg-tag' });
-  var recenter = h('button', { class: 'rcfg-mini', type: 'button', text: 'Recentrer', hidden: true, onclick: function () { resetFraming(); } });
-  var frame = h('div', { class: 'rcfg-frame' }, [canvas, pending, tag, h('div', { class: 'rcfg-tools' }, [recenter])]);
+  var gesture = h('div', { class: 'rcfg-gesture', hidden: true }, [icon('move'), h('span', { text: 'Glissez pour cadrer · molette ou pincement pour zoomer' })]);
+  var stageReset = h('button', { class: 'rcfg-mini', type: 'button', hidden: true, onclick: function () { resetFraming(); } },
+    [icon('reset'), 'Reset framing']);
+  // Fiche du plateau en direct, posée sur l'aperçu : chaque choix s'y inscrit
+  var specEl = h('div', { class: 'rcfg-spec', 'aria-hidden': 'true' });
+  var caption = h('p', { class: 'rcfg-caption', text: 'Simulation indicative' });
+  var frame = h('div', { class: 'rcfg-frame' }, [canvas, fade, pending, tag, caption, specEl, gesture, h('div', { class: 'rcfg-tools' }, [stageReset])]);
   var live = h('div', { class: 'rcfg-sr', 'aria-live': 'polite' });
   var stage = h('div', { class: 'rcfg-stage', role: 'img' }, [frame, live]);
 
-  var BUILTIN = { wall: 1, seat: 1, lights: 1, angle: 1 };
-  var MODULES = (CAT.modules || []).filter(function (m) {
-    if (m.id === 'micro') return !!(CAT.micro && CAT.micro.enabled);
-    if (BUILTIN[m.id]) return true;
-    return CHOICES.some(function (c) { return c.pane === m.id; });
-  }).map(function (m, i) {
-    return { id: m.id, tab: m.tab, title: m.title, num: (i < 9 ? '0' : '') + (i + 1) };
-  });
+  // Bandeau des décors (miniatures) sous l'aperçu
+  var thumbsEl = h('div', { class: 'rcfg-thumbs', role: 'group', 'aria-label': 'Décors de la session' });
+  var addSetupBtn = h('button', { class: 'rcfg-addsetup', type: 'button', onclick: function () { addSetup(); },
+    title: 'Préparer un décor supplémentaire pendant la session (supplément tarifaire)' },
+    [icon('plus'), h('span', { class: 'rcfg-addsetup-t' }, [h('span', { class: 'rcfg-addsetup-l', text: 'Add another setup' }), h('span', { class: 'rcfg-addsetup-d', text: 'Changement de décor · supplément' })]),
+     h('span', { class: 'rcfg-addsetup-s', text: 'Add setup' })]);
+  var strip = h('div', { class: 'rcfg-strip' }, [thumbsEl, addSetupBtn]);
 
-  var tabsEl = h('div', { class: 'rcfg-tabs', role: 'tablist', 'aria-label': 'Configurateur studio' });
-  tabsEl.style.gridTemplateColumns = 'repeat(' + MODULES.length + ', 1fr)';
+  // Panneau
+  var tabsEl = h('div', { class: 'rcfg-tabs', role: 'tablist', 'aria-label': 'Étapes du configurateur' });
   var body = h('div', { class: 'rcfg-body' });
-  var tabs = {}, panes = {};
-  var currentTab = MODULES[0].id;
-  MODULES.forEach(function (m) {
-    tabs[m.id] = h('button', {
-      class: 'rcfg-tab', type: 'button', role: 'tab', id: 'rcfg-tab-' + m.id, 'aria-controls': 'rcfg-pane-' + m.id,
-      onclick: function () { selectTab(m.id); }
-    }, [h('span', { class: 'rcfg-tab-num', text: m.num }), h('span', { class: 'rcfg-tab-lbl', text: m.tab })]);
-    tabsEl.appendChild(tabs[m.id]);
-    panes[m.id] = h('div', { class: 'rcfg-pane', role: 'tabpanel', id: 'rcfg-pane-' + m.id, 'aria-labelledby': 'rcfg-tab-' + m.id },
-      [h('div', { class: 'rcfg-pane-title', text: m.num + ' — ' + m.title })]);
-    body.appendChild(panes[m.id]);
+  var tabs = {}, panes = {}, paneTitles = {}, paneScope = {};
+  var currentStep = CAT.steps[0].id;
+  var visited = {}; visited[currentStep] = true;
+  CAT.steps.forEach(function (st) {
+    tabs[st.id] = h('button', {
+      class: 'rcfg-tab', type: 'button', role: 'tab', id: 'rcfg-tab-' + st.id, 'aria-controls': 'rcfg-pane-' + st.id,
+      onclick: function () { go(st.id); }
+    }, [h('span', { class: 'rcfg-tab-num' }), h('span', { class: 'rcfg-tab-lbl', text: st.tab })]);
+    tabs[st.id]._num = tabs[st.id].firstChild;
+    tabsEl.appendChild(tabs[st.id]);
+    paneTitles[st.id] = h('span', {});
+    paneScope[st.id] = h('span', { class: 'rcfg-scope', hidden: true });
+    panes[st.id] = h('div', { class: 'rcfg-pane', role: 'tabpanel', id: 'rcfg-pane-' + st.id, 'aria-labelledby': 'rcfg-tab-' + st.id, tabindex: '-1' },
+      [h('div', { class: 'rcfg-pane-title' }, [paneTitles[st.id], paneScope[st.id]])]);
+    body.appendChild(panes[st.id]);
   });
   tabsEl.addEventListener('keydown', function (e) {
-    var i = MODULES.findIndex(function (m) { return m.id === currentTab; });
-    if (e.key === 'ArrowRight') i = (i + 1) % MODULES.length;
-    else if (e.key === 'ArrowLeft') i = (i - 1 + MODULES.length) % MODULES.length;
+    var vs = visibleSteps(), i = vs.indexOf(currentStep);
+    if (e.key === 'ArrowRight') i = (i + 1) % vs.length;
+    else if (e.key === 'ArrowLeft') i = (i - 1 + vs.length) % vs.length;
     else return;
-    e.preventDefault(); selectTab(MODULES[i].id); tabs[MODULES[i].id].focus();
+    e.preventDefault(); go(vs[i]); tabs[vs[i]].focus();
   });
-  function selectTab(id) {
-    currentTab = id;
-    MODULES.forEach(function (m) {
-      tabs[m.id].setAttribute('aria-selected', m.id === id ? 'true' : 'false');
-      tabs[m.id].tabIndex = m.id === id ? 0 : -1;
-      panes[m.id].hidden = m.id !== id;
-    });
+  function visibleSteps() {
+    return CAT.steps.filter(function (st) { return !st.sessions || st.sessions.indexOf(state.session) >= 0; })
+      .map(function (st) { return st.id; });
   }
+  var PER_SETUP = { audio: 1, setup: 1, lights: 1, framing: 1 };
 
-  // ── Listes d'options (fond, mobilier, angle)
-  var optButtons = { wall: [], seat: [], angle: [] };
-  function optionList(kind, cls) {
-    var wrap = h('div', { class: 'rcfg-opts ' + (cls || '') });
-    listFor(kind).forEach(function (o) {
-      var kids = [];
-      if (kind === 'wall') kids.push(h('span', { class: 'rcfg-swatch', style: 'background:' + o.tone }));
-      var soon = h('span', { class: 'rcfg-opt-soon', text: 'Visuel à venir', hidden: true });
-      kids.push(h('span', { class: 'rcfg-opt-txt' }, [
-        h('span', { class: 'rcfg-opt-lbl', text: o.label }),
-        o.detail ? h('span', { class: 'rcfg-opt-det', text: o.detail }) : null,
-        soon
-      ]));
-      var b = h('button', {
-        class: 'rcfg-opt', type: 'button', 'aria-pressed': 'false',
-        onclick: function () { set(kind, o.id); }
-      }, kids);
-      b._id = o.id; b._soon = soon;
-      optButtons[kind].push(b);
-      wrap.appendChild(b);
-    });
-    return wrap;
-  }
-  panes.wall.appendChild(optionList('wall', 'cols-2'));
-  panes.seat.appendChild(optionList('seat', 'cols-2'));
+  // ── 01 Session
+  var gSession = OptGroup('cols-2 tall', 'Type de session');
+  panes.session.appendChild(gSession.el);
 
-  // ── Choix de prestation (session, caméra, supports)
-  var choiceUI = {};
-  CHOICES.forEach(function (c) {
-    var pane = panes[c.pane];
-    if (!pane) return;
-    var block = h('div', { class: 'rcfg-choice' });
-    if (c.question) block.appendChild(h('div', { class: 'rcfg-q' }, [
-      h('span', { class: 'rcfg-q-title', text: c.question }),
-      c.note ? h('span', { class: 'rcfg-q-note', text: c.note }) : null
-    ]));
-    var wrap = h('div', { class: 'rcfg-opts ' + (c.options.length === 2 ? 'cols-2' : '') });
-    var btns = c.options.map(function (o) {
-      var b = h('button', { class: 'rcfg-opt', type: 'button', 'aria-pressed': 'false',
-        onclick: function () { setChoice(c.id, o.id); } }, [
-        h('span', { class: 'rcfg-opt-txt' }, [
-          h('span', { class: 'rcfg-opt-lbl', text: o.label }),
-          o.detail ? h('span', { class: 'rcfg-opt-det', text: o.detail }) : null
-        ])
-      ]);
-      b._id = o.id;
-      wrap.appendChild(b);
-      return b;
-    });
-    block.appendChild(wrap);
-    var off = c.hiddenNote ? h('p', { class: 'rcfg-hint rcfg-choice-off', text: c.hiddenNote }) : null;
-    pane.appendChild(block);
-    if (off) pane.appendChild(off);
-    choiceUI[c.id] = { block: block, btns: btns, off: off };
+  // ── 02 Audio : le client choisit des quantités, les modèles suivent
+  var micSeg = Seg('Nombre de microphones', counts(AUD.mics).map(function (n) { return { id: n, label: String(n), aria: n + ' microphone' + (n > 1 ? 's' : '') }; }),
+    function (n) { var s = cur(); s.mics = n; s.micsAuto = false; change(); });
+  var micNote = h('p', { class: 'rcfg-note' });
+  var standSeg = Seg('Support de microphone', AUD.stands.map(function (st) { return { id: st.id, label: st.short || st.label }; }),
+    function (id) { cur().stand = id; change(); });
+  var standNote = h('p', { class: 'rcfg-note' });
+  var standSec = section('Mic stand', [standSeg.el, standNote]);
+  var phoneSeg = Seg('Nombre de casques', counts(AUD.phones).map(function (n) { return { id: n, label: String(n), aria: n + ' casque' + (n > 1 ? 's' : '') }; }),
+    function (n) { cur().phones = n; change(); });
+  var phoneNote = h('p', { class: 'rcfg-note' });
+  var gMedia = OptGroup('cols-2 compact', 'Support d’enregistrement');
+  panes.audio.appendChild(section('Microphones', [micSeg.el, micNote]));
+  panes.audio.appendChild(standSec);
+  panes.audio.appendChild(section('Headphones', [phoneSeg.el, phoneNote]));
+  panes.audio.appendChild(section('Recording media', [gMedia.el]));
+  panes.audio.appendChild(h('p', { class: 'rcfg-hint', text: AUD.console }));
+
+  // ── 03 Caméra
+  var gCamera = OptGroup('', 'Caméra');
+  var gCard = OptGroup('compact', 'Carte microSD');
+  var cardSec = section('Do you need a memory card?', [gCard.el], 'rcfg-ctx');
+  panes.camera.appendChild(gCamera.el);
+  panes.camera.appendChild(cardSec);
+
+  // ── 04 + 05 Décor : fond et mobilier
+  var gWall = OptGroup('cols-2', 'Fond');
+  var gFurn = OptGroup('cols-2 furn', 'Mobilier');
+  var gSeat = OptGroup('cols-3 compact', 'Assise');
+  var seatSec = section('Choose my seat', [gSeat.el], 'rcfg-ctx');
+  var addSeatLbl = h('span', {}), addSeatIco = h('span', { class: 'rcfg-addseat-ico' });
+  var addSeatSoon = h('span', { class: 'rcfg-opt-soon', text: 'Visuel à venir', hidden: true });
+  var addSeatBtn = h('button', { class: 'rcfg-addseat', type: 'button', onclick: function () { toggleSeat(); } },
+    [addSeatIco, addSeatLbl, h('span', { class: 'rcfg-addseat-d', text: 'Sans supplément' }), addSeatSoon]);
+  panes.setup.appendChild(section('Wall', [gWall.el]));
+  panes.setup.appendChild(section('Furniture', [gFurn.el, seatSec, addSeatBtn]));
+
+  // ── 06 Lumières
+  var fx = FIX[0].id; // 'L', 'R' ou 'both'
+  var presetsEl = h('div', { class: 'rcfg-presets', role: 'group', 'aria-label': 'Ambiances' });
+  var presetBtns = (LIGHTS.presets || []).map(function (p) {
+    var dot = h('span', { class: 'rcfg-preset-dot' });
+    var b = h('button', { class: 'rcfg-preset', type: 'button', 'aria-pressed': 'false', onclick: function () { applyPreset(p); } }, [dot, p.label]);
+    var pl = presetLights(p);
+    dot.style.background = 'linear-gradient(90deg,' + tintCss(pl.L) + ' 50%,' + tintCss(pl.R) + ' 50%)';
+    b._p = p; presetsEl.appendChild(b); return b;
   });
-
-  // ── Lumières
-  var fx = FIX[0].id;
   var fxSeg = h('div', { class: 'rcfg-seg', role: 'group', 'aria-label': 'Projecteur' });
   var fxBtns = {};
-  FIX.forEach(function (f) {
+  FIX.concat([{ id: 'both', short: 'Les deux' }]).forEach(function (f) {
     var led = h('span', { class: 'rcfg-led' });
-    fxBtns[f.id] = h('button', { type: 'button', 'aria-pressed': 'false', onclick: function () { fx = f.id; sync(); } },
-      [led, f.short]);
+    fxBtns[f.id] = h('button', { type: 'button', 'aria-pressed': 'false', onclick: function () { fx = f.id; sync(); } }, [led, f.short]);
     fxBtns[f.id]._led = led;
     fxSeg.appendChild(fxBtns[f.id]);
   });
-  var swOn = h('button', { class: 'rcfg-switch', type: 'button', role: 'switch', 'aria-checked': 'true', 'aria-label': 'Allumer le projecteur',
-    onclick: function () { setLight('on', !state.lights[fx].on); } });
+  var swOn = h('button', { class: 'rcfg-switch', type: 'button', role: 'switch', 'aria-checked': 'true',
+    onclick: function () { setLight('on', !fxLight().on); } });
   function slider(label, cls, min, max, step, key, unit) {
     var val = h('span', { class: 'rcfg-val' });
     var id = 'rcfg-' + key;
@@ -413,123 +594,321 @@
     ]);
     return { el: blk, input: input, val: val, unit: unit };
   }
-  var kv = CAT.lights.kelvin;
-  var sInt = slider('Intensité', '', 0, 100, 1, 'intensity', ' %');
-  var sKel = slider('Température', 'kelvin', kv.min, kv.max, kv.step || 50, 'kelvin', ' K');
-  var sSat = slider('Saturation', 'sat', 0, 100, 1, 'saturation', ' %');
+  var kv = LIGHTS.kelvin;
+  var sInt = slider('Intensité', '', 0, 100, 1, 'intensity', ' %');
+  var sKel = slider('Température', 'kelvin', kv.min, kv.max, kv.step || 50, 'kelvin', ' K');
+  var sSat = slider('Saturation', 'sat', 0, 100, 1, 'saturation', ' %');
   var knob = h('span', { class: 'rcfg-wheel-knob' });
   var wheelPrev = h('span', { class: 'rcfg-wheel-preview' });
-  var wheel = h('div', { class: 'rcfg-wheel', role: 'slider', tabindex: '0', 'aria-label': 'Teinte', 'aria-valuemin': '0', 'aria-valuemax': '359' },
-    [knob, wheelPrev]);
+  var wheel = h('div', { class: 'rcfg-wheel', role: 'slider', tabindex: '0', 'aria-label': 'Teinte', 'aria-valuemin': '0', 'aria-valuemax': '359' }, [knob, wheelPrev]);
   var hueVal = h('span', { class: 'rcfg-val' });
-  var dimmable = h('div', { class: 'rcfg-dim' }, [
-    sInt.el, sKel.el,
-    h('div', { class: 'rcfg-color' }, [wheel, h('div', { class: 'rcfg-color-side' }, [
-      h('div', { class: 'rcfg-row' }, [h('span', { class: 'rcfg-row-lbl', text: 'Teinte' }), hueVal]),
-      sSat.el
-    ])])
-  ]);
   var lightsBox = h('div', {}, [
     h('div', { class: 'rcfg-fxrow' }, [fxSeg, swOn]),
-    dimmable
+    h('div', { class: 'rcfg-dim' }, [
+      sInt.el, sKel.el,
+      h('div', { class: 'rcfg-color' }, [wheel, h('div', { class: 'rcfg-color-side' }, [
+        h('div', { class: 'rcfg-row' }, [h('span', { class: 'rcfg-row-lbl', text: 'Couleur' }), hueVal]), sSat.el
+      ])])
+    ])
   ]);
-  panes.lights.firstChild.appendChild(h('button', { class: 'rcfg-link', type: 'button', text: 'Réinitialiser', title: 'Réinitialiser l’éclairage', onclick: resetLights }));
-  panes.lights.appendChild(lightsBox);
-
+  var lightsReset = h('button', { class: 'rcfg-link', type: 'button', onclick: function () { resetLights(); } }, [icon('reset'), 'Reset']);
+  panes.lights.firstChild.appendChild(lightsReset);
+  panes.lights.appendChild(section('Ambiance', [presetsEl]));
+  panes.lights.appendChild(section(LIGHTS.model + ' RGB', [lightsBox]));
   function wheelPick(e) {
     var r = wheel.getBoundingClientRect();
     var a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
     setLight('hue', Math.round((a + 360) % 360));
   }
   wheel.addEventListener('pointerdown', function (e) {
-    wheel.setPointerCapture(e.pointerId); wheelPick(e);
-    if (state.lights[fx].saturation === 0) setLight('saturation', 100);
+    wheel.setPointerCapture(e.pointerId);
+    if (fxLight().saturation === 0) setLight('saturation', 100);
+    wheelPick(e);
   });
   wheel.addEventListener('pointermove', function (e) { if (wheel.hasPointerCapture(e.pointerId)) wheelPick(e); });
   wheel.addEventListener('keydown', function (e) {
     var d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
     if (!d) return;
     e.preventDefault();
-    setLight('hue', (state.lights[fx].hue + d * (e.shiftKey ? 15 : 5) + 360) % 360);
+    setLight('hue', (fxLight().hue + d * (e.shiftKey ? 15 : 5) + 360) % 360);
   });
 
-  // ── Angle et cadrage
-  panes.angle.appendChild(optionList('angle', 'cols-3'));
-  var aspSeg = h('div', { class: 'rcfg-seg', role: 'group', 'aria-label': 'Format' });
-  var aspBtns = {};
-  [['16:9', 'Horizontal 16:9'], ['9:16', 'Vertical 9:16']].forEach(function (a) {
-    aspBtns[a[0]] = h('button', { type: 'button', 'aria-pressed': 'false', text: a[1], onclick: function () { set('aspect', a[0]); } });
-    aspSeg.appendChild(aspBtns[a[0]]);
-  });
+  // ── 07 Angle et cadrage
+  var gAngle = OptGroup('cols-3 compact', 'Angle de vue');
+  var angleSec = section('Angle', [gAngle.el]);
+  var aspSeg = Seg('Format', [{ id: '16:9', label: '16:9', icon: 'land' }, { id: '9:16', label: '9:16', icon: 'port' }],
+    function (v) { cur().aspect = v; change(); });
   var zoomVal = h('span', { class: 'rcfg-val' });
-  var zoomIn = h('input', { class: 'rcfg-range', type: 'range', min: '100', max: '300', step: '5', id: 'rcfg-zoom',
-    oninput: function () { setZoom(zoomIn.value / 100); } });
-  panes.angle.appendChild(h('div', { style: 'margin-top:18px' }, [
-    aspSeg,
-    h('div', { class: 'rcfg-slider' }, [
-      h('div', { class: 'rcfg-row' }, [h('label', { class: 'rcfg-row-lbl', for: 'rcfg-zoom', text: 'Zoom' }), zoomVal]), zoomIn
-    ]),
-    h('p', { class: 'rcfg-hint', text: 'Zoomez puis faites glisser l’image pour ajuster le cadrage.' })
+  var zoomIn = h('input', { class: 'rcfg-range', type: 'range', min: '100', max: '300', step: '1', id: 'rcfg-zoom', 'aria-label': 'Zoom',
+    oninput: function () { zoomAt(zoomIn.value / 100); } });
+  var zMinus = h('button', { class: 'rcfg-step', type: 'button', 'aria-label': 'Dézoomer', onclick: function () { zoomAt(cur().zoom / 1.25); } }, [icon('minus')]);
+  var zPlus = h('button', { class: 'rcfg-step', type: 'button', 'aria-label': 'Zoomer', onclick: function () { zoomAt(cur().zoom * 1.25); } }, [icon('plus')]);
+  var paneReset = h('button', { class: 'rcfg-wide', type: 'button', onclick: function () { resetFraming(); } }, [icon('reset'), 'Reset framing']);
+  panes.framing.appendChild(angleSec);
+  panes.framing.appendChild(section('Format', [aspSeg.el]));
+  panes.framing.appendChild(section('Zoom', [
+    h('div', { class: 'rcfg-zoom' }, [zMinus, zoomIn, zPlus, zoomVal])
   ]));
+  panes.framing.appendChild(paneReset);
+  panes.framing.appendChild(h('p', { class: 'rcfg-hint', text: 'Faites glisser l’aperçu pour cadrer. Molette, pincement ou double-clic pour zoomer.' }));
 
-  // ── En-tête, pied
-  var cta = h('a', { href: '#', class: 'btn-dark', text: 'Réserver avec cette configuration',
-    onclick: function (e) {
-      e.preventDefault();
-      state.touched = true; save(); updateBooking();
-      if (typeof window.openBooking === 'function') window.openBooking();
-    } });
+  // ── 09 Durée
+  var gTime = OptGroup('cols-2 tall', 'Durée');
+  var timeNote = h('p', { class: 'rcfg-hint', hidden: true });
+  var setupNote = h('p', { class: 'rcfg-hint', hidden: true });
+  panes.time.appendChild(gTime.el);
+  panes.time.appendChild(timeNote);
+  panes.time.appendChild(setupNote);
+
+  // En-tête et pied
+  var footSummaryTxt = h('span', {});
+  var bookNow = h('button', { class: 'rcfg-booknow', type: 'button', onclick: function () { book(); } }, ['Réserver maintenant', icon('next')]);
+  var footSummary = h('div', { class: 'rcfg-summary' }, [footSummaryTxt, bookNow]);
+  var backBtn = h('button', { class: 'rcfg-back', type: 'button', 'aria-label': 'Étape précédente', onclick: function () { step(-1); } }, [icon('prev')]);
+  var nextLbl = h('span', {});
+  var nextBtn = h('button', { class: 'btn-dark rcfg-next', type: 'button', onclick: function () { step(1); } }, [nextLbl, icon('next')]);
   var panel = h('div', { class: 'rcfg-panel' }, [
-    h('div', { class: 'rcfg-head' }, [
-      h('div', { class: 'rcfg-eye', text: 'Configurateur studio' }),
-      h('div', { class: 'rcfg-title', text: 'Préparez votre plateau.' })
-    ]),
+    h('div', { class: 'rcfg-head' }, [h('div', { class: 'rcfg-title', text: 'Composez votre plateau.' })]),
     tabsEl, body,
-    h('div', { class: 'rcfg-foot' }, [h('p', { class: 'rcfg-summary', text: 'Personnalisation incluse dans le tarif, sans supplément.' }), cta])
+    h('div', { class: 'rcfg-foot' }, [footSummary, h('div', { class: 'rcfg-foot-row' }, [backBtn, nextBtn])])
   ]);
-  var caption = h('p', { class: 'rcfg-caption', text: 'Simulation indicative' });
-  root.appendChild(h('div', { class: 'rcfg-main' }, [stage, caption]));
+  root.appendChild(h('div', { class: 'rcfg-main' }, [stage, strip]));
   root.appendChild(h('div', { class: 'rcfg-side' }, [panel]));
   host.appendChild(root);
-  selectTab(currentTab);
 
   /* ══════════════ Actions ══════════════ */
-  function touch() { state.touched = true; }
-  function set(k, v) { state[k] = v; touch(); commit(); }
-  function setChoice(k, v) { state.choices[k] = v; touch(); commit(); }
-  function setLight(k, v) {
-    var l = state.lights[fx]; l[k] = v;
-    if (k !== 'on' && !l.on) l.on = true;
-    touch(); commit();
+  function change() {
+    var s = cur();
+    if (s.micsAuto) s.mics = suggestedMics(s); // les micros suivent le nombre de places tant que le client n'a pas choisi
+    state.touched = true; commit();
   }
-  function resetLights() { FIX.forEach(function (f) { state.lights[f.id] = refLight(); }); touch(); commit(); }
-  function setZoom(z) { state.zoom = clamp(z, 1, 3); touch(); commit(); }
-  function resetFraming() { state.zoom = 1; state.cx = 0.5; state.cy = 0.5; commit(); }
-  function commit() { save(); sync(); updateBooking(); scheduleDraw(); }
+  function commit() { save(); scheduleRender(); }
+  function go(id) {
+    if (visibleSteps().indexOf(id) < 0) id = visibleSteps()[0];
+    var changed = id !== currentStep;
+    currentStep = id; visited[id] = true;
+    if (changed) { body.scrollTop = 0; panes[id].classList.remove('rcfg-in'); void panes[id].offsetWidth; panes[id].classList.add('rcfg-in'); }
+    scheduleRender();
+  }
+  function step(d) {
+    var vs = visibleSteps(), i = vs.indexOf(currentStep) + d;
+    if (i >= vs.length) return book();
+    if (i < 0) return;
+    go(vs[i]);
+    if (window.matchMedia('(max-width: 1100px)').matches) {
+      var top = tabsEl.getBoundingClientRect().top;
+      var stickBottom = window.matchMedia('(max-width: 900px)').matches ? stage.getBoundingClientRect().bottom : 70;
+      if (top < stickBottom || top > window.innerHeight * 0.6) window.scrollBy({ top: top - stickBottom - 8, behavior: REDUCED ? 'auto' : 'smooth' });
+    }
+  }
+  function setSession(id) {
+    state.session = id;
+    thumbSnaps.forEach(function (c) { c.classList.remove('on'); }); // les miniatures seront redessinées
+    change();
+  }
+  function setLight(k, v) {
+    var s = cur(), ids = fx === 'both' ? FIX.map(function (f) { return f.id; }) : [fx];
+    ids.forEach(function (id) {
+      var l = s.lights[id]; l[k] = v;
+      if (k !== 'on' && !l.on) l.on = true;
+    });
+    change();
+  }
+  function fxLight() { return cur().lights[fx === 'both' ? FIX[0].id : fx]; }
+  function presetLights(p) {
+    var o = {};
+    FIX.forEach(function (f) { o[f.id] = applyLight(refLight(), p[f.id]); });
+    return o;
+  }
+  function presetActive(p, s) {
+    var pl = presetLights(p);
+    return FIX.every(function (f) {
+      var a = pl[f.id], b = s.lights[f.id];
+      return a.on === b.on && a.intensity === b.intensity && a.saturation === b.saturation &&
+        (a.saturation > 0 ? a.hue === b.hue : true) && (a.saturation < 100 ? a.kelvin === b.kelvin : true);
+    });
+  }
+  function applyPreset(p) { var pl = presetLights(p); FIX.forEach(function (f) { cur().lights[f.id] = pl[f.id]; }); change(); }
+  function resetLights() { cur().lights = lightsDefault(); change(); }
+  function toggleSeat() { var s = cur(); s.double[dblKey(s)] = !isDouble(s); change(); }
+  function framingChanged(s) { return s.zoom > 1.001 || Math.abs(s.cx - 0.5) > 0.002 || Math.abs(s.cy - 0.5) > 0.002; }
+  // Réinitialisation complète du cadrage (zoom, déplacements), sans toucher au format ni au reste
+  function resetFraming() {
+    var s = cur();
+    s.zoom = 1; s.cx = 0.5; s.cy = 0.5;
+    pts = {}; last = null; root.classList.remove('is-dragging');
+    state.touched = true;
+    saveNow();
+    scheduleRender();
+  }
+  function zoomAt(z, px, py) {
+    var s = cur(); z = clamp(z, 1, 3);
+    var r = frame.getBoundingClientRect(), v = viewFor(s);
+    var ux = px == null ? 0.5 : clamp((px - r.left) / (r.width || 1), 0, 1);
+    var uy = py == null ? 0.5 : clamp((py - r.top) / (r.height || 1), 0, 1);
+    var ix = v.cx + (ux - 0.5) * v.w, iy = v.cy + (uy - 0.5) * v.h, k = s.zoom / z;
+    s.zoom = z;
+    s.cx = ix - (ux - 0.5) * v.w * k;
+    s.cy = iy - (uy - 0.5) * v.h * k;
+    if (z <= 1.001) { s.zoom = 1; }
+    change();
+  }
+  function addSetup() {
+    if (state.setups.length >= MAX_SETUPS) return;
+    var c = JSON.parse(JSON.stringify(cur()));
+    state.setups.push(c);
+    state.active = state.setups.length - 1;
+    toast('Décor ' + pad(state.active + 1) + ' ajouté — personnalisez-le');
+    go('setup');
+    change();
+  }
+  function removeSetup(i) {
+    if (state.setups.length < 2) return;
+    var removed = state.setups.splice(i, 1)[0];
+    thumbSnaps.delete(removed);
+    if (state.active >= state.setups.length || state.active > i) state.active = Math.max(0, state.active - 1);
+    else if (state.active === i) state.active = Math.min(i, state.setups.length - 1);
+    change();
+  }
+  function selectSetup(i) { if (i === state.active) return; state.active = i; change(); }
+  var toastTimer = null;
+  function toast(text) {
+    tag.innerHTML = '';
+    tag.appendChild(h('span', { class: 'rcfg-chip', text: text }));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { tag.innerHTML = ''; drawTag(); }, 2600);
+  }
+  function book() {
+    state.touched = true; saveNow(); updateBooking();
+    if (typeof window.openBooking === 'function') {
+      window.openBooking();
+      // le plateau vient d'être composé : on passe directement à la date
+      if (typeof window.bkGoToStep === 'function') window.bkGoToStep(2);
+    }
+  }
 
   /* ══════════════ Synchronisation de l'interface ══════════════ */
-  function labelOf(kind, id) {
-    var o = byId({ wall: CAT.walls, seat: CAT.seats, angle: CAT.angles }[kind], id);
-    if (!o) return id;
-    if (kind === 'wall' && o.detail) return o.label + ' (' + o.detail.toLowerCase() + ')';
-    return o.label + (o.detail ? ' ' + o.detail : '');
+  var renderQueued = false;
+  function scheduleRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(function () {
+      renderQueued = false;
+      sync();
+      ensureImages().then(draw);
+      draw();
+    });
+  }
+  var stripSig = null, thumbSnaps = new Map(), thumbImgs = new Map();
+  function renderStrip() {
+    var sig = state.setups.length + ':' + state.active;
+    if (sig !== stripSig) {
+      stripSig = sig;
+      thumbsEl.innerHTML = '';
+      state.setups.forEach(function (s, i) {
+        var snap = thumbSnaps.get(s);
+        if (!snap) { snap = h('canvas', { class: 'rcfg-thumb-snap', width: 192, height: 108 }); thumbSnaps.set(s, snap); }
+        var img = thumbImgs.get(s);
+        if (!img) { img = photoImg(null, 'rcfg-thumb-img'); thumbImgs.set(s, img); }
+        var name = i === 0 ? 'Principal' : 'Décor ' + pad(i + 1);
+        var btn = h('button', { class: 'rcfg-thumb', type: 'button', 'aria-pressed': i === state.active ? 'true' : 'false',
+          'aria-label': (i === 0 ? 'Décor principal' : 'Décor ' + pad(i + 1)), onclick: function () { selectSetup(i); } }, [
+          h('span', { class: 'rcfg-thumb-pic' }, [img, snap]),
+          h('span', { class: 'rcfg-thumb-lbl' }, [h('b', { text: pad(i + 1) }), i === 0 ? 'Principal' : 'Décor'])
+        ]);
+        var wrap = h('div', { class: 'rcfg-thumbwrap' }, [btn,
+          state.setups.length > 1 ? h('button', { class: 'rcfg-thumb-x', type: 'button', 'aria-label': 'Supprimer : ' + name,
+            onclick: function () { removeSetup(i); } }, [icon('close')]) : null]);
+        thumbsEl.appendChild(wrap);
+      });
+    }
+    state.setups.forEach(function (s) { var v = visualFor(s), im = thumbImgs.get(s); if (im) setImg(im, v.file); });
+    addSetupBtn.hidden = state.setups.length >= MAX_SETUPS;
+    thumbsEl.hidden = state.setups.length < 2; // une seule vignette n'apporte rien
+    root.classList.toggle('has-setups', state.setups.length > 1);
   }
   function sync() {
-    root.setAttribute('data-aspect', state.aspect);
-    ['wall', 'seat', 'angle'].forEach(function (kind) {
-      optButtons[kind].forEach(function (b) {
-        b.setAttribute('aria-pressed', b._id === state[kind] ? 'true' : 'false');
-        var probe = { angle: state.angle, wall: state.wall, seat: state.seat }; probe[kind] = b._id;
-        b._soon.hidden = hasPhoto(probe);
-      });
+    var s = cur(), av = isAV(), vs = visibleSteps();
+    if (vs.indexOf(currentStep) < 0) currentStep = vs[0];
+    var aspect = av ? s.aspect : '16:9';
+    root.setAttribute('data-aspect', aspect);
+    root.setAttribute('data-session', state.session);
+
+    // Étapes visibles et numérotation
+    CAT.steps.forEach(function (st) {
+      var i = vs.indexOf(st.id), on = i >= 0;
+      tabs[st.id].hidden = !on;
+      panes[st.id].hidden = st.id !== currentStep;
+      tabs[st.id].setAttribute('aria-selected', st.id === currentStep ? 'true' : 'false');
+      tabs[st.id].tabIndex = st.id === currentStep ? 0 : -1;
+      var done = on && visited[st.id] && st.id !== currentStep && i < vs.indexOf(currentStep);
+      tabs[st.id].classList.toggle('is-done', !!done);
+      if (on) {
+        tabs[st.id]._num.textContent = done ? '✓' : pad(i + 1);
+        paneTitles[st.id].textContent = pad(i + 1) + ' — ' + st.title;
+      }
+      var multi = state.setups.length > 1 && PER_SETUP[st.id];
+      paneScope[st.id].hidden = !multi;
+      paneScope[st.id].textContent = multi ? (state.active === 0 ? 'Principal' : 'Décor ' + pad(state.active + 1)) : '';
     });
-    FIX.forEach(function (f) {
+    tabsEl.style.gridTemplateColumns = 'repeat(' + vs.length + ', 1fr)';
+
+    // Session
+    gSession.render(CAT.sessions.map(function (x) { return { id: x.id, label: x.label, detail: x.detail, icon: x.id === 'av' ? 'video' : 'mic' }; }),
+      state.session, setSession);
+
+    // Audio
+    var st = standOf(s), standChoice = standsFor(s).length > 1;
+    micSeg.set(s.mics);
+    micNote.textContent = mixLabel(AUD.mics, autoMix(AUD.mics, s.mics)) + (standChoice ? '' : ' · ' + standText(st));
+    standSec.hidden = !standChoice;
+    standSeg.set(st.id);
+    standNote.textContent = st.label + ' · ' + st.detail;
+    phoneSeg.set(s.phones);
+    phoneNote.textContent = s.phones ? mixLabel(AUD.phones, autoMix(AUD.phones, s.phones)) : 'Sans casque';
+    gMedia.render(AUD.media.map(function (x) { return { id: x.id, label: x.label }; }), state.media, function (id) { state.media = id; change(); });
+
+    // Caméra
+    gCamera.render(CAT.cameras.map(function (x) { return { id: x.id, label: x.label, detail: x.detail }; }), state.camera,
+      function (id) { state.camera = id; change(); });
+    var cam = byId(CAT.cameras, state.camera);
+    cardSec.hidden = !(cam && cam.card);
+    gCard.render(CAT.cameraCard.map(function (x) { return { id: x.id, label: x.label }; }), state.cameraCard,
+      function (id) { state.cameraCard = id; change(); });
+
+    // Décor
+    var a = angleOf(s);
+    gWall.render(CAT.walls.map(function (w) { return { id: w.id, label: w.label, detail: w.detail, swatch: w.tone }; }), s.wall,
+      function (id) { cur().wall = id; change(); });
+    var furn = CAT.setups.filter(function (d) { return !CAT.hideMissing || photoExists(a, s.wall, d.photo) || d.id === s.setup; });
+    gFurn.render(furn.map(function (d) {
+      return { id: d.id, label: d.label, img: photoExists(a, s.wall, d.photo) ? photoFile(a, s.wall, d.photo) : null, soon: !photoExists(a, s.wall, d.photo) };
+    }), s.setup, function (id) { cur().setup = id; change(); });
+    var def = setupDef(s), sd = seatDef(s);
+    seatSec.hidden = !def.seats;
+    if (def.seats) {
+      gSeat.render(def.seats.filter(function (x) { return !CAT.hideMissing || photoExists(a, s.wall, x.photo) || x === sd; })
+        .map(function (x) { return { id: x.id, label: x.label, soon: !photoExists(a, s.wall, x.photo) }; }), sd.id,
+        function (id) { var c = cur(); c.seatBy[setupDef(c).id] = id; change(); });
+    }
+    var add = addSeatDef(s), dbl = isDouble(s);
+    var addMissing = add ? !photoExists(a, s.wall, add.photo) : false;
+    addSeatBtn.hidden = !add || (CAT.hideMissing && addMissing && !dbl);
+    addSeatBtn.setAttribute('aria-pressed', dbl ? 'true' : 'false');
+    addSeatLbl.textContent = dbl ? 'Remove a seat' : 'Add a seat';
+    addSeatIco.innerHTML = ''; addSeatIco.appendChild(icon(dbl ? 'minus' : 'plus'));
+    addSeatSoon.hidden = !addMissing;
+
+    // Lumières
+    FIX.concat([{ id: 'both' }]).forEach(function (f) {
       fxBtns[f.id].setAttribute('aria-pressed', f.id === fx ? 'true' : 'false');
-      fxBtns[f.id]._led.classList.toggle('on', state.lights[f.id].on);
+      var on = f.id === 'both' ? FIX.some(function (x) { return s.lights[x.id].on; }) : s.lights[f.id].on;
+      fxBtns[f.id]._led.classList.toggle('on', on);
+      fxBtns[f.id]._led.style.background = f.id === 'both' ? '' : (on ? tintCss(s.lights[f.id]) : '');
     });
-    var l = state.lights[fx], f = byId(FIX, fx);
+    var l = fxLight();
     swOn.setAttribute('aria-checked', l.on ? 'true' : 'false');
-    swOn.setAttribute('aria-label', f.label + (l.on ? ' : allumé' : ' : éteint'));
+    swOn.setAttribute('aria-label', (fx === 'both' ? 'Les deux projecteurs' : byId(FIX, fx).label) + (l.on ? ' : allumé' : ' : éteint'));
     lightsBox.classList.toggle('rcfg-off', !l.on);
     [[sInt, l.intensity], [sKel, l.kelvin], [sSat, l.saturation]].forEach(function (p) {
       if (+p[0].input.value !== p[1]) p[0].input.value = p[1];
@@ -537,185 +916,404 @@
     });
     var hc = 'hsl(' + l.hue + ',100%,50%)';
     sSat.input.style.setProperty('--hue-color', hc);
-    hueVal.textContent = l.hue + '°';
+    hueVal.textContent = l.saturation > 0 ? l.hue + '°' : 'Blanc';
     wheel.setAttribute('aria-valuenow', l.hue);
     wheel.setAttribute('aria-valuetext', l.hue + ' degrés');
-    var R = wheel.offsetWidth / 2 || 64, ring = parseFloat(getComputedStyle(wheel, '::after').top) || 22;
+    var R = wheel.offsetWidth / 2 || 44, ring = 17;
     var rad = l.hue * Math.PI / 180, kr = R - ring / 2;
     knob.style.left = (R + Math.cos(rad) * kr) + 'px';
     knob.style.top = (R + Math.sin(rad) * kr) + 'px';
     knob.style.background = hc;
     wheelPrev.style.background = tintCss(l);
-    CHOICES.forEach(function (c) {
-      var ui = choiceUI[c.id];
-      if (!ui) return;
-      var on = choiceActive(c);
-      ui.block.hidden = !on;
-      if (ui.off) ui.off.hidden = on;
-      ui.btns.forEach(function (b) { b.setAttribute('aria-pressed', b._id === state.choices[c.id] ? 'true' : 'false'); });
-    });
-    Object.keys(aspBtns).forEach(function (k) { aspBtns[k].setAttribute('aria-pressed', k === state.aspect ? 'true' : 'false'); });
-    var zp = Math.round(state.zoom * 100);
+    presetBtns.forEach(function (b) { b.setAttribute('aria-pressed', presetActive(b._p, s) ? 'true' : 'false'); });
+
+    // Cadrage
+    angleSec.hidden = ANGLES.length < 2;
+    if (ANGLES.length > 1) gAngle.render(ANGLES.map(function (x) { return { id: x.id, label: x.label }; }), a, function (id) { cur().angle = id; change(); });
+    aspSeg.set(s.aspect);
+    var zp = Math.round(s.zoom * 100);
     if (+zoomIn.value !== zp) zoomIn.value = zp;
-    zoomVal.textContent = (Math.round(state.zoom * 100) / 100).toString().replace('.', ',') + '×';
-    root.classList.toggle('is-zoomed', state.zoom > 1.001);
-    recenter.hidden = !(state.zoom > 1.001);
-    var desc = labelOf('wall', state.wall) + ' · ' + labelOf('seat', state.seat) + ' · ' + labelOf('angle', state.angle) + ' · ' + state.aspect;
+    zoomVal.textContent = (Math.round(s.zoom * 100) / 100).toFixed(2).replace('.', ',') + '×';
+    zMinus.disabled = s.zoom <= 1.001; zPlus.disabled = s.zoom >= 2.999;
+    var fchg = av && framingChanged(s);
+    paneReset.disabled = !fchg;
+    stageReset.hidden = !fchg;
+    root.classList.toggle('is-framed', !!fchg);
+    root.classList.toggle('is-zoomed', av && s.zoom > 1.001);
+    gesture.hidden = !(av && currentStep === 'framing' && !fchg);
+    specEl.hidden = !gesture.hidden;
+
+    // Durée
+    gTime.render(CAT.times.map(function (t) { return { id: String(t.hours), label: t.label, detail: t.detail }; }), String(state.hours),
+      function (id) { state.hours = +id; change(); });
+    var known = CAT.times.some(function (t) { return t.hours === state.hours; });
+    timeNote.hidden = known;
+    timeNote.textContent = known ? '' : 'Durée choisie lors de la réservation : ' + state.hours + ' h.';
+    var extra = state.setups.length - 1;
+    setupNote.hidden = !extra;
+    setupNote.textContent = extra ? state.setups.length + ' décors prévus pendant la session. Chaque changement de décor fait l’objet d’un supplément, précisé à la confirmation.' : '';
+
+    // Pied
+    var vi = vs.indexOf(currentStep), last = vi === vs.length - 1;
+    backBtn.disabled = vi === 0;
+    nextLbl.textContent = last ? 'Réserver ce plateau' : 'Continuer · ' + byId(CAT.steps, vs[vi + 1]).tab;
+    nextBtn.classList.toggle('is-final', last);
+    footSummaryTxt.textContent = [byId(CAT.sessions, state.session).label,
+      state.setups.length > 1 ? state.setups.length + ' décors' : '1 décor', state.hours + ' h'].join(' · ');
+    bookNow.hidden = last;
+    renderSpec(s);
+
+    renderStrip();
+    keepInView(tabsEl, tabs[currentStep]);
+    keepInView(gFurn.el, gFurn.el.querySelector('[aria-pressed="true"]'));
+
+    // Aperçu
+    var v = visualFor(s);
+    pending.hidden = !v.missing;
+    pendingTxt.textContent = wallLabel(s.wall) + ' · ' + furnitureLabel(s);
+    var desc = wallLabel(s.wall) + ', ' + furnitureLabel(s) + (av ? ', ' + byId(CAT.angles, a).label + ', ' + aspect : '');
     stage.setAttribute('aria-label', 'Aperçu du studio : ' + desc);
-    live.textContent = desc;
-    var missing = !hasPhoto(state);
-    pending.hidden = !missing;
-    pending.lastChild.textContent = labelOf('wall', state.wall) + ' · ' + labelOf('seat', state.seat) + ' · ' + labelOf('angle', state.angle);
+    if (live.textContent !== desc) live.textContent = desc;
+    scrollHint();
   }
 
   /* ══════════════ Lien avec le formulaire de réservation ══════════════ */
+  function priceOf(o) { return o && typeof o.price === 'number' ? o.price : 0; }
   function describeLight(f, l) {
-    if (!l.on) return f.short + ' : éteint';
-    var s = f.short + ' : ' + l.intensity + ' %, ' + l.kelvin + ' K';
-    if (l.saturation > 0) s += ', teinte ' + l.hue + '°, saturation ' + l.saturation + ' %';
-    return s;
+    if (!l.on) return f.short + ' éteint';
+    var t = f.short + ' ' + l.intensity + ' %';
+    t += l.saturation > 0 ? ', teinte ' + l.hue + '°, saturation ' + l.saturation + ' %' : ', ' + l.kelvin + ' K';
+    return t;
   }
-  function optOf(c) { return byId(c.options, state.choices[c.id]); }
-  // Lignes [libellé, valeur, supplément en DH ou null]
-  function rows() {
-    var out = [];
-    CHOICES.forEach(function (c) {
-      if (!choiceActive(c)) return;
-      var o = optOf(c);
-      out.push([c.summary || c.id, o.label + (o.detail ? ' — ' + o.detail : ''), typeof o.price === 'number' ? o.price : null]);
+  function describeAudio(s) {
+    var n = s.mics, p = s.phones;
+    return n + ' micro' + (n > 1 ? 's' : '') + ' (' + mixLabel(AUD.mics, autoMix(AUD.mics, n)) + ') sur ' + standText(standOf(s)) +
+      ' · ' + (p ? p + ' casque' + (p > 1 ? 's' : '') + ' (' + mixLabel(AUD.phones, autoMix(AUD.phones, p)) + ')' : 'sans casque');
+  }
+  // Récapitulatif structuré : lignes générales + une entrée par décor
+  function recap(display) {
+    var av = isAV(), g = [], cam = byId(CAT.cameras, state.camera);
+    g.push(['Session', byId(CAT.sessions, state.session).label]);
+    if (av) {
+      g.push(['Caméra', cam.label]);
+      if (cam.card) g.push(['Carte microSD', byId(CAT.cameraCard, state.cameraCard).label]);
+    }
+    g.push(['Support d’enregistrement', byId(AUD.media, state.media).label]);
+    g.push(['Durée', state.hours + ' h']);
+    var setups = state.setups.map(function (s, i) {
+      var rows = [['Audio', describeAudio(s)]];
+      if (av) {
+        rows.push(['Lumières', display ? lightSummary(s) : FIX.map(function (f) { return describeLight(f, s.lights[f.id]); }).join(' · ')]);
+        rows.push(['Cadrage', byId(CAT.angles, angleOf(s)).label + ', ' + s.aspect + (s.zoom > 1.001 ? ', zoom ' + s.zoom.toFixed(2).replace('.', ',') + '×' : '')]);
+      }
+      return { title: i === 0 ? 'Décor principal' : 'Décor ' + pad(i + 1), main: wallLabel(s.wall) + ' · ' + furnitureLabel(s), rows: rows };
     });
-    out.push(['Fond', labelOf('wall', state.wall), null]);
-    out.push(['Assise', labelOf('seat', state.seat), null]);
-    out.push(['Angle', labelOf('angle', state.angle) + ', format ' + state.aspect +
-      (state.zoom > 1.001 ? ', zoom ' + state.zoom.toFixed(2).replace('.', ',') + '×' : ''), null]);
-    out.push(['Lumières', FIX.map(function (f) { return describeLight(f, state.lights[f.id]); }).join(' · '), null]);
+    return { global: g, setups: setups, extra: state.setups.length - 1 };
+  }
+  function extraSetupText(n) {
+    var p = CAT.pricing && CAT.pricing.extraSetup;
+    return n + ' décor' + (n > 1 ? 's' : '') + ' supplémentaire' + (n > 1 ? 's' : '') +
+      (typeof p === 'number' ? ' · +' + fmt(p * n) + ' DH' : ' · supplément à confirmer');
+  }
+  function describe() {
+    var r = recap(), out = r.global.map(function (x) { return x[0] + ' : ' + x[1]; });
+    r.setups.forEach(function (s) {
+      out.push(s.title + ' : ' + s.main + ' — ' + s.rows.map(function (x) { return x[0] + ' : ' + x[1]; }).join(' ; '));
+    });
+    if (r.extra) out.push('Changement de décor : ' + extraSetupText(r.extra));
     return out;
   }
-  function describe() { return rows().map(function (r) { return r[0] + ' : ' + r[1]; }); }
-  function extrasTotal() { return rows().reduce(function (t, r) { return t + (r[2] || 0); }, 0); }
-  // Prix de la formule selon le type de session (null = prix actuel inchangé)
-  function sessionPrice(pkgName) {
-    var bs = CAT.pricing && CAT.pricing.bySession, m = bs && bs[state.choices.session];
-    return m && typeof m[pkgName] === 'number' ? m[pkgName] : null;
+  // Prix total si une grille validée existe, sinon null (aucun montant affiché)
+  function priceTotal() {
+    var grid = CAT.pricing && CAT.pricing.grids && CAT.pricing.grids[state.session];
+    if (!grid || typeof grid[state.hours] !== 'number') return null;
+    var t = grid[state.hours] + priceOf(byId(AUD.media, state.media));
+    if (isAV()) {
+      var cam = byId(CAT.cameras, state.camera);
+      t += priceOf(cam);
+      if (cam && cam.card) t += priceOf(byId(CAT.cameraCard, state.cameraCard));
+    }
+    var extra = state.setups.length - 1, p = CAT.pricing.extraSetup;
+    if (extra) { if (typeof p !== 'number') return null; t += p * extra; }
+    return t;
   }
+  function priceText() { var t = priceTotal(); return t == null ? 'Communiqué avec la confirmation' : fmt(t) + ' DH'; }
+  function formuleText() { return 'Studio Roomcast — ' + byId(CAT.sessions, state.session).label + ' — ' + state.hours + ' h'; }
   function updateBooking() {
-    var field = document.getElementById('bkHiddenConfig');
-    if (field) field.value = (state.touched ? '' : '[réglages par défaut] ') + describe().join(' | ');
+    var field = $('bkHiddenConfig');
+    if (field) field.value = (state.touched ? '' : '[réglages par défaut] ') + describe().join('\n');
+    var f = $('bkHiddenFormule'); if (f) f.value = formuleText();
+    var hrs = $('bkHiddenHeures'); if (hrs) hrs.value = 'Sans objet (durée totale : ' + state.hours + ' h)';
+    renderBookingPlateau();
   }
-  if (typeof window.bkComputeTotal === 'function') {
-    var originalTotal = window.bkComputeTotal;
-    window.bkComputeTotal = function () {
-      var r = originalTotal.apply(this, arguments);
-      var pkg = document.querySelector('.bk-pkg.selected');
-      var sp = pkg ? sessionPrice(pkg.dataset.name) : null;
-      if (sp !== null) { r.total += sp - r.basePrice; r.basePrice = sp; }
-      r.configCost = extrasTotal();
-      r.total += r.configCost;
+
+  /* Le formulaire de réservation devient la suite directe du configurateur :
+     étape 1 = le plateau composé (plus d'anciennes formules ni de prix),
+     étape 2 = date et créneau (la durée est déjà choisie). */
+  var bk = { ready: false };
+  function row(k, v, cls) { return h('div', { class: 'rcfg-bk-row' + (cls ? ' ' + cls : '') }, [h('span', { text: k }), h('span', { text: v })]); }
+  function plateauBlock(withEdit) {
+    var r = recap(true);
+    var blk = h('div', { class: 'rcfg-bk' }, [
+      h('div', { class: 'rcfg-bk-head' }, [
+        h('span', { text: 'Votre plateau' }),
+        withEdit ? h('button', { type: 'button', class: 'rcfg-bk-edit', text: 'Modifier', onclick: function () { editFromBooking(); } }) : null
+      ])
+    ]);
+    r.global.forEach(function (x) { blk.appendChild(row(x[0], x[1])); });
+    r.setups.forEach(function (s) {
+      blk.appendChild(h('div', { class: 'rcfg-bk-setup' }, [row(s.title, s.main, 'strong')]
+        .concat(s.rows.map(function (x) { return row(x[0], x[1], 'sub'); }))));
+    });
+    if (r.extra) blk.appendChild(row('Changement de décor', extraSetupText(r.extra)));
+    blk.appendChild(row('Tarif', priceText(), 'price'));
+    return blk;
+  }
+  function renderBookingPlateau() {
+    if (!bk.ready) return;
+    bk.plateau.innerHTML = ''; bk.plateau.appendChild(plateauBlock(false));
+    bk.duration.textContent = state.hours + ' h · ' + byId(CAT.sessions, state.session).label;
+  }
+  function setupBookingForm() {
+    var step1 = $('bkStep1'), step2 = $('bkStep2');
+    if (!step1 || !step2) return;
+    var label = document.querySelector('.bk-progress-step[data-step="1"] .bk-progress-label');
+    if (label) label.textContent = 'Plateau';
+    // Étape 1 : récapitulatif du plateau à la place des anciennes formules
+    [].forEach.call(step1.children, function (el) { el.style.display = 'none'; });
+    bk.plateau = h('div', { class: 'rcfg-bk-plateau' });
+    step1.insertBefore(h('div', { class: 'rcfg-bk-step' }, [
+      h('div', { class: 'bk-eye', text: 'Étape 1' }),
+      h('h2', { text: 'Votre plateau.' }),
+      h('p', { class: 'bk-sub', text: 'La configuration composée dans le configurateur. Vous pourrez l’ajuster avec notre équipe.' }),
+      bk.plateau,
+      h('div', { class: 'bk-btn-row' }, [
+        h('button', { type: 'button', class: 'bk-btn-back', text: '← Modifier mon plateau', onclick: function () { editFromBooking(); } }),
+        h('button', { type: 'button', class: 'bk-btn-next', text: 'Choisir une date →', onclick: function () { window.bkGoToStep(2); } })
+      ])
+    ]), step1.firstChild);
+    // Étape 2 : la durée est déjà choisie, plus de sélecteur d'heures supplémentaires
+    var sel = $('bkExtraHours'), field = sel && sel.closest('.bk-field');
+    if (field) field.style.display = 'none';
+    bk.duration = h('span');
+    var grid = $('bkTimeGrid');
+    if (grid) grid.parentNode.insertBefore(h('div', { class: 'rcfg-bk-duration' }, [
+      h('span', { class: 'rcfg-bk-duration-k', text: 'Durée de la session' }), bk.duration,
+      h('button', { type: 'button', class: 'rcfg-bk-edit', text: 'Modifier', onclick: function () { editFromBooking('time'); } })
+    ]), grid.nextSibling);
+    bk.ready = true;
+    renderBookingPlateau();
+  }
+  setupBookingForm();
+
+  if (typeof window.openBooking === 'function') {
+    var originalOpen = window.openBooking;
+    // Les anciennes formules ne sont plus proposées : quel que soit le bouton,
+    // la réservation part du plateau composé.
+    window.openBooking = function () {
+      var r = originalOpen.call(this);
+      updateBooking();
       return r;
     };
   }
-  if (typeof window.bkUpdateSummary === 'function') {
-    var originalSummary = window.bkUpdateSummary;
-    window.bkUpdateSummary = function () {
-      originalSummary.apply(this, arguments);
-      updateBooking();
-      var box = document.getElementById('bkSummary');
-      var total = box && box.querySelector('.bk-summary-row.total');
-      if (!total) return;
-      var head = h('div', { class: 'bk-summary-row rcfg-bk-head' }, [
-        h('span', { text: 'Configuration studio' }),
-        h('span', { text: state.touched ? 'Personnalisée' : 'Par défaut' })
-      ]);
-      box.insertBefore(head, total);
-      rows().forEach(function (r) {
-        var val = r[1] + (r[2] ? ' (+' + fmt(r[2]) + ' DH)' : '');
-        box.insertBefore(h('div', { class: 'bk-summary-row rcfg-bk-row' }, [h('span', { text: r[0] }), h('span', { text: val })]), total);
-      });
+  window.bkValidateStep1 = function () { window.bkGoToStep(2); };
+  if (typeof window.bkValidateStep2 === 'function') {
+    var originalStep2 = window.bkValidateStep2;
+    window.bkValidateStep2 = function () { var r = originalStep2.apply(this, arguments); updateBooking(); return r; };
+  }
+  window.bkComputeTotal = function () {
+    var t = priceTotal() || 0;
+    return { basePrice: t, extraHours: 0, extraCost: 0, total: t };
+  };
+  window.bkUpdateSummary = function () {
+    updateBooking();
+    var box = $('bkSummary'); if (!box) return;
+    var time = document.querySelector('.bk-time-slot.selected');
+    box.innerHTML = '';
+    [['Date', ($('bkDate') || {}).value || ''], ['Créneau', time ? time.dataset.time : ''],
+     ['Nom', ($('bkFullName') || {}).value || ''], ['Email', ($('bkEmail') || {}).value || '']]
+      .forEach(function (x) { box.appendChild(h('div', { class: 'bk-summary-row' }, [h('span', { text: x[0] }), h('span', { text: x[1] })])); });
+    box.appendChild(plateauBlock(true));
+  };
+  if (typeof window.bkGoToStep === 'function') {
+    var originalGo = window.bkGoToStep;
+    window.bkGoToStep = function (n) {
+      var r = originalGo.apply(this, arguments);
+      if (n === 5) {
+        var c = $('bkConfirmBox'), time = document.querySelector('.bk-time-slot.selected');
+        if (c) {
+          c.innerHTML = '';
+          [['Plateau', byId(CAT.sessions, state.session).label + ' · ' + (state.setups.length > 1 ? state.setups.length + ' décors' : '1 décor')],
+           ['Date', (($('bkDate') || {}).value || '') + (time ? ' à ' + time.dataset.time : '')],
+           ['Durée', state.hours + ' h'], ['Tarif', priceText()]]
+            .forEach(function (x) { c.appendChild(h('div', { class: 'bk-summary-row' }, [h('span', { text: x[0] }), h('span', { text: x[1] })])); });
+        }
+      }
+      return r;
     };
   }
-  window.RoomcastConfigurator = { state: function () { return JSON.parse(JSON.stringify(state)); }, describe: describe };
+  function editFromBooking(stepId) {
+    if (typeof window.closeBooking === 'function') window.closeBooking();
+    if (stepId) go(stepId);
+    var y = host.getBoundingClientRect().top + window.pageYOffset - 80;
+    window.scrollTo({ top: Math.max(0, y), behavior: REDUCED ? 'auto' : 'smooth' });
+  }
 
   /* ══════════════ Dessin ══════════════ */
   var renderer = null;
   try { renderer = createGL(canvas); } catch (e) { renderer = null; }
   if (!renderer) renderer = create2D(canvas);
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); });
-  canvas.addEventListener('webglcontextrestored', function () { if (renderer.restore) { renderer.restore(); scheduleDraw(); } });
+  canvas.addEventListener('webglcontextrestored', function () { if (renderer.restore) { renderer.restore(); current.key = null; scheduleRender(); } });
+  var fctx = fade.getContext('2d');
 
-  var current = { key: null, imgs: null };
+  var current = { key: null, width: 0, imgs: null };
   var loadToken = 0;
   function frameSize() { return { w: frame.clientWidth || 1, h: frame.clientHeight || 1 }; }
-  function view(imgAspect) {
-    var fs = frameSize(), fa = fs.w / fs.h, w = 1, hh = 1;
-    if (fa < imgAspect) w = fa / imgAspect; else hh = imgAspect / fa;
-    w /= state.zoom; hh /= state.zoom;
-    state.cx = clamp(state.cx, w / 2, 1 - w / 2);
-    state.cy = clamp(state.cy, hh / 2, 1 - hh / 2);
-    return { cx: state.cx, cy: state.cy, w: w, h: hh };
+  function imgAspect() { var b = current.imgs && current.imgs.base; return b ? (b.naturalWidth || b.width) / (b.naturalHeight || b.height) : 16 / 9; }
+  // Fenêtre visible dans la photo (jamais au-delà de ses bords)
+  function viewFor(s) {
+    var fs = frameSize(), fa = fs.w / fs.h, ia = imgAspect(), w = 1, hh = 1;
+    if (fa < ia) w = fa / ia; else hh = ia / fa;
+    var av = isAV(), z = av ? s.zoom : 1;
+    w /= z; hh /= z;
+    var cx = clamp(av ? s.cx : 0.5, w / 2, 1 - w / 2), cy = clamp(av ? s.cy : 0.5, hh / 2, 1 - hh / 2);
+    if (av) { s.cx = cx; s.cy = cy; }
+    return { cx: cx, cy: cy, w: w, h: hh };
   }
+  function pannable() { var v = viewFor(cur()); return v.w < 0.999 || v.h < 0.999; }
   function neededWidth() {
-    var fs = frameSize(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var fa = fs.w / fs.h, frac = Math.min(1, fa / (16 / 9)) / state.zoom;
+    var fs = frameSize(), dpr = Math.min(window.devicePixelRatio || 1, 2), s = cur();
+    var fa = fs.w / fs.h, frac = Math.min(1, fa / (16 / 9)) / (isAV() ? s.zoom : 1);
     return fs.w * dpr / frac;
   }
+  function targetSize() {
+    var fs = frameSize(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    return { w: Math.round(fs.w * dpr), h: Math.round(fs.h * dpr) };
+  }
+  // Fondu enchaîné entre deux visuels (aucun écran noir entre deux configurations)
+  function crossfade() {
+    if (REDUCED || !current.imgs) return;
+    var t = targetSize();
+    if (canvas.width !== t.w || canvas.height !== t.h) return;
+    if (fade.width !== canvas.width || fade.height !== canvas.height) { fade.width = canvas.width; fade.height = canvas.height; }
+    try { fctx.drawImage(canvas, 0, 0); } catch (e) { return; }
+    fade.style.transition = 'none'; fade.style.opacity = '1';
+    void fade.offsetWidth;
+    fade.style.transition = 'opacity 0.34s ease'; fade.style.opacity = '0';
+  }
+  function swap(key, width, imgs) {
+    if (current.key && current.key !== key) crossfade();
+    current = { key: key, width: width, imgs: imgs };
+  }
   function ensureImages() {
-    var p = CAT.photos[photoKey(state)];
-    if (!p) { current = { key: 'ph:' + state.wall, imgs: { base: placeholder(state.wall) } }; return Promise.resolve(); }
-    var width = pickWidth(neededWidth());
-    var key = p.file + '@' + width + (p.passes ? '+passes' : '');
-    if (current.key === key || (current.key && current.key.indexOf(p.file + '@') === 0 && current.width >= width)) return Promise.resolve();
-    var stem = CAT.imageBase + p.file, tok = ++loadToken;
-    var jobs = p.passes
+    var s = cur(), v = visualFor(s);
+    if (!v.file) { if (current.key !== 'ph:' + s.wall) swap('ph:' + s.wall, 0, { base: placeholder(s.wall) }); return Promise.resolve(); }
+    var width = pickWidth(neededWidth()), passes = !!(v.meta && v.meta.passes);
+    var key = v.file + (passes ? '+passes' : '');
+    if (current.key === key && current.width >= width) return Promise.resolve();
+    var stem = CAT.imageBase + v.file, tok = ++loadToken;
+    var jobs = passes
       ? [loadImage(stem + '__off-' + width), loadImage(stem + '__L-' + width), loadImage(stem + '__R-' + width)]
       : [loadImage(stem + '-' + width)];
     return Promise.all(jobs).then(function (r) {
       if (tok !== loadToken) return;
-      current = { key: key, width: width, imgs: { base: r[0], passL: r[1] || null, passR: r[2] || null } };
+      swap(key, width, { base: r[0], passL: r[1] || null, passR: r[2] || null });
     }, function () {
       if (tok !== loadToken) return;
-      current = { key: 'ph:' + state.wall, imgs: { base: placeholder(state.wall) } };
+      swap('ph:' + s.wall, 0, { base: placeholder(s.wall) });
       pending.hidden = false;
     });
   }
   function sizeCanvas() {
-    var fs = frameSize(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = Math.round(fs.w * dpr), hh = Math.round(fs.h * dpr);
-    if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
-  }
-  var drawQueued = false;
-  function scheduleDraw() {
-    if (drawQueued) return;
-    drawQueued = true;
-    requestAnimationFrame(function () {
-      drawQueued = false;
-      ensureImages().then(draw);
-      draw(); // dessin immédiat avec l'image disponible
-    });
+    var t = targetSize();
+    if (canvas.width !== t.w || canvas.height !== t.h) { canvas.width = t.w; canvas.height = t.h; }
   }
   function draw() {
     if (!current.imgs) return;
     sizeCanvas();
-    var b = current.imgs.base, ia = (b.naturalWidth || b.width) / (b.naturalHeight || b.height);
-    var geo = CAT.lights.geometry[state.angle] || CAT.lights.geometry.face;
+    var s = cur(), av = isAV();
+    var geo = LIGHTS.geometry[angleOf(s)] || LIGHTS.geometry.face;
     var refPower = current.imgs.passL ? 1 : REF.intensity / 100;
     var refVec = REF.on ? [refPower, refPower, refPower] : [0, 0, 0];
+    var refCol = lightVec(refLight()), v = viewFor(s);
+    root.classList.toggle('is-pannable', av && (v.w < 0.999 || v.h < 0.999));
     renderer.draw({
-      base: b, passL: current.imgs.passL, passR: current.imgs.passR,
-      view: view(ia), ambient: CAT.lights.ambient,
-      col: { L: lightVec(state.lights.L), R: lightVec(state.lights.R) },
+      base: current.imgs.base, passL: current.imgs.passL, passR: current.imgs.passR,
+      view: v, ambient: LIGHTS.ambient,
+      // Audio Only : pas d'éclairage vidéo, la photo est montrée telle quelle
+      col: av ? { L: lightVec(s.lights.L), R: lightVec(s.lights.R) } : { L: refCol, R: refCol },
       ref: { L: refVec, R: refVec }, geo: geo
     });
+    snapThumb(s);
+    if (!toastTimer) drawTag();
+  }
+  // Fiche du plateau : les éléments modifiés s'allument brièvement
+  var specPrev = {};
+  function lightSummary(s) {
+    if (!FIX.some(function (f) { return s.lights[f.id].on; })) return 'Projecteurs éteints';
+    var p = (LIGHTS.presets || []).filter(function (x) { return presetActive(x, s); })[0];
+    return p ? 'Ambiance ' + p.label : 'Lumière sur mesure';
+  }
+  function renderSpec(s) {
+    var items = [['wall', wallLabel(s.wall)], ['furn', furnitureLabel(s)],
+      ['audio', s.mics + ' micro' + (s.mics > 1 ? 's' : '') + (s.phones ? ' · ' + s.phones + ' casque' + (s.phones > 1 ? 's' : '') : '')]];
+    if (isAV()) {
+      items.push(['light', lightSummary(s)]);
+      if (s.aspect === '9:16') items.push(['fmt', 'Vertical 9:16']);
+    }
+    var key = state.active + ':' + state.session;
+    var reset = specPrev._key !== key;
+    specPrev._key = key;
+    var sig = items.map(function (x) { return x[0]; }).join(',');
+    if (specEl._sig !== sig) {
+      specEl._sig = sig; specEl.innerHTML = ''; specEl._els = {};
+      items.forEach(function (x) { specEl._els[x[0]] = specEl.appendChild(h('span', { class: 'rcfg-spec-i rcfg-spec-' + x[0] })); });
+    }
+    items.forEach(function (x) {
+      var el = specEl._els[x[0]];
+      if (el.textContent === x[1]) return;
+      el.textContent = x[1];
+      if (!reset && specPrev[x[0]] !== undefined) { el.classList.remove('is-new'); void el.offsetWidth; el.classList.add('is-new'); }
+      specPrev[x[0]] = x[1];
+    });
+  }
+  // Fait défiler horizontalement une rangée pour montrer l'élément choisi (sans bouger la page)
+  function keepInView(row, el) {
+    if (!el || row.scrollWidth <= row.clientWidth + 1 || !row.offsetParent) return;
+    var l = el.offsetLeft - row.offsetLeft, r = l + el.offsetWidth, pad = 20;
+    if (l - pad < row.scrollLeft) row.scrollLeft = Math.max(0, l - pad);
+    else if (r + pad > row.scrollLeft + row.clientWidth) row.scrollLeft = r + pad - row.clientWidth;
+  }
+  function drawTag() {
+    toastTimer = null;
     tag.innerHTML = '';
-    if (renderer.kind === '2d') tag.appendChild(h('span', { class: 'rcfg-chip', text: 'Simulation lumière indisponible sur cet appareil' }));
+    if (renderer.kind === '2d' && isAV()) tag.appendChild(h('span', { class: 'rcfg-chip', text: 'Simulation lumière indisponible sur cet appareil' }));
+  }
+  function snapThumb(s) {
+    var c = thumbSnaps.get(s);
+    if (!c || !canvas.width) return;
+    var g = c.getContext('2d'), W = c.width, H = c.height, cw = canvas.width, ch = canvas.height;
+    var sc = cw >= ch ? Math.max(W / cw, H / ch) : Math.min(W / cw, H / ch);
+    g.fillStyle = '#050505'; g.fillRect(0, 0, W, H);
+    try { g.drawImage(canvas, (W - cw * sc) / 2, (H - ch * sc) / 2, cw * sc, ch * sc); c.classList.add('on'); } catch (e) {}
   }
 
   /* ══════════════ Cadrage : glisser, pincer, molette ══════════════ */
   var pts = {}, last = null;
-  function pinchDist() { var k = Object.keys(pts); if (k.length < 2) return 0; var a = pts[k[0]], b = pts[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
+  function ptList() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
+  function pinchDist() { var p = ptList(); return p.length < 2 ? 0 : Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+  function pinchMid() { var p = ptList(); return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; }
+  // Les boutons posés sur l'aperçu ne doivent jamais déclencher le cadrage
+  // (sinon la capture du pointeur leur vole le clic : c'était la cause du bug « Reset framing »)
+  function onControl(e) { return !!(e.target && e.target.closest && e.target.closest('button, a, input')); }
   frame.addEventListener('pointerdown', function (e) {
+    if (onControl(e) || !isAV()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     pts[e.pointerId] = { x: e.clientX, y: e.clientY };
-    if (state.zoom <= 1.001 && Object.keys(pts).length < 2 && e.pointerType === 'touch') return;
-    frame.setPointerCapture(e.pointerId);
+    var n = ptList().length;
+    if (e.pointerType === 'touch' && n < 2 && !pannable()) return; // laisse défiler la page
+    try { frame.setPointerCapture(e.pointerId); } catch (err) {}
     last = { x: e.clientX, y: e.clientY, d: pinchDist() };
     root.classList.add('is-dragging');
   });
@@ -723,53 +1321,80 @@
     if (!pts[e.pointerId]) return;
     pts[e.pointerId] = { x: e.clientX, y: e.clientY };
     if (!last) return;
-    var n = Object.keys(pts).length, d = pinchDist();
-    if (n >= 2 && last.d > 0) {
-      state.zoom = clamp(state.zoom * d / last.d, 1, 3); last.d = d; touch(); commit(); return;
+    if (ptList().length >= 2) {
+      var d = pinchDist(), m = pinchMid();
+      if (last.d > 0 && d > 0) zoomAt(cur().zoom * d / last.d, m.x, m.y);
+      last.d = d;
+      return;
     }
-    if (state.zoom <= 1.001) return;
-    var fs = frameSize(), b = current.imgs && current.imgs.base;
-    var ia = b ? (b.naturalWidth || b.width) / (b.naturalHeight || b.height) : 16 / 9, v = view(ia);
-    state.cx -= (e.clientX - last.x) / fs.w * v.w;
-    state.cy -= (e.clientY - last.y) / fs.h * v.h;
+    var s = cur(), fs = frameSize(), v = viewFor(s);
+    if (v.w >= 0.999 && v.h >= 0.999) { last.x = e.clientX; last.y = e.clientY; return; }
+    s.cx -= (e.clientX - last.x) / fs.w * v.w;
+    s.cy -= (e.clientY - last.y) / fs.h * v.h;
     last.x = e.clientX; last.y = e.clientY;
-    touch(); commit();
+    change();
   });
   function endPtr(e) {
     delete pts[e.pointerId];
-    if (!Object.keys(pts).length) { last = null; root.classList.remove('is-dragging'); }
-    else if (last) last.d = pinchDist();
+    var rest = ptList();
+    if (!rest.length) { last = null; root.classList.remove('is-dragging'); }
+    else if (last) { last.x = rest[0].x; last.y = rest[0].y; last.d = pinchDist(); }
   }
   frame.addEventListener('pointerup', endPtr);
   frame.addEventListener('pointercancel', endPtr);
+  frame.addEventListener('lostpointercapture', function (e) { if (pts[e.pointerId]) endPtr(e); });
   frame.addEventListener('wheel', function (e) {
-    if (!e.ctrlKey && state.zoom <= 1.001) return; // la molette fait défiler la page
-    if (!e.ctrlKey && !e.shiftKey) return;
+    if (!isAV() || onControl(e)) return;
+    var pinch = e.ctrlKey || e.metaKey; // pincement sur pavé tactile
+    if (!pinch && currentStep !== 'framing') return; // ailleurs, la molette fait défiler la page
+    var s = cur(), dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    var z = s.zoom * Math.exp(-dy * (pinch ? 0.01 : 0.0018));
+    if (!pinch && ((z < s.zoom && s.zoom <= 1.001) || (z > s.zoom && s.zoom >= 2.999))) return; // en butée : la page défile
     e.preventDefault();
-    setZoom(state.zoom * Math.exp(-e.deltaY * 0.01));
+    zoomAt(z, e.clientX, e.clientY);
   }, { passive: false });
-  frame.addEventListener('dblclick', function () { if (state.zoom > 1.001) resetFraming(); else setZoom(2); });
+  frame.addEventListener('dblclick', function (e) {
+    if (onControl(e) || !isAV()) return;
+    if (cur().zoom > 1.001) resetFraming(); else zoomAt(2, e.clientX, e.clientY);
+  });
 
   // Fondu en bas du panneau tant qu'il reste du contenu à faire défiler
-  var side = body.parentNode.parentNode;
+  var side = panel.parentNode;
   function scrollHint() { side.classList.toggle('can-scroll', body.scrollHeight - body.scrollTop - body.clientHeight > 4); }
   body.addEventListener('scroll', scrollHint, { passive: true });
-  MODULES.forEach(function (m) { tabs[m.id].addEventListener('click', function () { body.scrollTop = 0; scrollHint(); }); });
+
+  /* ══════════════ API (tests, intégrations) ══════════════ */
+  window.RoomcastConfigurator = {
+    state: function () { return JSON.parse(JSON.stringify(state)); },
+    describe: describe,
+    go: go,
+    resetFraming: resetFraming
+  };
 
   /* ══════════════ Démarrage ══════════════ */
-  if (window.ResizeObserver) new ResizeObserver(function () { sync(); scheduleDraw(); scrollHint(); }).observe(frame);
-  else window.addEventListener('resize', scheduleDraw);
-  sync(); updateBooking(); scheduleDraw();
+  // Sur smartphone, l'aperçu s'épingle juste sous le menu du site
+  function measureStick() {
+    var nav = document.querySelector('.mobile-nav'), cs = nav && getComputedStyle(nav);
+    var top = cs && cs.display !== 'none' && cs.position === 'sticky' ? nav.offsetHeight + (parseFloat(cs.top) || 0) : 0;
+    root.style.setProperty('--rcfg-stick', top + 'px');
+  }
+  measureStick();
+  window.addEventListener('resize', measureStick);
+  if (window.ResizeObserver) new ResizeObserver(function () { scheduleRender(); }).observe(frame);
+  else window.addEventListener('resize', scheduleRender);
+  sync(); updateBooking(); scheduleRender();
 
-  // Préchargement discret des autres photos du même angle (changement instantané)
+  // Préchargement discret des autres visuels de l'angle (changements instantanés)
   var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1200); };
   idle(function () {
-    var width = pickWidth(neededWidth());
+    var width = pickWidth(neededWidth()), a = angleOf(cur());
     Object.keys(CAT.photos).forEach(function (k) {
-      if (k.split('/')[0] !== state.angle) return;
-      var p = CAT.photos[k], stem = CAT.imageBase + p.file;
-      if (p.passes) ['__off-', '__L-', '__R-'].forEach(function (s) { loadImage(stem + s + width).catch(function () {}); });
+      var p = k.split('/');
+      if (p[0] !== a) return;
+      var stem = CAT.imageBase + photoFile(p[0], p[1], p[2]);
+      if (CAT.photos[k].passes) ['__off-', '__L-', '__R-'].forEach(function (x) { loadImage(stem + x + width).catch(function () {}); });
       else loadImage(stem + '-' + width).catch(function () {});
+      if (width !== (CAT.imageWidths || [1280])[0]) loadImage(stem + '-' + CAT.imageWidths[0]).catch(function () {});
     });
   });
 })();

@@ -1,110 +1,111 @@
 /* ─────────────────────────────────────────────────────────────
-   ROOMCAST — Catalogue du configurateur studio
+   ROOMCAST — Catalogue du configurateur studio (version 2)
    Seul fichier à modifier pour ajouter un fond, un mobilier,
-   un angle, un équipement ou une photo. Voir docs/configurateur.md.
+   un équipement, une photo ou un tarif. Voir docs/configurateur.md.
    ───────────────────────────────────────────────────────────── */
 window.ROOMCAST_STUDIO = {
-  version: 1,
+  /* Changer de version efface les réglages mémorisés des visiteurs */
+  version: 3,
 
   /* Dossier des visuels optimisés (générés par tools/prepare-image.sh) */
   imageBase: 'configurator/img/',
   imageWidths: [1280, 1600],
 
-  /* false pendant la préparation : les options sans photo affichent
-     un emplacement neutre « visuel à venir ».
+  /* false pendant la préparation : une option dont le visuel manque reste
+     proposée, avec la mention « Visuel à venir ».
      true pour la mise en ligne : seules les options photographiées
      sont proposées. */
   hideMissing: false,
 
-  /* Configuration affichée à la première visite */
-  start: { wall: 'black', seat: 'table-tobias-2', angle: 'face' },
-
-  /* Ordre des onglets (la numérotation 01, 02… suit cet ordre).
-     'micro' n'apparaît que lorsque micro.enabled vaut true. */
-  modules: [
+  /* ── PARCOURS ──
+     Étapes dans l'ordre ; sessions = types de session qui affichent l'étape. */
+  steps: [
     { id: 'session', tab: 'Session', title: 'Choose my session' },
-    { id: 'camera',  tab: 'Camera',  title: 'Choose my camera' },
-    { id: 'wall',    tab: 'Wall',    title: 'Choose my wall' },
-    { id: 'seat',    tab: 'Seat',    title: 'Choose my seat / desk' },
-    { id: 'lights',  tab: 'Lights',  title: 'Choose my lights' },
-    { id: 'angle',   tab: 'Angle',   title: 'Choose my angle' },
-    { id: 'micro',   tab: 'Micro',   title: 'Choose my micro' }
+    { id: 'audio',   tab: 'Audio',   title: 'Choose my audio' },
+    { id: 'camera',  tab: 'Camera',  title: 'Choose my camera',  sessions: ['av'] },
+    { id: 'setup',   tab: 'Setup',   title: 'Choose my setup' },
+    { id: 'lights',  tab: 'Lights',  title: 'Choose my lights',  sessions: ['av'] },
+    { id: 'framing', tab: 'Framing', title: 'Angle & framing',   sessions: ['av'] },
+    { id: 'time',    tab: 'Time',    title: 'Choose my time' }
   ],
 
-  /* ── CHOIX DE PRESTATION (session, caméra, supports) ──
-     pane     : onglet où le choix s'affiche
-     showIf   : le choix n'est proposé que si un autre choix a cette valeur
-     price    : supplément en DH — null = à définir (aucun impact sur le total)
-     summary  : libellé dans le récapitulatif de réservation */
-  choices: [
-    {
-      id: 'session', pane: 'session', summary: 'Session', default: 'audio-video',
-      options: [
-        { id: 'audio',       label: 'Audio Only',    detail: 'Enregistrement audio uniquement', price: null },
-        { id: 'audio-video', label: 'Audio & Video', detail: 'Enregistrement audio et vidéo',   price: null }
-      ]
-    },
-    {
-      id: 'audioMedia', pane: 'session', summary: 'Support audio RØDECaster Pro II', default: 'no',
-      question: 'Recording media?', note: 'Support d’enregistrement du RØDECaster Pro II',
-      options: [
-        { id: 'yes', label: 'Yes', detail: 'J’ai besoin d’une carte microSD', price: null },
-        { id: 'no',  label: 'No',  detail: 'J’apporte mon propre support',        price: null }
-      ]
-    },
-    {
-      id: 'camera', pane: 'camera', summary: 'Caméra', default: 'byoc',
-      showIf: { session: 'audio-video' },
-      hiddenNote: 'Session audio uniquement : aucune caméra n’est nécessaire.',
-      options: [
-        { id: 'byoc', label: 'Bring Your Own Camera', detail: 'J’apporte ma caméra',              price: null },
-        { id: 'osmo', label: 'DJI Osmo Pocket 3',     detail: 'Caméra mise à disposition par ROOMCAST', price: null },
-        { id: 'none', label: 'No Camera',             detail: 'Sans caméra',                           price: null }
-      ]
-    },
-    {
-      id: 'cameraCard', pane: 'camera', summary: 'Carte microSD (DJI Osmo Pocket 3)', default: 'no',
-      showIf: { session: 'audio-video', camera: 'osmo' },
-      question: 'Do you need a memory card?',
-      options: [
-        { id: 'yes', label: 'Yes', detail: 'J’ai besoin d’une carte microSD', price: null },
-        { id: 'no',  label: 'No',  detail: 'J’apporte ma propre carte microSD',  price: null }
-      ]
-    }
+  /* ── 01 — SESSION ── */
+  sessions: [
+    { id: 'audio', label: 'Audio Only',    detail: 'Enregistrement audio uniquement' },
+    { id: 'av',    label: 'Audio & Video', detail: 'Enregistrement audio et vidéo' }
   ],
 
-  /* ── TARIFS SELON LE TYPE DE SESSION (à définir) ──
-     null = les prix actuels du formulaire de réservation s'appliquent.
-     Exemple futur : 'audio': { 'Session mobile': 3500 } */
-  pricing: {
-    bySession: { 'audio': null, 'audio-video': null }
+  /* ── 02 — AUDIO ──
+     Le client choisit seulement un nombre. Les modèles sont attribués
+     automatiquement dans l'ordre de la liste, selon les stocks
+     (jamais affichés au client). */
+  audio: {
+    console: 'L’ensemble du dispositif audio est connecté à une console RØDECaster Pro II.',
+    mics: {
+      counts: [1, 2, 3],
+      models: [
+        { id: 'sm7b',   label: 'Shure SM7B',  stock: 1 },
+        { id: 'podmic', label: 'RØDE PodMic', stock: 2 }
+      ]
+    },
+    /* requires.setups : mobiliers compatibles (absent = toujours compatible).
+       stock: null = pas de limite connue. */
+    stands: [
+      { id: 'floor', label: 'Floor Stand', short: 'Pied de sol', detail: 'Pied noir, base tripode', stock: null },
+      { id: 'arm',   label: 'RØDE PSA1+',  short: 'Bras articulé', detail: 'Fixé à la table', stock: null, requires: { setups: ['table'] } }
+    ],
+    phones: {
+      counts: [0, 1, 2, 3],
+      models: [
+        { id: 'm40x',  label: 'Audio-Technica ATH-M40x', stock: 2 },
+        { id: 'dt770', label: 'Beyerdynamic DT 770 Pro', stock: 1 }
+      ]
+    },
+    media: [
+      { id: 'own',  label: 'J’apporte ma carte mémoire' },
+      { id: 'need', label: 'J’ai besoin d’une carte mémoire', price: null }
+    ]
   },
 
-  /* ── CHOOSE MY WALL ── */
+  /* ── 03 — CAMÉRA (Audio & Video uniquement) ── */
+  cameras: [
+    { id: 'byoc',   label: 'Bring Your Own Camera', detail: 'J’apporte ma caméra' },
+    { id: 'osmo',   label: 'DJI Osmo Pocket 3',     detail: 'Caméra fournie par ROOMCAST', price: null, card: true },
+    { id: 'obsbot', label: 'OBSBOT Meet Flip 4K',   detail: 'Caméra fournie par ROOMCAST', price: null }
+  ],
+  /* Question affichée pour les caméras marquées card: true */
+  cameraCard: [
+    { id: 'own',  label: 'J’apporte ma carte microSD' },
+    { id: 'need', label: 'J’ai besoin d’une carte microSD', price: null }
+  ],
+
+  /* ── 04 — FOND ── */
   walls: [
     { id: 'black', label: 'Black Wall', detail: 'Rideaux noirs', tone: '#0d0d0d' },
-    { id: 'grey',  label: 'Grey Wall',  detail: 'Rideaux gris',  tone: '#3b3b3b' }
+    { id: 'grey',  label: 'Grey Wall',  detail: 'Rideaux gris',  tone: '#4a4a4a' }
   ],
 
-  /* ── 02 — CHOOSE MY SEAT / DESK ── */
-  seats: [
-    { id: 'vide',            label: 'Espace vide' },
-    { id: 'table',           label: 'Table blanche' },
-    { id: 'table-chaise-grise', label: 'Table blanche', detail: '+ chaise grise IKEA, coussin gris foncé' },
-    { id: 'table-tobias-1',  label: 'Table blanche', detail: '+ 1 chaise IKEA TOBIAS' },
-    { id: 'table-tobias-2',  label: 'Table blanche', detail: '+ 2 chaises IKEA TOBIAS' },
-    { id: 'fauteuil-blanc',  label: 'Fauteuil blanc' },
-    { id: 'fauteuil-taupe',  label: 'Fauteuil capitonné', detail: 'taupe' }
+  /* ── 05 — MOBILIER ──
+     Configurations photographiées uniquement (aucune composition libre).
+     photo : nom du visuel ; places : nombre de personnes assises
+     (sert à proposer le bon nombre de micros) ; addSeat : visuel avec une
+     assise de plus ; seats : choix contextuel d'assise.
+     Aucune marque de mobilier. */
+  setups: [
+    { id: 'libre', label: 'Espace libre', photo: 'vide', places: 0 },
+    { id: 'fauteuil-blanc', label: 'Fauteuil blanc', photo: 'fauteuil-blanc', places: 1 },
+    { id: 'fauteuil-capitonne', label: 'Fauteuil capitonné', photo: 'fauteuil-taupe', places: 1,
+      addSeat: { photo: 'fauteuil-taupe-2', label: '2 fauteuils capitonnés' } },
+    { id: 'table', label: 'Table blanche', photo: 'table', places: 0,
+      seats: [
+        { id: 'none',         label: 'Sans chaise',         photo: 'table', places: 0 },
+        { id: 'grise',        label: 'Chaise grise',        photo: 'table-chaise-grise', places: 1 },
+        { id: 'transparente', label: 'Chaise transparente', photo: 'table-transparente-1', places: 1,
+          addSeat: { photo: 'table-transparente-2', label: '2 chaises transparentes' } }
+      ] }
   ],
 
-  /* ── 04 — CHOOSE MY ANGLE ── */
-  angles: [
-    { id: 'face',   label: 'Vue frontale' },
-    { id: 'gauche', label: 'Angle gauche' },
-    { id: 'droite', label: 'Angle droit' }
-  ],
-
-  /* ── 03 — CHOOSE MY LIGHTS ── */
+  /* ── 06 — LUMIÈRES (Audio & Video) ── */
   lights: {
     model: 'Amaran 150c',
     kelvin: { min: 2500, max: 7500, step: 50 },
@@ -115,10 +116,18 @@ window.ROOMCAST_STUDIO = {
       { id: 'L', label: 'Projecteur gauche', short: 'Gauche' },
       { id: 'R', label: 'Projecteur droit',  short: 'Droite' }
     ],
+    /* Ambiances en un clic (le client peut ensuite tout ajuster) */
+    presets: [
+      { id: 'studio',  label: 'Studio',     L: { on: true, intensity: 70, kelvin: 5600, saturation: 0 },  R: { on: true, intensity: 70, kelvin: 5600, saturation: 0 } },
+      { id: 'warm',    label: 'Chaleureux', L: { on: true, intensity: 75, kelvin: 3200, saturation: 0 },  R: { on: true, intensity: 60, kelvin: 3200, saturation: 0 } },
+      { id: 'cool',    label: 'Froid',      L: { on: true, intensity: 70, kelvin: 7000, saturation: 0 },  R: { on: true, intensity: 70, kelvin: 7000, saturation: 0 } },
+      { id: 'drama',   label: 'Contraste',  L: { on: true, intensity: 90, kelvin: 4300, saturation: 0 },  R: { on: true, intensity: 15, kelvin: 4300, saturation: 0 } },
+      { id: 'sunset',  label: 'Sunset',     L: { on: true, intensity: 80, hue: 28,  saturation: 85 },     R: { on: true, intensity: 65, hue: 330, saturation: 60 } },
+      { id: 'neon',    label: 'Néon',       L: { on: true, intensity: 80, hue: 300, saturation: 90 },     R: { on: true, intensity: 80, hue: 190, saturation: 90 } }
+    ],
     /* Zone éclairée par chaque projecteur, par angle de vue
        (coordonnées relatives à l'image : 0 = gauche/haut, 1 = droite/bas).
-       À ajuster sur les vraies photos ; inutile pour les photos
-       livrées avec des passes lumière (voir README). */
+       Inutile pour les photos livrées avec des passes lumière. */
     geometry: {
       face:   { L: { x: 0.30, y: 0.50, rx: 0.42, ry: 0.70 }, R: { x: 0.70, y: 0.50, rx: 0.42, ry: 0.70 } },
       gauche: { L: { x: 0.40, y: 0.50, rx: 0.48, ry: 0.70 }, R: { x: 0.78, y: 0.50, rx: 0.34, ry: 0.70 } },
@@ -128,30 +137,57 @@ window.ROOMCAST_STUDIO = {
     ambient: 0.35
   },
 
-  /* ── 05 — CHOOSE MY MICRO (prévu, non activé) ── */
-  micro: { enabled: false, options: [] },
+  /* ── 07 — ANGLES (Audio & Video) ──
+     Un angle n'est proposé que si au moins une photo existe pour lui. */
+  angles: [
+    { id: 'face',   label: 'Vue frontale' },
+    { id: 'gauche', label: 'Angle gauche' },
+    { id: 'droite', label: 'Angle droit' }
+  ],
 
-  /* ── Photos disponibles ──
-     Clé : 'angle/fond/assise'. Valeur : nom de base des fichiers
-     dans imageBase, sans largeur ni extension.
-     passes: true si les passes lumière (__off, __L, __R) existent.
-     Exemple :
-     'face/grey/table-tobias-2': { file: 'face/grey__table-tobias-2', passes: false }
-  */
+  /* ── 09 — DURÉE ── */
+  times: [
+    { hours: 1, label: '1 h', detail: 'Format court' },
+    { hours: 2, label: '2 h', detail: 'Format standard' },
+    { hours: 4, label: '4 h', detail: 'Demi-journée' },
+    { hours: 8, label: '8 h', detail: 'Journée complète' }
+  ],
+
+  /* ── TARIFS À DÉFINIR ──
+     Tant qu'une grille reste à null, AUCUN montant n'est affiché au client :
+     le tarif est « communiqué avec la confirmation ».
+     grids : prix total en DH par durée, par type de session,
+             sous la forme av: { 1: …, 2: …, 4: …, 8: … }
+     extraSetup : supplément par décor supplémentaire (en DH). */
+  pricing: {
+    grids: { audio: null, av: null },
+    extraSetup: null
+  },
+
+  /* Nombre maximal de décors pour une même session.
+     null = pas de limite (à définir selon les contraintes opérationnelles). */
+  maxSetups: null,
+
+  /* Plateau proposé à la première visite */
+  start: {
+    session: 'av', camera: 'byoc', cameraCard: 'own', media: 'own', hours: 2,
+    setup: {
+      wall: 'black', setup: 'table', seat: 'transparente',
+      stand: 'floor', phones: 0
+      /* micros : nombre de places du mobilier, tant que le client
+         ne l'a pas changé lui-même */
+    }
+  },
+
+  /* ── PHOTOS DISPONIBLES ──
+     Clé : 'angle/fond/visuel' → fichier imageBase + 'angle/fond__visuel'.
+     passes: true si les trois prises lumière (__off, __L, __R) existent. */
   photos: {
-    'face/black/vide':               { file: 'face/black__vide' },
-    'face/black/table':              { file: 'face/black__table' },
-    'face/black/table-chaise-grise': { file: 'face/black__table-chaise-grise' },
-    'face/black/table-tobias-2':     { file: 'face/black__table-tobias-2' },
-    'face/black/table-tobias-1':     { file: 'face/black__table-tobias-1' },
-    'face/black/fauteuil-blanc':     { file: 'face/black__fauteuil-blanc' },
-    'face/black/fauteuil-taupe':     { file: 'face/black__fauteuil-taupe' },
-    'face/grey/vide':                { file: 'face/grey__vide' },
-    'face/grey/table':               { file: 'face/grey__table' },
-    'face/grey/table-chaise-grise':  { file: 'face/grey__table-chaise-grise' },
-    'face/grey/table-tobias-1':      { file: 'face/grey__table-tobias-1' },
-    'face/grey/table-tobias-2':      { file: 'face/grey__table-tobias-2' },
-    'face/grey/fauteuil-blanc':      { file: 'face/grey__fauteuil-blanc' },
-    'face/grey/fauteuil-taupe':      { file: 'face/grey__fauteuil-taupe' }
+    'face/black/vide': {}, 'face/black/table': {}, 'face/black/table-chaise-grise': {},
+    'face/black/table-transparente-1': {}, 'face/black/table-transparente-2': {},
+    'face/black/fauteuil-blanc': {}, 'face/black/fauteuil-taupe': {},
+    'face/grey/vide': {}, 'face/grey/table': {}, 'face/grey/table-chaise-grise': {},
+    'face/grey/table-transparente-1': {}, 'face/grey/table-transparente-2': {},
+    'face/grey/fauteuil-blanc': {}, 'face/grey/fauteuil-taupe': {}
   }
 };
