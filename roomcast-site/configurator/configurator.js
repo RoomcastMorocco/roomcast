@@ -1291,15 +1291,41 @@
         var c = $('bkConfirmBox'), time = document.querySelector('.bk-time-slot.selected');
         if (c) {
           c.innerHTML = '';
-          [['Formule', sessionLabel() + (isAV() && state.setups.length > 1 ? ' · ' + state.setups.length + ' décors' : '')],
+          [['Référence', window.__bkRef ? '#' + window.__bkRef : ''],
+           ['Formule', sessionLabel() + (isAV() && state.setups.length > 1 ? ' · ' + state.setups.length + ' décors' : '')],
            ['Date', (($('bkDate') || {}).value || '') + (time ? ' à ' + time.dataset.time : '')],
            ['Durée', durationLabel(state.hours)], ['Tarif', priceText()]]
+            .filter(function (x) { return x[1]; })
             .forEach(function (x) { c.appendChild(h('div', { class: 'bk-summary-row' }, [h('span', { text: x[0] }), h('span', { text: x[1] })])); });
         }
       }
+      if (n === 2) refreshSlots();
       return r;
     };
   }
+  // Créneaux déjà demandés ou confirmés : grisés pour la durée choisie
+  var slotsReq = 0;
+  function refreshSlots() {
+    var dateEl = $('bkDate'), slots = [].slice.call(document.querySelectorAll('.bk-time-slot'));
+    var date = dateEl && dateEl.value, id = ++slotsReq;
+    slots.forEach(function (el) { el.classList.remove('is-busy'); el.removeAttribute('aria-disabled'); });
+    if (!date) return;
+    fetch('/.netlify/functions/creneaux?date=' + encodeURIComponent(date), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.busy || id !== slotsReq) return;
+        var m = function (t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; };
+        slots.forEach(function (el) {
+          var a0 = m(el.dataset.time), a1 = a0 + state.hours * 60;
+          var busy = d.busy.some(function (b) { var b0 = m(b.time), b1 = b0 + b.hours * 60; return a0 < b1 && b0 < a1; });
+          el.classList.toggle('is-busy', busy);
+          if (busy) { el.setAttribute('aria-disabled', 'true'); el.classList.remove('selected'); }
+        });
+      })
+      .catch(function () {});
+  }
+  var dateField = $('bkDate');
+  if (dateField) { dateField.addEventListener('change', refreshSlots); dateField.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
   function editFromBooking(stepId) {
     if (typeof window.closeBooking === 'function') window.closeBooking();
     if (stepId) go(stepId);
@@ -1551,6 +1577,8 @@
   }
   window.configureSpace = configure;
   window.RoomcastConfigurator = {
+    bookingPayload: function () { return { session: state.session, hours: state.hours, recap: recap(false) }; },
+    refreshSlots: function () { refreshSlots(); },
     configure: configure,
     state: function () { return JSON.parse(JSON.stringify(state)); },
     describe: describe,

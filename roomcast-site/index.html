@@ -414,6 +414,9 @@ body {
 .bk-time-slot { padding: 11px 8px; text-align: center; background: var(--bg2); border: 1.5px solid var(--rule); border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; color: var(--ink); transition: border-color 0.2s, background 0.2s, transform 0.2s; }
 .bk-time-slot:hover { transform: translateY(-2px); }
 .bk-time-slot.selected { border-color: var(--ink); background: var(--bg2); color: var(--ink); font-weight: 600; }
+.bk-time-slot.is-busy { opacity: 0.3; cursor: not-allowed; text-decoration: line-through; transform: none; }
+.bk-btn-submit:disabled { opacity: 0.5; cursor: wait; transform: none; }
+.bk-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .bk-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .bk-field { display: flex; flex-direction: column; gap: 7px; }
 .bk-field.full { grid-column: span 2; }
@@ -962,6 +965,8 @@ body {
           <p class="bk-sub">Vérifiez les détails de votre réservation avant de confirmer.</p>
           <div class="bk-summary" id="bkSummary"></div>
           <p class="bk-trust-note">Acompte de 50 % pour confirmer, solde réglé sur place</p>
+          <p class="bk-error" id="bkErrorStep4" role="alert"></p>
+          <div class="bk-hp" aria-hidden="true"><label>Ne pas remplir <input type="text" name="site" id="bkSite" tabindex="-1" autocomplete="off"></label></div>
           <div class="bk-btn-row">
             <button type="button" class="bk-btn-back" onclick="bkGoToStep(3)">← Retour</button>
             <button type="submit" class="bk-btn-submit">Envoyer ma réservation</button>
@@ -1112,7 +1117,8 @@ document.getElementById('bkOverlay').addEventListener('click', function(e) {
 
 function bkResetFlow() {
   document.querySelectorAll('.bk-pkg').forEach(el => el.classList.remove('selected', 'invalid'));
-  document.querySelectorAll('.bk-time-slot').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('.bk-time-slot').forEach(el => el.classList.remove('selected', 'is-busy'));
+  window.__bkRef = null;
   const dateEl = document.getElementById('bkDate');
   if (dateEl) dateEl.value = '';
   const dureeEl = document.getElementById('bkDuree');
@@ -1136,6 +1142,7 @@ document.querySelectorAll('.bk-pkg').forEach(el => {
 
 document.querySelectorAll('.bk-time-slot').forEach(el => {
   el.addEventListener('click', () => {
+    if (el.classList.contains('is-busy')) return; // créneau déjà demandé
     document.querySelectorAll('.bk-time-slot').forEach(s => s.classList.remove('selected'));
     el.classList.add('selected');
   });
@@ -1266,28 +1273,34 @@ document.addEventListener('DOMContentLoaded', function() {
   if (resForm) {
     resForm.addEventListener('submit', function(e) {
       e.preventDefault();
-      const pkg = document.querySelector('.bk-pkg.selected');
-      const date = document.getElementById('bkDate').value;
+      // Envoi réel : le message de succès ne s'affiche que si la demande est enregistrée
+      const btn = resForm.querySelector('.bk-btn-submit');
+      const err = document.getElementById('bkErrorStep4');
+      if (btn.disabled) return;
       const time = document.querySelector('.bk-time-slot.selected');
-      const { total } = bkComputeTotal();
-      const data = new URLSearchParams(new FormData(resForm));
-      fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: data.toString() })
-        .then(() => {
-          document.getElementById('bkConfirmBox').innerHTML = `
-            <div class="bk-summary-row"><span>Formule</span><span>${pkg ? pkg.dataset.name : ''}</span></div>
-            <div class="bk-summary-row"><span>Date</span><span>${date} à ${time ? time.dataset.time : ''}</span></div>
-            <div class="bk-summary-row total"><span>Total estimé</span><span>${bkFormatDH(total)}</span></div>
-          `;
-          bkGoToStep(5);
+      const v = id => (document.getElementById(id) || {}).value || '';
+      const cfg = window.RoomcastConfigurator && RoomcastConfigurator.bookingPayload ? RoomcastConfigurator.bookingPayload() : {};
+      const payload = Object.assign({}, cfg, {
+        date: v('bkDate'), time: time ? time.dataset.time : '',
+        nom: v('bkFullName').trim(), email: v('bkEmail').trim(), telephone: v('bkPhone').trim(),
+        organisation: v('bkOrg').trim(), notes: v('bkNotes').trim(), site: v('bkSite')
+      });
+      err.classList.remove('show'); btn.disabled = true;
+      const fail = (msg) => { err.textContent = msg; err.classList.add('show'); btn.disabled = false; };
+      fetch('/.netlify/functions/reservation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        .then(r => r.json().catch(() => ({})).then(d => ({ status: r.status, d })))
+        .then(({ status, d }) => {
+          if (status === 200 && d.ok && d.ref) {
+            window.__bkRef = d.ref; btn.disabled = false;
+            bkGoToStep(5);
+          } else if (status === 409) {
+            fail('Ce créneau n’est plus disponible. Merci d’en choisir un autre.');
+            if (window.RoomcastConfigurator && RoomcastConfigurator.refreshSlots) RoomcastConfigurator.refreshSlots();
+          } else {
+            fail('Votre demande n’a pas pu être enregistrée. Merci de réessayer.');
+          }
         })
-        .catch(() => {
-          document.getElementById('bkConfirmBox').innerHTML = `
-            <div class="bk-summary-row"><span>Formule</span><span>${pkg ? pkg.dataset.name : ''}</span></div>
-            <div class="bk-summary-row"><span>Date</span><span>${date} à ${time ? time.dataset.time : ''}</span></div>
-            <div class="bk-summary-row total"><span>Total estimé</span><span>${bkFormatDH(total)}</span></div>
-          `;
-          bkGoToStep(5);
-        });
+        .catch(() => fail('Votre demande n’a pas pu être enregistrée. Merci de réessayer.'));
     });
   }
 });
