@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────────────────────
-   ROOMCAST — Configurateur studio (moteur + interface), version 2
-   Données : studio.config.js · Styles : configurator.css
+   ROOMCAST — Configurateur studio (moteur + interface), version 3
+   Données : studio.config.js · Tarifs : tarifs.js · Styles : configurator.css
    Aucune dépendance externe.
    ───────────────────────────────────────────────────────────── */
 (function () {
@@ -11,6 +11,7 @@
   if (!CAT || !host) return;
 
   var STORE_KEY = 'roomcast.studio.v' + (CAT.version || 1);
+  var TARIFS = window.ROOMCAST_TARIFS || null;
   var LIGHTS = CAT.lights, FIX = LIGHTS.fixtures, REF = LIGHTS.reference, AUD = CAT.audio;
   var MAX_SETUPS = CAT.maxSetups > 0 ? CAT.maxSetups : Infinity;
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -118,7 +119,14 @@
   function photoFile(angle, wall, photo) { return angle + '/' + wall + '__' + photo; }
   function setupDef(s) { return byId(CAT.setups, s.setup) || CAT.setups[0]; }
   function seatDef(s) { var d = setupDef(s); return d.seats ? (byId(d.seats, s.seatBy[d.id]) || d.seats[0]) : null; }
-  function addSeatDef(s) { var sd = seatDef(s); return sd ? (sd.addSeat || null) : (setupDef(s).addSeat || null); }
+  function visualKnown(wall, photo) {
+    return Object.keys(CAT.photos).some(function (k) { var p = k.split('/'); return p[1] === wall && p[2] === photo; });
+  }
+  // L'ajout d'une assise n'est proposé que si son visuel existe (ex. : duo de fauteuils capitonnés à venir)
+  function addSeatDef(s) {
+    var sd = seatDef(s), a = sd ? (sd.addSeat || null) : (setupDef(s).addSeat || null);
+    return a && visualKnown(s.wall, a.photo) ? a : null;
+  }
   function dblKey(s) { var sd = seatDef(s); return setupDef(s).id + (sd ? '/' + sd.id : ''); }
   function isDouble(s) { return !!(addSeatDef(s) && s.double[dblKey(s)]); }
   function soloPhoto(s) { var sd = seatDef(s); return sd ? sd.photo : setupDef(s).photo; }
@@ -134,13 +142,13 @@
     return isDouble(s) ? n + 1 : n;
   }
   function suggestedMics(s) {
-    var c = counts(AUD.mics), want = Math.max(1, placesOf(s)), best = c[0];
+    var c = counts(AUD.mics), want = Math.max(1, placesOf(eff(s))), best = c[0];
     c.forEach(function (n) { if (n <= want) best = n; });
     return best;
   }
   function wallLabel(id) { var w = byId(CAT.walls, id); return w ? w.label : id; }
   function standOK(st, s) {
-    if (st.requires && st.requires.setups && st.requires.setups.indexOf(s.setup) < 0) return false;
+    if (st.requires && st.requires.setups && st.requires.setups.indexOf(eff(s).setup) < 0) return false;
     return stockOf(st) >= s.mics;
   }
   function standText(st) { return st.short ? st.short.toLowerCase() + ' (' + st.label + ')' : st.label; }
@@ -229,8 +237,16 @@
   }
   var state;
   try { state = sanitize(JSON.parse(localStorage.getItem(STORE_KEY))); } catch (e) { state = defaults(); }
-  function cur() { return state.setups[state.active]; }
-  function isAV() { return state.session === 'av'; }
+  // En Audio Only, un seul jeu de réglages audio (celui du premier décor)
+  function cur() { return isAV() ? state.setups[state.active] : state.setups[0]; }
+  // Décor réellement utilisé : en Audio Only, la configuration standard (sans personnalisation)
+  var STD = CAT.standard || { wall: CAT.walls[0].id, setup: CAT.setups[0].id };
+  function eff(s) {
+    if (isAV()) return s;
+    return { wall: STD.wall, setup: STD.setup, seatBy: {}, double: {}, angle: ANGLES[0].id, aspect: '16:9', zoom: 1, cx: 0.5, cy: 0.5,
+      lights: s.lights, mics: s.mics, micsAuto: s.micsAuto, stand: s.stand, phones: s.phones };
+  }
+  function isAV() { return !state || state.session === 'av'; } // pendant le chargement, réglages de décor
   function angleOf(s) { return isAV() && byId(ANGLES, s.angle) ? s.angle : ANGLES[0].id; }
 
   var saveTimer = null;
@@ -401,6 +417,7 @@
   }
   // Visuel à afficher pour un décor (repli sur la version solo si le visuel manque)
   function visualFor(s) {
+    s = eff(s);
     var a = angleOf(s), ph = photoOf(s);
     if (photoExists(a, s.wall, ph)) return { file: photoFile(a, s.wall, ph), meta: CAT.photos[a + '/' + s.wall + '/' + ph], missing: false };
     var alts = [soloPhoto(s), setupDef(s).photo];
@@ -418,7 +435,7 @@
     return {
       el: wrap,
       render: function (items, selected, onPick) {
-        var s = items.map(function (i) { return [i.id, i.label, i.detail || '', i.soon ? 1 : 0, i.img || '', i.swatch || ''].join('|'); }).join('~');
+        var s = items.map(function (i) { return [i.id, i.label, i.detail || '', i.soon ? 1 : 0, i.img || '', i.swatch || '', i.price || ''].join('|'); }).join('~');
         if (s !== sig) {
           sig = s; wrap.innerHTML = '';
           btns = items.map(function (it) {
@@ -431,6 +448,7 @@
               it.detail ? h('span', { class: 'rcfg-opt-det', text: it.detail }) : null,
               it.soon ? h('span', { class: 'rcfg-opt-soon', text: 'Visuel à venir' }) : null
             ]));
+            if (it.price) kids.push(h('span', { class: 'rcfg-opt-price', text: it.price }));
             var b = h('button', { class: 'rcfg-opt' + (it.img !== undefined ? ' has-pic' : ''), type: 'button', 'aria-pressed': 'false' }, kids);
             b._id = it.id;
             b.addEventListener('click', function () { b._pick(it.id); });
@@ -486,8 +504,8 @@
   // Bandeau des décors (miniatures) sous l'aperçu
   var thumbsEl = h('div', { class: 'rcfg-thumbs', role: 'group', 'aria-label': 'Décors de la session' });
   var addSetupBtn = h('button', { class: 'rcfg-addsetup', type: 'button', onclick: function () { addSetup(); },
-    title: 'Préparer un décor supplémentaire pendant la session (supplément tarifaire)' },
-    [icon('plus'), h('span', { class: 'rcfg-addsetup-t' }, [h('span', { class: 'rcfg-addsetup-l', text: 'Add another setup' }), h('span', { class: 'rcfg-addsetup-d', text: 'Changement de décor · supplément' })]),
+    title: 'Préparer un autre décor, installé pendant votre session (sans supplément)' },
+    [icon('plus'), h('span', { class: 'rcfg-addsetup-t' }, [h('span', { class: 'rcfg-addsetup-l', text: 'Add another setup' }), h('span', { class: 'rcfg-addsetup-d', text: 'Pendant votre session · sans supplément' })]),
      h('span', { class: 'rcfg-addsetup-s', text: 'Add setup' })]);
   var strip = h('div', { class: 'rcfg-strip' }, [thumbsEl, addSetupBtn]);
 
@@ -554,15 +572,21 @@
 
   // ── 04 + 05 Décor : fond et mobilier
   var gWall = OptGroup('cols-2', 'Fond');
-  var gFurn = OptGroup('cols-2 furn', 'Mobilier');
-  var gSeat = OptGroup('cols-3 compact', 'Assise');
-  var seatSec = section('Choose my seat', [gSeat.el], 'rcfg-ctx');
+  // Mobilier par rubrique (Choose my seat, Choose my desk) ; on part d'un espace vide
+  var furnGroups = (CAT.setupGroups || []).map(function (g) {
+    return { def: g, opt: OptGroup('cols-2 furn', g.title) };
+  });
+  var emptyLink = h('button', { class: 'rcfg-link', type: 'button', onclick: function () { cur().setup = CAT.setups[0].id; change(); } },
+    [icon('reset'), CAT.setups[0].label]);
   var addSeatLbl = h('span', {}), addSeatIco = h('span', { class: 'rcfg-addseat-ico' });
   var addSeatSoon = h('span', { class: 'rcfg-opt-soon', text: 'Visuel à venir', hidden: true });
   var addSeatBtn = h('button', { class: 'rcfg-addseat', type: 'button', onclick: function () { toggleSeat(); } },
     [addSeatIco, addSeatLbl, h('span', { class: 'rcfg-addseat-d', text: 'Sans supplément' }), addSeatSoon]);
+  panes.setup.firstChild.appendChild(emptyLink);
   panes.setup.appendChild(section('Wall', [gWall.el]));
-  panes.setup.appendChild(section('Furniture', [gFurn.el, seatSec, addSeatBtn]));
+  furnGroups.forEach(function (g) {
+    panes.setup.appendChild(section(g.def.title, g.def.id === 'seat' ? [g.opt.el, addSeatBtn] : [g.opt.el]));
+  });
 
   // ── 06 Lumières
   var fx = FIX[0].id; // 'L', 'R' ou 'both'
@@ -602,10 +626,16 @@
   var wheelPrev = h('span', { class: 'rcfg-wheel-preview' });
   var wheel = h('div', { class: 'rcfg-wheel', role: 'slider', tabindex: '0', 'aria-label': 'Teinte', 'aria-valuemin': '0', 'aria-valuemax': '359' }, [knob, wheelPrev]);
   var hueVal = h('span', { class: 'rcfg-val' });
+  // Blanc (température de couleur) ou RGB (teinte + saturation)
+  var modeSeg = Seg('Mode d’éclairage', [{ id: 'white', label: 'Blanc' }, { id: 'rgb', label: 'RGB' }], function (m) {
+    if (m === 'white') setLight('saturation', 0);
+    else if (fxLight().saturation === 0) setLight('saturation', 100);
+  });
+  modeSeg.el.classList.add('rcfg-mode');
   var lightsBox = h('div', {}, [
     h('div', { class: 'rcfg-fxrow' }, [fxSeg, swOn]),
     h('div', { class: 'rcfg-dim' }, [
-      sInt.el, sKel.el,
+      sInt.el, h('div', { class: 'rcfg-row' }, [h('span', { class: 'rcfg-row-lbl', text: 'Couleur de la lumière' }), modeSeg.el]), sKel.el,
       h('div', { class: 'rcfg-color' }, [wheel, h('div', { class: 'rcfg-color-side' }, [
         h('div', { class: 'rcfg-row' }, [h('span', { class: 'rcfg-row-lbl', text: 'Couleur' }), hueVal]), sSat.el
       ])])
@@ -781,9 +811,7 @@
   function book() {
     state.touched = true; saveNow(); updateBooking();
     if (typeof window.openBooking === 'function') {
-      window.openBooking();
-      // le plateau vient d'être composé : on passe directement à la date
-      if (typeof window.bkGoToStep === 'function') window.bkGoToStep(2);
+      window.openBooking(); // étape 1 : récapitulatif, puis date et coordonnées
     }
   }
 
@@ -825,6 +853,7 @@
     state.setups.forEach(function (s) { var v = visualFor(s), im = thumbImgs.get(s); if (im) setImg(im, v.file); });
     addSetupBtn.hidden = state.setups.length >= MAX_SETUPS;
     thumbsEl.hidden = state.setups.length < 2; // une seule vignette n'apporte rien
+    strip.hidden = !isAV(); // plusieurs décors : Audio & Video uniquement
     root.classList.toggle('has-setups', state.setups.length > 1);
   }
   function sync() {
@@ -854,7 +883,7 @@
     tabsEl.style.gridTemplateColumns = 'repeat(' + vs.length + ', 1fr)';
 
     // Session
-    gSession.render(CAT.sessions.map(function (x) { return { id: x.id, label: x.label, detail: x.detail, icon: x.id === 'av' ? 'video' : 'mic' }; }),
+    gSession.render(CAT.sessions.map(function (x) { return { id: x.id, label: x.label, detail: x.detail, price: fromText(x.id), icon: x.id === 'av' ? 'video' : 'mic' }; }),
       state.session, setSession);
 
     // Audio
@@ -880,17 +909,13 @@
     var a = angleOf(s);
     gWall.render(CAT.walls.map(function (w) { return { id: w.id, label: w.label, detail: w.detail, swatch: w.tone }; }), s.wall,
       function (id) { cur().wall = id; change(); });
-    var furn = CAT.setups.filter(function (d) { return !CAT.hideMissing || photoExists(a, s.wall, d.photo) || d.id === s.setup; });
-    gFurn.render(furn.map(function (d) {
-      return { id: d.id, label: d.label, img: photoExists(a, s.wall, d.photo) ? photoFile(a, s.wall, d.photo) : null, soon: !photoExists(a, s.wall, d.photo) };
-    }), s.setup, function (id) { cur().setup = id; change(); });
-    var def = setupDef(s), sd = seatDef(s);
-    seatSec.hidden = !def.seats;
-    if (def.seats) {
-      gSeat.render(def.seats.filter(function (x) { return !CAT.hideMissing || photoExists(a, s.wall, x.photo) || x === sd; })
-        .map(function (x) { return { id: x.id, label: x.label, soon: !photoExists(a, s.wall, x.photo) }; }), sd.id,
-        function (id) { var c = cur(); c.seatBy[setupDef(c).id] = id; change(); });
-    }
+    furnGroups.forEach(function (g) {
+      var list = CAT.setups.filter(function (d) { return d.group === g.def.id && (!CAT.hideMissing || photoExists(a, s.wall, d.photo) || d.id === s.setup); });
+      g.opt.render(list.map(function (d) {
+        return { id: d.id, label: d.label, img: photoExists(a, s.wall, d.photo) ? photoFile(a, s.wall, d.photo) : null, soon: !photoExists(a, s.wall, d.photo) };
+      }), s.setup, function (id) { var c = cur(); c.setup = c.setup === id ? CAT.setups[0].id : id; change(); });
+    });
+    emptyLink.hidden = s.setup === CAT.setups[0].id;
     var add = addSeatDef(s), dbl = isDouble(s);
     var addMissing = add ? !photoExists(a, s.wall, add.photo) : false;
     addSeatBtn.hidden = !add || (CAT.hideMissing && addMissing && !dbl);
@@ -917,6 +942,7 @@
     var hc = 'hsl(' + l.hue + ',100%,50%)';
     sSat.input.style.setProperty('--hue-color', hc);
     hueVal.textContent = l.saturation > 0 ? l.hue + '°' : 'Blanc';
+    modeSeg.set(l.saturation > 0 ? 'rgb' : 'white');
     wheel.setAttribute('aria-valuenow', l.hue);
     wheel.setAttribute('aria-valuetext', l.hue + ' degrés');
     var R = wheel.offsetWidth / 2 || 44, ring = 17;
@@ -944,41 +970,44 @@
     specEl.hidden = !gesture.hidden;
 
     // Durée
-    gTime.render(CAT.times.map(function (t) { return { id: String(t.hours), label: t.label, detail: t.detail }; }), String(state.hours),
+    gTime.render(CAT.times.map(function (t) {
+      var p = priceFor(state.session, t.hours);
+      return { id: String(t.hours), label: t.label, detail: t.detail, price: p == null ? '' : money(p) };
+    }), String(state.hours),
       function (id) { state.hours = +id; change(); });
     var known = CAT.times.some(function (t) { return t.hours === state.hours; });
     timeNote.hidden = known;
     timeNote.textContent = known ? '' : 'Durée choisie lors de la réservation : ' + state.hours + ' h.';
     var extra = state.setups.length - 1;
     setupNote.hidden = !extra;
-    setupNote.textContent = extra ? state.setups.length + ' décors prévus pendant la session. Chaque changement de décor fait l’objet d’un supplément, précisé à la confirmation.' : '';
+    setupNote.textContent = extra ? state.setups.length + ' décors prévus : les changements de décor se font pendant votre temps de réservation, sans supplément.' : '';
 
     // Pied
     var vi = vs.indexOf(currentStep), last = vi === vs.length - 1;
     backBtn.disabled = vi === 0;
-    nextLbl.textContent = last ? 'Réserver ce plateau' : 'Continuer · ' + byId(CAT.steps, vs[vi + 1]).tab;
+    nextLbl.textContent = last ? 'Récapitulatif et réservation' : 'Continuer · ' + byId(CAT.steps, vs[vi + 1]).tab;
     nextBtn.classList.toggle('is-final', last);
-    footSummaryTxt.textContent = [byId(CAT.sessions, state.session).label,
-      state.setups.length > 1 ? state.setups.length + ' décors' : '1 décor', state.hours + ' h'].join(' · ');
+    footSummaryTxt.textContent = [sessionLabel()].concat(av && state.setups.length > 1 ? [state.setups.length + ' décors'] : [])
+      .concat([state.hours + ' h', priceText()]).join(' · ');
     bookNow.hidden = last;
     renderSpec(s);
 
     renderStrip();
     keepInView(tabsEl, tabs[currentStep]);
-    keepInView(gFurn.el, gFurn.el.querySelector('[aria-pressed="true"]'));
+    furnGroups.forEach(function (g) { keepInView(g.opt.el, g.opt.el.querySelector('[aria-pressed="true"]')); });
 
     // Aperçu
     var v = visualFor(s);
     pending.hidden = !v.missing;
-    pendingTxt.textContent = wallLabel(s.wall) + ' · ' + furnitureLabel(s);
-    var desc = wallLabel(s.wall) + ', ' + furnitureLabel(s) + (av ? ', ' + byId(CAT.angles, a).label + ', ' + aspect : '');
+    var es = eff(s);
+    pendingTxt.textContent = wallLabel(es.wall) + ' · ' + furnitureLabel(es);
+    var desc = av ? wallLabel(s.wall) + ', ' + furnitureLabel(s) + ', ' + byId(CAT.angles, a).label + ', ' + aspect : 'Configuration standard';
     stage.setAttribute('aria-label', 'Aperçu du studio : ' + desc);
     if (live.textContent !== desc) live.textContent = desc;
     scrollHint();
   }
 
   /* ══════════════ Lien avec le formulaire de réservation ══════════════ */
-  function priceOf(o) { return o && typeof o.price === 'number' ? o.price : 0; }
   function describeLight(f, l) {
     if (!l.on) return f.short + ' éteint';
     var t = f.short + ' ' + l.intensity + ' %';
@@ -991,59 +1020,61 @@
       ' · ' + (p ? p + ' casque' + (p > 1 ? 's' : '') + ' (' + mixLabel(AUD.phones, autoMix(AUD.phones, p)) + ')' : 'sans casque');
   }
   // Récapitulatif structuré : lignes générales + une entrée par décor
+  // Tarifs : source unique tarifs.js (aucun supplément selon le décor ou le nombre de décors)
+  function money(n) { return TARIFS && TARIFS.format ? TARIFS.format(n) : fmt(n) + ' DH'; }
+  function priceFor(session, hours) { return TARIFS && TARIFS.prix ? TARIFS.prix(session, hours) : null; }
+  function priceTotal() { return priceFor(state.session, state.hours); }
+  function priceText() { var t = priceTotal(); return t == null ? 'Communiqué avec la confirmation' : money(t); }
+  function fromText(session) { return TARIFS && TARIFS.depuis ? 'dès ' + money(TARIFS.depuis(session)) : ''; }
+  function durationLabel(hours) {
+    var d = TARIFS && (TARIFS.durees || []).filter(function (x) { return x.heures === hours; })[0];
+    return d ? d.label : hours + ' h';
+  }
+  function sessionLabel() { return byId(CAT.sessions, state.session).label; }
+  function formuleText() { return sessionLabel(); }
+
+  // Récapitulatif structuré : lignes générales + une entrée par décor
   function recap(display) {
     var av = isAV(), g = [], cam = byId(CAT.cameras, state.camera);
-    g.push(['Session', byId(CAT.sessions, state.session).label]);
+    g.push(['Formule', sessionLabel()]);
+    g.push(['Durée', durationLabel(state.hours)]);
     if (av) {
       g.push(['Caméra', cam.label]);
       if (cam.card) g.push(['Carte microSD', byId(CAT.cameraCard, state.cameraCard).label]);
     }
     g.push(['Support d’enregistrement', byId(AUD.media, state.media).label]);
-    g.push(['Durée', state.hours + ' h']);
-    var setups = state.setups.map(function (s, i) {
-      var rows = [['Audio', describeAudio(s)]];
-      if (av) {
-        rows.push(['Lumières', display ? lightSummary(s) : FIX.map(function (f) { return describeLight(f, s.lights[f.id]); }).join(' · ')]);
+    var setups;
+    if (!av) {
+      setups = [{ title: 'Configuration standard', main: '', rows: [['Audio', describeAudio(cur())]] }];
+    } else {
+      setups = state.setups.map(function (s, i) {
+        var rows = [['Audio', describeAudio(s)]];
+        rows.push(['Éclairage', display ? lightSummary(s) : FIX.map(function (f) { return describeLight(f, s.lights[f.id]); }).join(' · ')]);
         rows.push(['Cadrage', byId(CAT.angles, angleOf(s)).label + ', ' + s.aspect + (s.zoom > 1.001 ? ', zoom ' + s.zoom.toFixed(2).replace('.', ',') + '×' : '')]);
-      }
-      return { title: i === 0 ? 'Décor principal' : 'Décor ' + pad(i + 1), main: wallLabel(s.wall) + ' · ' + furnitureLabel(s), rows: rows };
-    });
-    return { global: g, setups: setups, extra: state.setups.length - 1 };
+        return { title: state.setups.length === 1 ? 'Décor' : 'Décor ' + pad(i + 1), main: wallLabel(s.wall) + ' · ' + furnitureLabel(s), rows: rows };
+      });
+    }
+    return { global: g, setups: setups, extra: av ? state.setups.length - 1 : 0 };
   }
   function extraSetupText(n) {
-    var p = CAT.pricing && CAT.pricing.extraSetup;
-    return n + ' décor' + (n > 1 ? 's' : '') + ' supplémentaire' + (n > 1 ? 's' : '') +
-      (typeof p === 'number' ? ' · +' + fmt(p * n) + ' DH' : ' · supplément à confirmer');
+    return n + ' changement' + (n > 1 ? 's' : '') + ' de décor pendant la session · sans supplément';
   }
   function describe() {
     var r = recap(), out = r.global.map(function (x) { return x[0] + ' : ' + x[1]; });
+    out.splice(2, 0, 'Tarif : ' + priceText());
     r.setups.forEach(function (s) {
-      out.push(s.title + ' : ' + s.main + ' — ' + s.rows.map(function (x) { return x[0] + ' : ' + x[1]; }).join(' ; '));
+      out.push(s.title + (s.main ? ' : ' + s.main : '') + ' — ' + s.rows.map(function (x) { return x[0] + ' : ' + x[1]; }).join(' ; '));
     });
-    if (r.extra) out.push('Changement de décor : ' + extraSetupText(r.extra));
+    if (r.extra) out.push('Décors : ' + extraSetupText(r.extra));
     return out;
   }
-  // Prix total si une grille validée existe, sinon null (aucun montant affiché)
-  function priceTotal() {
-    var grid = CAT.pricing && CAT.pricing.grids && CAT.pricing.grids[state.session];
-    if (!grid || typeof grid[state.hours] !== 'number') return null;
-    var t = grid[state.hours] + priceOf(byId(AUD.media, state.media));
-    if (isAV()) {
-      var cam = byId(CAT.cameras, state.camera);
-      t += priceOf(cam);
-      if (cam && cam.card) t += priceOf(byId(CAT.cameraCard, state.cameraCard));
-    }
-    var extra = state.setups.length - 1, p = CAT.pricing.extraSetup;
-    if (extra) { if (typeof p !== 'number') return null; t += p * extra; }
-    return t;
-  }
-  function priceText() { var t = priceTotal(); return t == null ? 'Communiqué avec la confirmation' : fmt(t) + ' DH'; }
-  function formuleText() { return 'Studio Roomcast — ' + byId(CAT.sessions, state.session).label + ' — ' + state.hours + ' h'; }
   function updateBooking() {
     var field = $('bkHiddenConfig');
     if (field) field.value = (state.touched ? '' : '[réglages par défaut] ') + describe().join('\n');
     var f = $('bkHiddenFormule'); if (f) f.value = formuleText();
-    var hrs = $('bkHiddenHeures'); if (hrs) hrs.value = 'Sans objet (durée totale : ' + state.hours + ' h)';
+    var du = $('bkHiddenDuree'); if (du) du.value = durationLabel(state.hours);
+    var tf = $('bkHiddenTarif'); if (tf) tf.value = priceText();
+    var hrs = $('bkHiddenHeures'); if (hrs) hrs.value = 'Sans objet (durée : ' + durationLabel(state.hours) + ')';
     renderBookingPlateau();
   }
 
@@ -1056,49 +1087,49 @@
     var r = recap(true);
     var blk = h('div', { class: 'rcfg-bk' }, [
       h('div', { class: 'rcfg-bk-head' }, [
-        h('span', { text: 'Votre plateau' }),
+        h('span', { text: 'Votre session' }),
         withEdit ? h('button', { type: 'button', class: 'rcfg-bk-edit', text: 'Modifier', onclick: function () { editFromBooking(); } }) : null
       ])
     ]);
     r.global.forEach(function (x) { blk.appendChild(row(x[0], x[1])); });
     r.setups.forEach(function (s) {
-      blk.appendChild(h('div', { class: 'rcfg-bk-setup' }, [row(s.title, s.main, 'strong')]
+      blk.appendChild(h('div', { class: 'rcfg-bk-setup' }, [row(s.title, s.main || '', 'strong')]
         .concat(s.rows.map(function (x) { return row(x[0], x[1], 'sub'); }))));
     });
-    if (r.extra) blk.appendChild(row('Changement de décor', extraSetupText(r.extra)));
+    if (r.extra) blk.appendChild(row('Décors', extraSetupText(r.extra)));
     blk.appendChild(row('Tarif', priceText(), 'price'));
     return blk;
   }
   function renderBookingPlateau() {
     if (!bk.ready) return;
     bk.plateau.innerHTML = ''; bk.plateau.appendChild(plateauBlock(false));
-    bk.duration.textContent = state.hours + ' h · ' + byId(CAT.sessions, state.session).label;
+    bk.duration.textContent = sessionLabel() + ' · ' + durationLabel(state.hours) + ' · ' + priceText();
   }
   function setupBookingForm() {
     var step1 = $('bkStep1'), step2 = $('bkStep2');
     if (!step1 || !step2) return;
     var label = document.querySelector('.bk-progress-step[data-step="1"] .bk-progress-label');
-    if (label) label.textContent = 'Plateau';
+    if (label) label.textContent = 'Session';
     // Étape 1 : récapitulatif du plateau à la place des anciennes formules
     [].forEach.call(step1.children, function (el) { el.style.display = 'none'; });
     bk.plateau = h('div', { class: 'rcfg-bk-plateau' });
     step1.insertBefore(h('div', { class: 'rcfg-bk-step' }, [
       h('div', { class: 'bk-eye', text: 'Étape 1' }),
-      h('h2', { text: 'Votre plateau.' }),
-      h('p', { class: 'bk-sub', text: 'La configuration composée dans le configurateur. Vous pourrez l’ajuster avec notre équipe.' }),
+      h('h2', { text: 'Votre session.' }),
+      h('p', { class: 'bk-sub', text: 'Votre formule, votre durée et votre configuration, telles que choisies dans le configurateur.' }),
       bk.plateau,
       h('div', { class: 'bk-btn-row' }, [
-        h('button', { type: 'button', class: 'bk-btn-back', text: '← Modifier mon plateau', onclick: function () { editFromBooking(); } }),
+        h('button', { type: 'button', class: 'bk-btn-back', text: '← Modifier ma configuration', onclick: function () { editFromBooking(); } }),
         h('button', { type: 'button', class: 'bk-btn-next', text: 'Choisir une date →', onclick: function () { window.bkGoToStep(2); } })
       ])
     ]), step1.firstChild);
     // Étape 2 : la durée est déjà choisie, plus de sélecteur d'heures supplémentaires
-    var sel = $('bkExtraHours'), field = sel && sel.closest('.bk-field');
+    var sel = $('bkDuree'), field = sel && sel.closest('.bk-field');
     if (field) field.style.display = 'none';
     bk.duration = h('span');
     var grid = $('bkTimeGrid');
     if (grid) grid.parentNode.insertBefore(h('div', { class: 'rcfg-bk-duration' }, [
-      h('span', { class: 'rcfg-bk-duration-k', text: 'Durée de la session' }), bk.duration,
+      h('span', { class: 'rcfg-bk-duration-k', text: 'Votre session' }), bk.duration,
       h('button', { type: 'button', class: 'rcfg-bk-edit', text: 'Modifier', onclick: function () { editFromBooking('time'); } })
     ]), grid.nextSibling);
     bk.ready = true;
@@ -1130,8 +1161,10 @@
     var box = $('bkSummary'); if (!box) return;
     var time = document.querySelector('.bk-time-slot.selected');
     box.innerHTML = '';
-    [['Date', ($('bkDate') || {}).value || ''], ['Créneau', time ? time.dataset.time : ''],
-     ['Nom', ($('bkFullName') || {}).value || ''], ['Email', ($('bkEmail') || {}).value || '']]
+    var v = function (id) { return (($(id) || {}).value || '').trim(); };
+    [['Date', v('bkDate')], ['Créneau', time ? time.dataset.time : ''], ['Nom', v('bkFullName')], ['Email', v('bkEmail')],
+     ['Téléphone', v('bkPhone')], ['Organisation', v('bkOrg')], ['Informations complémentaires', v('bkNotes')]]
+      .filter(function (x, i) { return i < 4 || x[1]; })
       .forEach(function (x) { box.appendChild(h('div', { class: 'bk-summary-row' }, [h('span', { text: x[0] }), h('span', { text: x[1] })])); });
     box.appendChild(plateauBlock(true));
   };
@@ -1143,9 +1176,9 @@
         var c = $('bkConfirmBox'), time = document.querySelector('.bk-time-slot.selected');
         if (c) {
           c.innerHTML = '';
-          [['Plateau', byId(CAT.sessions, state.session).label + ' · ' + (state.setups.length > 1 ? state.setups.length + ' décors' : '1 décor')],
+          [['Formule', sessionLabel() + (isAV() && state.setups.length > 1 ? ' · ' + state.setups.length + ' décors' : '')],
            ['Date', (($('bkDate') || {}).value || '') + (time ? ' à ' + time.dataset.time : '')],
-           ['Durée', state.hours + ' h'], ['Tarif', priceText()]]
+           ['Durée', durationLabel(state.hours)], ['Tarif', priceText()]]
             .forEach(function (x) { c.appendChild(h('div', { class: 'bk-summary-row' }, [h('span', { text: x[0] }), h('span', { text: x[1] })])); });
         }
       }
@@ -1256,8 +1289,8 @@
     return p ? 'Ambiance ' + p.label : 'Lumière sur mesure';
   }
   function renderSpec(s) {
-    var items = [['wall', wallLabel(s.wall)], ['furn', furnitureLabel(s)],
-      ['audio', s.mics + ' micro' + (s.mics > 1 ? 's' : '') + (s.phones ? ' · ' + s.phones + ' casque' + (s.phones > 1 ? 's' : '') : '')]];
+    var items = isAV() ? [['wall', wallLabel(s.wall)], ['furn', furnitureLabel(s)]] : [['furn', 'Configuration standard']];
+    items = items.concat([['audio', s.mics + ' micro' + (s.mics > 1 ? 's' : '') + (s.phones ? ' · ' + s.phones + ' casque' + (s.phones > 1 ? 's' : '') : '')]]);
     if (isAV()) {
       items.push(['light', lightSummary(s)]);
       if (s.aspect === '9:16') items.push(['fmt', 'Vertical 9:16']);
@@ -1364,7 +1397,16 @@
   body.addEventListener('scroll', scrollHint, { passive: true });
 
   /* ══════════════ API (tests, intégrations) ══════════════ */
+  // « Configurer mon espace » : amène le client au configurateur (formule éventuellement choisie)
+  function configure(session) {
+    if (session && byId(CAT.sessions, session)) { if (state.session !== session) setSession(session); go(visibleSteps()[1] || 'session'); }
+    else go('session');
+    var y = host.getBoundingClientRect().top + window.pageYOffset - (window.matchMedia('(max-width: 900px)').matches ? 0 : 24);
+    window.scrollTo({ top: Math.max(0, y), behavior: REDUCED ? 'auto' : 'smooth' });
+  }
+  window.configureSpace = configure;
   window.RoomcastConfigurator = {
+    configure: configure,
     state: function () { return JSON.parse(JSON.stringify(state)); },
     describe: describe,
     go: go,

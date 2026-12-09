@@ -1,21 +1,22 @@
-# Configurateur studio — mode d'emploi (version 2)
+# Configurateur studio — mode d'emploi (version 3)
 
 Le configurateur remplace la grande photo de la page d'accueil. Il n'utilise que des photos réelles et validées du studio : aucun mobilier n'est inventé, superposé ou dessiné.
 
-La version 1 est sauvegardée dans git (étiquette `configurateur-v1`).
+La version 1 est sauvegardée dans git (étiquette `configurateur-v1`), la version précédant le configurateur aussi (`production-avant-configurateur`).
 
 ## Fichiers
 
 | Fichier | Rôle | Publié |
 |---|---|---|
-| `roomcast-site/configurator/studio.config.js` | Catalogue : parcours, sessions, audio, caméras, fonds, mobilier, lumières, angles, durées, tarifs, photos | oui |
+| `roomcast-site/tarifs.js` | **Grille tarifaire unique** : cartes Tarifs, FAQ, configurateur, formulaire et récapitulatif | oui |
+| `roomcast-site/configurator/studio.config.js` | Catalogue : parcours, sessions, audio, caméras, fonds, mobilier, lumières, angles, durées, photos | oui |
 | `roomcast-site/configurator/configurator.js` | Moteur (rendu WebGL, lumière, cadrage, interface, décors, lien avec la réservation) | oui |
 | `roomcast-site/configurator/configurator.css` | Styles, basés sur les variables de la charte (`--bg`, `--ink`…) | oui |
 | `roomcast-site/configurator/img/` | Photos optimisées (AVIF + JPEG de secours, 1280 et 1600 px) | oui |
 | `tools/prepare-image.sh` | Prépare une photo (recadrage 16:9, redimensionnement, compression) | non |
 | `studio-sources/` | Photos originales (ignorées par git) | non |
 
-Dans `index.html`, seuls quatre points touchent le configurateur : la feuille de style, le bloc `#studio-configurator`, le champ caché `configuration-studio` du formulaire de réservation et les deux scripts.
+Dans `index.html`, le configurateur est relié par : la feuille de style, le bloc `#studio-configurator`, les champs cachés du formulaire de réservation (`formule`, `duree`, `tarif`, `configuration-studio`), les trois scripts (`tarifs.js` en premier) et les boutons « Configurer mon espace », qui appellent `configureSpace()` ou `configureSpace('audio' | 'av')`.
 
 ## Parcours
 
@@ -25,32 +26,39 @@ Défini par `steps` dans le catalogue ; la numérotation suit l'ordre et le type
 |---|---|---|---|
 | Session | oui | oui | non |
 | Audio (micros, supports, casques, support d'enregistrement) | oui | oui | oui, sauf le support d'enregistrement |
-| Camera (+ carte microSD si DJI Osmo Pocket 3) | — | oui | non |
-| Setup (fond + mobilier) | oui | oui | oui |
+| Camera (DJI Osmo Pocket 3 ou matériel du client, + carte microSD si Osmo) | — | oui | non |
+| Setup — Configure your room (fond + mobilier) | — | oui | oui |
 | Lights | — | oui | oui |
-| Framing (angle, format, zoom, cadrage) | — | oui | oui |
+| Framing (format, zoom, cadrage) | — | oui | oui |
 | Time | oui | oui | non |
 
-En Audio Only, l'aperçu montre la photo sans éclairage vidéo ni cadrage ; les réglages vidéo sont conservés si le client revient en Audio & Video.
+Puis « Récapitulatif et réservation ».
+
+**Audio Only** = configuration standard (`standard` dans le catalogue : espace vide, Black Wall), sans personnalisation du décor, de la lumière ni du cadrage. L'aperçu montre cette configuration ; les réglages de décor sont conservés si le client revient en Audio & Video.
 
 ## Audio et stocks
 
-Le client choisit seulement des quantités. Les modèles sont attribués automatiquement, dans l'ordre de la liste et selon les stocks (`stock`, jamais affichés) :
+Le matériel audio est fourni par Roomcast (pas de micro du client). Le client choisit seulement des quantités. Les modèles sont attribués automatiquement, dans l'ordre de la liste et selon les stocks (`stock`, jamais affichés) :
 
 - Micros (1, 2 ou 3) : Shure SM7B d'abord, puis RØDE PodMic. Le modèle attribué s'affiche en petit sous le choix.
-- Casques (0 à 3) : Audio-Technica ATH-M40x d'abord, puis Beyerdynamic DT 770 Pro.
-- Par défaut, le nombre de micros suit le nombre de places du mobilier (`places`) : 1 pour un fauteuil ou une chaise, 2 avec « Add a seat », 1 pour l'espace libre. Dès que le client choisit lui-même, son choix est conservé.
+- Casques (0 à 2) : Audio-Technica ATH-M40x.
+- Par défaut, le nombre de micros suit le nombre de places du mobilier (`places`) : 1 pour un fauteuil ou une chaise, 2 avec deux chaises, 1 pour l'espace vide. Dès que le client choisit lui-même, son choix est conservé.
 - Par défaut : pied de sol, aucun casque.
 - Supports : le bras RØDE PSA1+ n'est proposé qu'avec la table blanche (`requires.setups`). Ailleurs, le pied de sol s'impose. Le choix du bras est mémorisé si le client revient à la table. Les stocks de supports sont à renseigner (`stock: null` = sans limite).
 - La console RØDECaster Pro II est mentionnée discrètement, sans être une option.
 
 ## Mobilier
 
-Uniquement des configurations photographiées (`setups`) : Espace libre, Fauteuil blanc, Fauteuil capitonné (+ Add a seat), Table blanche (Choose my seat : sans chaise, chaise grise, chaise transparente + Add a seat). Aucune marque de mobilier n'apparaît, ni dans l'interface ni dans les noms de fichiers.
+Uniquement des configurations photographiées (`setups`), en deux rubriques (`setupGroups`) ; on part de l'**espace vide** (lien « Espace vide », ou nouveau clic sur l'option choisie) :
+
+- **Choose my seat** : Fauteuil blanc cassé, Fauteuil capitonné.
+- **Choose my desk** : Table blanche seule ; Table blanche + chaise grise ; Table blanche + une chaise transparente ; Table blanche + deux chaises transparentes.
+
+Fonds : Black Wall et Grey Wall uniquement. Aucune marque de mobilier n'apparaît, ni dans l'interface ni dans les noms de fichiers.
 
 Mobilier de référence, quel que soit le fond : table blanche **à pieds argentés**, chaise grise **avec coussin gris foncé**. Les variantes écartées (pieds blancs, chaise sans coussin) restent dans `studio-sources/` et ne sont pas publiées.
 
-Un visuel manquant (par exemple deux fauteuils capitonnés) affiche la version solo assombrie avec la mention « Visuel à venir ». Avant la mise en ligne, mettre `hideMissing: true` pour ne proposer que les options photographiées.
+« Deux fauteuils capitonnés » (`addSeat` du fauteuil capitonné) n'est proposé qu'une fois sa photo déclarée dans `photos` : il apparaît alors automatiquement.
 
 ## Ajouter une photo
 
@@ -69,6 +77,7 @@ Pour un même angle, **toutes les photos doivent être prises depuis exactement 
 - **Mode actuel (photo unique)** : la photo représente l'éclairage de référence (projecteurs à 70 %, 5600 K, blanc). Les réglages modifient la lumière relativement à cette référence, dans la zone éclairée par chaque projecteur (`lights.geometry`). Rendu indicatif.
 - **Mode réaliste (trois prises de vue, recommandé)** : pour chaque combinaison, trois photos depuis le même trépied : projecteurs éteints (`__off`), gauche seul à 100 % / 5600 K (`__L`), droite seul à 100 % / 5600 K (`__R`). Préparer les trois fichiers avec ces suffixes, puis déclarer `passes: true`.
 - Les ambiances en un clic sont dans `lights.presets`.
+- Pour chaque projecteur : allumé / éteint, intensité, **Blanc** (température en Kelvin) ou **RGB** (roue 360° + saturation). Repasser en Blanc remet la saturation à 0. La lumière de face reste professionnelle ; la simulation est indicative.
 
 ## Cadrage
 
@@ -78,34 +87,33 @@ Correction du bug « Reset framing » : le bouton était posé sur l'aperçu, qu
 
 ## Plusieurs décors (Add another setup)
 
-Nombre de décors limité par `maxSetups` (`null` = sans limite, à définir selon les contraintes opérationnelles). Un nouveau décor part d'une copie du décor en cours ; chacun garde son fond, son mobilier, son audio, son éclairage et son cadrage. Les miniatures sous l'aperçu permettent de passer de l'un à l'autre ou d'en supprimer un.
+Audio & Video uniquement. Nombre de décors : `maxSetups` (`null` = sans limite). Un nouveau décor part d'une copie du décor en cours ; chacun garde son fond, son mobilier, son audio, son éclairage et son cadrage. Les miniatures sous l'aperçu permettent de passer de l'un à l'autre ou d'en supprimer un. Les changements de décor se font pendant le temps réservé, **sans supplément**.
 
-- **Add a seat** : ajoute une assise au décor en cours, sans supplément.
-- **Add another setup** : prépare un décor supplémentaire pendant la session, avec supplément (montant à définir).
+## Durée et tarifs
 
-## Durée
+1 h, 2 h, 4 h (demi-journée) ou 8 h (journée). Le tarif dépend uniquement de la formule et de la durée, jamais du décor :
 
-1 h, 2 h, 4 h ou 8 h. La durée choisie est reprise telle quelle par le formulaire de réservation (plus de sélecteur d'heures supplémentaires).
+| Durée | Audio Only | Audio & Video |
+|---|---|---|
+| 1 h | 200 DH | 300 DH |
+| 2 h | 400 DH | 600 DH |
+| 4 h | 600 DH | 1 000 DH |
+| 8 h | 1 000 DH | 1 500 DH |
 
-## Tarifs (à définir)
-
-Tant qu'une grille reste à `null`, **aucun montant n'est affiché** : le tarif est « communiqué avec la confirmation ». Les anciens tarifs du formulaire (Session mobile, 4 500 DH, 2 000 DH / heure) ne sont plus utilisés dans le parcours.
-
-- `pricing.grids.audio` / `pricing.grids.av` : prix total en DH par durée, sous la forme `{ 1: …, 2: …, 4: …, 8: … }`, à définir pour chaque type de session.
-- `pricing.extraSetup` : supplément par décor supplémentaire. Tant qu'il n'est pas défini, un plateau à plusieurs décors n'affiche pas de total.
-- `price` sur une caméra, une carte microSD ou une carte mémoire : supplément éventuel.
+Ces montants ne sont écrits qu'à un seul endroit : `roomcast-site/tarifs.js`. La page les y lit via `data-tarif` (liste des durées), `data-tarif-depuis` (prix de départ) et `data-tarif-prix="audio:2"` (un prix précis). Pour changer un tarif, modifier uniquement ce fichier.
 
 ## Lien avec la réservation
 
-Le formulaire est la suite directe du configurateur :
+Le formulaire est la suite directe du configurateur et ne redemande rien de ce qui a déjà été choisi :
 
-- « Réserver ce plateau » (dernière étape) ou « Réserver maintenant » (pied du panneau, à toute étape) ouvre le formulaire directement sur la date.
-- Les boutons « Réserver » du reste du site ouvrent le formulaire sur l'étape 1 « Votre plateau » : récapitulatif du plateau et bouton « Modifier mon plateau ». Les anciennes formules (Session mobile, Abonnement, Série corporate, Post-production seule) ne sont plus proposées.
-- Étape 2 : date et créneau ; la durée est rappelée avec un lien « Modifier ».
-- Récapitulatif final et confirmation : plateau, date, durée, tarif (« communiqué avec la confirmation » tant que les grilles ne sont pas validées).
-- Champs envoyés au formulaire Netlify : `formule` (« Studio Roomcast — session — durée »), `configuration-studio` (détail complet, réglages de lumière compris), `heures-supplementaires` (« sans objet », avec la durée totale).
+- « Récapitulatif et réservation » (dernière étape), « Réserver maintenant » (pied du panneau) et les boutons « Réserver » du site ouvrent le formulaire sur l'étape 1 « Votre session » : formule, durée, configuration et tarif, avec « Modifier ma configuration ».
+- Étape 2 : date et créneau ; la session est rappelée avec un lien « Modifier ».
+- Étape 3 : coordonnées et « Informations complémentaires ».
+- Récapitulatif final : date, créneau, coordonnées, session complète et tarif.
+- Champs envoyés au formulaire Netlify : `formule`, `duree`, `tarif`, `configuration-studio` (détail complet), `date`, `creneau`, et `heures-supplementaires` (« sans objet », conservé pour compatibilité).
+- Règlement : acompte de 50 % pour confirmer, solde réglé sur place à la fin de la session.
 
-Ces changements sont faits par le configurateur ; le HTML du formulaire n'est pas modifié. Les réglages sont mémorisés dans le navigateur du visiteur (clé `roomcast.studio.v3`).
+Les réglages sont mémorisés dans le navigateur du visiteur (clé `roomcast.studio.v4`).
 
 ## Aperçu
 

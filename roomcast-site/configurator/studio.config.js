@@ -1,11 +1,12 @@
 /* ─────────────────────────────────────────────────────────────
-   ROOMCAST — Catalogue du configurateur studio (version 2)
+   ROOMCAST — Catalogue du configurateur studio (version 3)
    Seul fichier à modifier pour ajouter un fond, un mobilier,
-   un équipement, une photo ou un tarif. Voir docs/configurateur.md.
+   un équipement ou une photo. Les prix sont dans tarifs.js.
+   Voir docs/configurateur.md.
    ───────────────────────────────────────────────────────────── */
 window.ROOMCAST_STUDIO = {
   /* Changer de version efface les réglages mémorisés des visiteurs */
-  version: 3,
+  version: 4,
 
   /* Dossier des visuels optimisés (générés par tools/prepare-image.sh) */
   imageBase: 'configurator/img/',
@@ -23,7 +24,7 @@ window.ROOMCAST_STUDIO = {
     { id: 'session', tab: 'Session', title: 'Choose my session' },
     { id: 'audio',   tab: 'Audio',   title: 'Choose my audio' },
     { id: 'camera',  tab: 'Camera',  title: 'Choose my camera',  sessions: ['av'] },
-    { id: 'setup',   tab: 'Setup',   title: 'Choose my setup' },
+    { id: 'setup',   tab: 'Setup',   title: 'Configure your room', sessions: ['av'] },
     { id: 'lights',  tab: 'Lights',  title: 'Choose my lights',  sessions: ['av'] },
     { id: 'framing', tab: 'Framing', title: 'Angle & framing',   sessions: ['av'] },
     { id: 'time',    tab: 'Time',    title: 'Choose my time' }
@@ -31,8 +32,8 @@ window.ROOMCAST_STUDIO = {
 
   /* ── 01 — SESSION ── */
   sessions: [
-    { id: 'audio', label: 'Audio Only',    detail: 'Enregistrement audio uniquement' },
-    { id: 'av',    label: 'Audio & Video', detail: 'Enregistrement audio et vidéo' }
+    { id: 'audio', label: 'Audio Only',    detail: 'Enregistrement audio professionnel, configuration standard' },
+    { id: 'av',    label: 'Audio & Video', detail: 'Enregistrement audio et vidéo, espace entièrement personnalisable' }
   ],
 
   /* ── 02 — AUDIO ──
@@ -52,31 +53,30 @@ window.ROOMCAST_STUDIO = {
        stock: null = pas de limite connue. */
     stands: [
       { id: 'floor', label: 'Floor Stand', short: 'Pied de sol', detail: 'Pied noir, base tripode', stock: null },
-      { id: 'arm',   label: 'RØDE PSA1+',  short: 'Bras articulé', detail: 'Fixé à la table', stock: null, requires: { setups: ['table'] } }
+      { id: 'arm',   label: 'RØDE PSA1+',  short: 'Bras articulé', detail: 'Fixé à la table', stock: null,
+        requires: { setups: ['desk', 'desk-grise', 'desk-transparente', 'desk-duo'] } }
     ],
     phones: {
-      counts: [0, 1, 2, 3],
+      counts: [0, 1, 2],
       models: [
-        { id: 'm40x',  label: 'Audio-Technica ATH-M40x', stock: 2 },
-        { id: 'dt770', label: 'Beyerdynamic DT 770 Pro', stock: 1 }
+        { id: 'm40x',  label: 'Audio-Technica ATH-M40x', stock: 2 }
       ]
     },
     media: [
       { id: 'own',  label: 'J’apporte ma carte mémoire' },
-      { id: 'need', label: 'J’ai besoin d’une carte mémoire', price: null }
+      { id: 'need', label: 'J’ai besoin d’une carte mémoire' }
     ]
   },
 
   /* ── 03 — CAMÉRA (Audio & Video uniquement) ── */
   cameras: [
     { id: 'byoc',   label: 'Bring Your Own Camera', detail: 'J’apporte ma caméra' },
-    { id: 'osmo',   label: 'DJI Osmo Pocket 3',     detail: 'Caméra fournie par ROOMCAST', price: null, card: true },
-    { id: 'obsbot', label: 'OBSBOT Meet Flip 4K',   detail: 'Caméra fournie par ROOMCAST', price: null }
+    { id: 'osmo',   label: 'DJI Osmo Pocket 3',     detail: 'Smart Video 4K fournie par ROOMCAST', card: true }
   ],
   /* Question affichée pour les caméras marquées card: true */
   cameraCard: [
     { id: 'own',  label: 'J’apporte ma carte microSD' },
-    { id: 'need', label: 'J’ai besoin d’une carte microSD', price: null }
+    { id: 'need', label: 'J’ai besoin d’une carte microSD' }
   ],
 
   /* ── 04 — FOND ── */
@@ -87,23 +87,27 @@ window.ROOMCAST_STUDIO = {
 
   /* ── 05 — MOBILIER ──
      Configurations photographiées uniquement (aucune composition libre).
-     photo : nom du visuel ; places : nombre de personnes assises
-     (sert à proposer le bon nombre de micros) ; addSeat : visuel avec une
-     assise de plus ; seats : choix contextuel d'assise.
-     Aucune marque de mobilier. */
-  setups: [
-    { id: 'libre', label: 'Espace libre', photo: 'vide', places: 0 },
-    { id: 'fauteuil-blanc', label: 'Fauteuil blanc', photo: 'fauteuil-blanc', places: 1 },
-    { id: 'fauteuil-capitonne', label: 'Fauteuil capitonné', photo: 'fauteuil-taupe', places: 1,
-      addSeat: { photo: 'fauteuil-taupe-2', label: '2 fauteuils capitonnés' } },
-    { id: 'table', label: 'Table blanche', photo: 'table', places: 0,
-      seats: [
-        { id: 'none',         label: 'Sans chaise',         photo: 'table', places: 0 },
-        { id: 'grise',        label: 'Chaise grise',        photo: 'table-chaise-grise', places: 1 },
-        { id: 'transparente', label: 'Chaise transparente', photo: 'table-transparente-1', places: 1,
-          addSeat: { photo: 'table-transparente-2', label: '2 chaises transparentes' } }
-      ] }
+     group : rubrique (seat = Choose my seat, desk = Choose my desk ;
+             absent = espace vide, point de départ) ;
+     photo : nom du visuel ; places : personnes assises (sert au nombre
+     de micros proposé) ; addSeat : visuel avec une assise de plus,
+     proposé seulement quand ce visuel existe. Aucune marque de mobilier. */
+  setupGroups: [
+    { id: 'seat', title: 'Choose my seat' },
+    { id: 'desk', title: 'Choose my desk' }
   ],
+  setups: [
+    { id: 'libre', label: 'Espace vide', photo: 'vide', places: 0 },
+    { id: 'fauteuil-blanc', group: 'seat', label: 'Fauteuil blanc cassé', photo: 'fauteuil-blanc', places: 1 },
+    { id: 'fauteuil-capitonne', group: 'seat', label: 'Fauteuil capitonné', photo: 'fauteuil-taupe', places: 1,
+      addSeat: { photo: 'fauteuil-taupe-2', label: 'Deux fauteuils capitonnés' } },
+    { id: 'desk', group: 'desk', label: 'Table blanche seule', short: 'Table seule', photo: 'table', places: 0 },
+    { id: 'desk-grise', group: 'desk', label: 'Table blanche + chaise grise', short: '+ chaise grise', photo: 'table-chaise-grise', places: 1 },
+    { id: 'desk-transparente', group: 'desk', label: 'Table blanche + une chaise transparente', short: '+ une chaise transparente', photo: 'table-transparente-1', places: 1 },
+    { id: 'desk-duo', group: 'desk', label: 'Table blanche + deux chaises transparentes', short: '+ deux chaises transparentes', photo: 'table-transparente-2', places: 2 }
+  ],
+  /* Audio Only : configuration standard, sans personnalisation */
+  standard: { wall: 'black', setup: 'libre' },
 
   /* ── 06 — LUMIÈRES (Audio & Video) ── */
   lights: {
@@ -153,26 +157,20 @@ window.ROOMCAST_STUDIO = {
     { hours: 8, label: '8 h', detail: 'Journée complète' }
   ],
 
-  /* ── TARIFS À DÉFINIR ──
-     Tant qu'une grille reste à null, AUCUN montant n'est affiché au client :
-     le tarif est « communiqué avec la confirmation ».
-     grids : prix total en DH par durée, par type de session,
-             sous la forme av: { 1: …, 2: …, 4: …, 8: … }
-     extraSetup : supplément par décor supplémentaire (en DH). */
-  pricing: {
-    grids: { audio: null, av: null },
-    extraSetup: null
-  },
+  /* ── TARIFS ──
+     Les prix par formule et par durée viennent de tarifs.js (source unique).
+     Plusieurs décors : aucun supplément, les changements de décor se font
+     pendant le temps réservé. */
 
   /* Nombre maximal de décors pour une même session.
      null = pas de limite (à définir selon les contraintes opérationnelles). */
   maxSetups: null,
 
-  /* Plateau proposé à la première visite */
+  /* Plateau proposé à la première visite : un espace vide à aménager */
   start: {
     session: 'av', camera: 'byoc', cameraCard: 'own', media: 'own', hours: 2,
     setup: {
-      wall: 'black', setup: 'table', seat: 'transparente',
+      wall: 'black', setup: 'libre',
       stand: 'floor', phones: 0
       /* micros : nombre de places du mobilier, tant que le client
          ne l'a pas changé lui-même */

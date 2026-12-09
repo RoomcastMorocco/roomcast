@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ROOMCAST — Studio podcast mobile premium · Rabat</title>
-<meta name="description" content="ROOMCAST installe un studio de production complet dans vos locaux. Captation 4K, son broadcast, montage, livraison 72h. Studio podcast mobile premium basé à Rabat.">
+<title>ROOMCAST — Studio de création privatif · Rabat – Témara</title>
+<meta name="description" content="ROOMCAST, studio de création privatif à Rabat – Témara : un espace modulable et équipé pour vos podcasts, interviews et contenus audio et vidéo. Configurez votre espace et réservez votre session.">
 <style id="gfonts">
 @font-face {
   font-family: 'Inter';
@@ -243,7 +243,10 @@ body {
 .step-d { font-size: 12px; color: var(--ink2); line-height: 1.65; }
 
 /* ── PRICING ── */
-.price-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.price-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 860px; }
+.pc-rates { list-style: none; border-top: 0.5px solid var(--rule); padding: 12px 0 14px; margin-bottom: 4px; }
+.pc-rate { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 2.1; color: var(--ink2); }
+.pc-rate span:last-child { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .pc {
   position: relative; padding: 32px 24px; background: var(--bg2);
   border: 1px solid var(--rule); border-radius: var(--radius);
@@ -438,7 +441,7 @@ body {
   .bk-time-grid { grid-template-columns: repeat(2, 1fr); }
   .bk-form-grid { grid-template-columns: 1fr; }
   .bk-field.full { grid-column: span 1; }
-  .bk-btn-row { flex-direction: column; }
+  .bk-btn-row { flex-direction: column; bottom: -36px; margin-bottom: -36px; padding-bottom: 36px; }
 }
 
 /* ── CONTACT MODAL ── */
@@ -530,25 +533,25 @@ body {
 
 <!-- HERO -->
 <section class="hero">
-  <div class="eye-label">Studio podcast mobile</div>
+  <div class="eye-label">Studio de création privatif</div>
   <div class="hero-layout">
     <div>
-      <h1>Production podcast<br>de qualité broadcast,<br><em>chez vous.</em></h1>
+      <h1>Décors minimalistes.<br>Un espace modulable.<br><em>Sur mesure.</em></h1>
     </div>
     <div>
-      <p class="hero-desc">Le studio podcast mobile premium du pays — caméras 4K, son professionnel et une équipe prête à tourner, partout où vous êtes.</p>
+      <p class="hero-desc">Un espace dédié à vos podcasts, interviews et contenus audio et vidéo, pour donner vie à vos idées en toute liberté.</p>
       <div class="hero-btns">
-        <a href="#" class="btn-dark" onclick="openBooking(); return false;">Réserver une session</a>
+        <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Configurer mon espace</a>
         <a href="#tarifs" class="btn-line">Voir les formules</a>
         <a href="#experience" class="btn-line">Découvrir le studio</a>
       </div>
     </div>
   </div>
   <div class="badges">
-    <div class="badge-i"><div class="badge-v">4K</div><div class="badge-l">Qualité vidéo cinéma</div></div>
-    <div class="badge-i"><div class="badge-v">72h</div><div class="badge-l">Délai de livraison</div></div>
-    <div class="badge-i"><div class="badge-v">Rabat</div><div class="badge-l">Couverture nationale</div></div>
-    <div class="badge-i"><div class="badge-v">3 caméras</div><div class="badge-l">Captation multi-angles</div></div>
+    <div class="badge-i"><div class="badge-v">20 m²</div><div class="badge-l">Espace privatif</div></div>
+    <div class="badge-i"><div class="badge-v">Audio pro</div><div class="badge-l">Équipement professionnel</div></div>
+    <div class="badge-i"><div class="badge-v">4K</div><div class="badge-l">Smart Video</div></div>
+    <div class="badge-i"><div class="badge-v">Sur mesure</div><div class="badge-l">Personnalisation du décor</div></div>
   </div>
 </section>
 
@@ -556,123 +559,119 @@ body {
   <noscript><p style="padding:48px;text-align:center;color:var(--ink2);">Activez JavaScript pour configurer votre studio.</p></noscript>
 </div>
 
-<!-- SOCIAL PROOF -->
+<!-- À QUI S'ADRESSE ROOMCAST -->
 <div class="social">
-  <div class="social-lbl">Ils nous font confiance</div>
+  <div class="social-lbl">À qui s’adresse Roomcast ?</div>
   <div class="logos">
+    <span class="lpill">Créateurs</span>
+    <span class="lpill">Podcasteurs</span>
+    <span class="lpill">Entrepreneurs</span>
     <span class="lpill">Marques</span>
-    <span class="lpill">Institutions</span>
     <span class="lpill">Médias</span>
-    <span class="lpill">Startups</span>
-    <span class="lpill">Corporate</span>
   </div>
 </div>
 
-<!-- TRUSTED MARQUEE -->
+<!-- UN ESPACE, PLUSIEURS POSSIBILITÉS -->
 <div class="trusted">
-  <p class="trusted-lbl">Productions réalisées pour</p>
+  <p class="trusted-lbl">Un espace, plusieurs possibilités</p>
   <div class="marquee-track">
-    <span>Entreprises</span><span>·</span><span>Institutions</span><span>·</span>
-    <span>Médias</span><span>·</span><span>ONG</span><span>·</span>
-    <span>Startups</span><span>·</span><span>Agences</span><span>·</span>
-    <span>Universités</span><span>·</span><span>Gouvernement</span><span>·</span>
-    <span>Entreprises</span><span>·</span><span>Institutions</span><span>·</span>
-    <span>Médias</span><span>·</span><span>ONG</span><span>·</span>
-    <span>Startups</span><span>·</span><span>Agences</span><span>·</span>
-    <span>Universités</span><span>·</span><span>Gouvernement</span><span>·</span>
+    <span>Podcasts</span><span>·</span><span>Interviews</span><span>·</span><span>Reels</span><span>·</span><span>Vidéos YouTube</span><span>·</span><span>Formations</span><span>·</span><span>Face caméra</span><span>·</span><span>Voice-over</span><span>·</span><span>Témoignages</span><span>·</span>
+    <span>Podcasts</span><span>·</span><span>Interviews</span><span>·</span><span>Reels</span><span>·</span><span>Vidéos YouTube</span><span>·</span><span>Formations</span><span>·</span><span>Face caméra</span><span>·</span><span>Voice-over</span><span>·</span><span>Témoignages</span><span>·</span>
   </div>
 </div>
 
-<!-- EXPERIENCE -->
+<!-- NOS ÉQUIPEMENTS -->
 <section class="sec" id="experience">
-  <div class="eye">L'expérience studio</div>
-  <h2>Chaque détail pensé pour une narration qualité broadcast.</h2>
-  <p class="sec-sub">De la lumière à l'objectif jusqu'au mix final — une seule équipe gère toute la chaîne pour que vos invités se concentrent sur l'essentiel.</p>
+  <div class="eye">Nos équipements</div>
+  <h2>Un studio équipé professionnellement.</h2>
+  <p class="sec-sub">Le matériel audio est fourni par Roomcast. Pour la vidéo, utilisez la nôtre ou apportez votre propre matériel.</p>
   <div class="exp-list">
     <div class="exp-row">
       <div class="exp-num">01</div>
       <div class="exp-content">
-        <div class="exp-title">Caméras principales &amp; gros plan</div>
-        <div class="exp-desc">Capteurs cinéma Sony FX30 Super 35. Science colorimétrique S-Cinetone.</div>
+        <div class="exp-title">Audio professionnel</div>
+        <div class="exp-desc">RØDECaster Pro II, Shure SM7B, RØDE PodMic, supports micro et casques de monitoring.</div>
       </div>
     </div>
     <div class="exp-row">
       <div class="exp-num">02</div>
       <div class="exp-content">
-        <div class="exp-title">Son broadcast</div>
-        <div class="exp-desc">Micros Shure SM7B, rejet de bruit exceptionnel.</div>
+        <div class="exp-title">Smart Video 4K</div>
+        <div class="exp-desc">DJI Osmo Pocket 3. Qualité 4K dans un format compact. N’hésitez pas à apporter votre propre matériel.</div>
       </div>
     </div>
     <div class="exp-row">
       <div class="exp-num">03</div>
       <div class="exp-content">
-        <div class="exp-title">Captation d'événements</div>
-        <div class="exp-desc">Dispositif multicaméra synchronisé pour conférences, tables rondes et interventions publiques.</div>
+        <div class="exp-title">Éclairage professionnel</div>
+        <div class="exp-desc">Amaran 150c RGB, softbox et éclairage d’ambiance RGB.</div>
       </div>
     </div>
     <div class="exp-row">
       <div class="exp-num">04</div>
       <div class="exp-content">
-        <div class="exp-title">Éclairage système Aputure Amaran</div>
-        <div class="exp-desc">Dispositif 4 points professionnel avec LED RGBWW.</div>
+        <div class="exp-title">Traitement acoustique</div>
+        <div class="exp-desc">Un espace bénéficiant d’un traitement et d’une isolation acoustique.</div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- SERVICES -->
+<!-- NOS FORMULES -->
 <section class="sec" id="services" style="background:var(--bg2);">
-  <div class="eye">Services</div>
-  <h2>Une équipe de production complète, livrée à votre porte.</h2>
-  <p class="sec-sub">Du brief au fichier final — nous gérons chaque étape pour que vous vous concentriez sur le contenu.</p>
+  <div class="eye">Nos formules</div>
+  <h2>Deux formules, un espace qui s’adapte à vous.</h2>
+  <p class="sec-sub">Un studio privatisé, accessible et équipé professionnellement, à configurer selon vos besoins.</p>
   <div class="svc-grid">
     <div class="svc">
-      <span class="svc-tag">Tournage</span>
-      <div class="svc-name">Captation 4K multicam</div>
-      <div class="svc-desc">Jusqu'à 3 caméras 4K, son broadcast, éclairage professionnel. Tout le matériel est apporté et installé chez vous.</div>
+      <span class="svc-tag">Formule</span>
+      <div class="svc-name">Audio Only</div>
+      <div class="svc-desc">Enregistrement audio professionnel dans un espace privatif, avec une configuration standard.</div>
       <ul class="svc-feats">
-        <li>3 caméras 4K</li>
-        <li>Son broadcast — Shure SM7B x2</li>
-        <li>Éclairage professionnel Aputure Amaran</li>
-        <li>Montage + clips réseaux sociaux</li>
-        <li>Livraison en 72h</li>
+        <li>Studio privatisé</li>
+        <li>Équipement audio professionnel</li>
+        <li>Traitement et isolation acoustique</li>
+        <li>Configuration standard</li>
+        <li>Assistance technique au démarrage</li>
       </ul>
       <a href="#tarifs" class="svc-link">Voir les tarifs →</a>
     </div>
     <div class="svc hot">
-      <span class="svc-tag">Post-production</span>
-      <div class="svc-name">Montage &amp; livraison express</div>
-      <div class="svc-desc">Synchronisation multicam, nettoyage audio, étalonnage colorimétrique, export 4K et découpage en clips courts.</div>
+      <span class="svc-tag">Formule</span>
+      <div class="svc-name">Audio &amp; Video</div>
+      <div class="svc-desc">Enregistrement audio et vidéo dans un espace privatif entièrement personnalisable.</div>
       <ul class="svc-feats">
-        <li>Synchronisation multicam</li>
-        <li>Mix et mastering audio</li>
-        <li>Sous-titres FR/AR</li>
-        <li>Export 4K + clips sociaux</li>
-        <li>Livraison en 72h</li>
+        <li>Studio privatisé</li>
+        <li>Équipement audio professionnel</li>
+        <li>Smart Video 4K</li>
+        <li>Éclairage professionnel</li>
+        <li>Personnalisation du mobilier, du fond et de l’ambiance lumineuse</li>
+        <li>Assistance technique au démarrage</li>
+        <li>Possibilité d’apporter son propre matériel vidéo</li>
       </ul>
       <a href="#tarifs" class="svc-link">Voir les tarifs →</a>
     </div>
     <div class="svc">
-      <span class="svc-tag">Distribution</span>
-      <div class="svc-name">Clips &amp; diffusion multi-plateformes</div>
-      <div class="svc-desc">Extraits courts optimisés pour chaque réseau social, diffusion sur toutes les plateformes podcast.</div>
+      <span class="svc-tag">Personnalisation</span>
+      <div class="svc-name">Configure Your Room</div>
+      <div class="svc-desc">Choisissez votre fond, votre mobilier et votre ambiance lumineuse, et visualisez votre espace avant votre arrivée. Inclus dans la formule Audio &amp; Video.</div>
       <ul class="svc-feats">
-        <li>4 clips sociaux par épisode</li>
-        <li>Formats optimisés (Reels, Shorts, TikTok)</li>
-        <li>Show notes multilingues</li>
-        <li>Diffusion Spotify, Deezer, Apple</li>
+        <li>Black Wall ou Grey Wall</li>
+        <li>Le mobilier réel du studio</li>
+        <li>Éclairage blanc ou RGB</li>
+        <li>Plusieurs décors pour une même session</li>
       </ul>
-      <a href="#" class="svc-link" onclick="openContact(); return false;">Nous contacter →</a>
+      <a href="#studio-configurator" class="svc-link" onclick="if (window.configureSpace) { configureSpace('av'); return false; }">Configurer mon espace →</a>
     </div>
     <div class="svc">
-      <span class="svc-tag">Stratégie</span>
-      <div class="svc-name">Brief &amp; conseil éditorial</div>
-      <div class="svc-desc">Préparation des sujets, structuration du format, conseils prise de parole pour vos intervenants.</div>
+      <span class="svc-tag">Flexibilité</span>
+      <div class="svc-name">Book Your Time</div>
+      <div class="svc-desc">Réservez le temps dont vous avez besoin, d’une heure à une journée complète. Le tarif dépend uniquement de la durée.</div>
       <ul class="svc-feats">
-        <li>Séance de brief incluse</li>
-        <li>Préparation des questions</li>
-        <li>Cadrage du format</li>
-        <li>Conseils intervenant</li>
+        <li>1 heure</li>
+        <li>2 heures</li>
+        <li>Demi-journée – 4 h</li>
+        <li>Journée – 8 h</li>
       </ul>
       <a href="#tarifs" class="svc-link">Voir les tarifs →</a>
     </div>
@@ -682,116 +681,75 @@ body {
 <!-- COMMENT CA MARCHE -->
 <section class="sec" style="background:var(--bg);">
   <div class="eye">Comment ça marche</div>
-  <h2>De la demande à la livraison en 5 étapes.</h2>
-  <p class="sec-sub">Un processus fluide pensé pour ne rien vous demander sauf d'être présent le jour du tournage.</p>
+  <h2>De votre formule à vos enregistrements, en 5 étapes.</h2>
+  <p class="sec-sub">Vous choisissez, vous configurez, vous créez.</p>
   <div class="steps-wrap">
     <div class="steps-line"></div>
     <div class="steps">
       <div class="step">
         <div class="step-circle">1</div>
-        <div class="step-t">Brief</div>
-        <div class="step-d">On échange sur votre projet, votre format et vos objectifs.</div>
+        <div class="step-t">Formule</div>
+        <div class="step-d">Choisissez entre Audio Only et Audio &amp; Video.</div>
       </div>
       <div class="step">
         <div class="step-circle">2</div>
-        <div class="step-t">Planification</div>
-        <div class="step-d">On choisit la date, le lieu et la formule adaptée.</div>
+        <div class="step-t">Configuration</div>
+        <div class="step-d">Configurez votre session selon la formule sélectionnée.</div>
       </div>
       <div class="step">
         <div class="step-circle">3</div>
-        <div class="step-t">Installation</div>
-        <div class="step-d">Notre équipe arrive et installe le studio complet chez vous.</div>
+        <div class="step-t">Réservation</div>
+        <div class="step-d">Choisissez votre durée et transmettez votre demande de réservation.</div>
       </div>
       <div class="step">
         <div class="step-circle">4</div>
-        <div class="step-t">Tournage</div>
-        <div class="step-d">Captation multicam, son broadcast, votre rôle : parler.</div>
+        <div class="step-t">Enregistrement</div>
+        <div class="step-d">Profitez de votre espace privatif et enregistrez votre contenu.</div>
       </div>
       <div class="step">
         <div class="step-circle">5</div>
-        <div class="step-t">Livraison</div>
-        <div class="step-d">Fichiers montés, clips et audio livrés en 72h.</div>
+        <div class="step-t">Récupération</div>
+        <div class="step-d">Récupérez vos enregistrements à la fin de votre session.</div>
       </div>
     </div>
   </div>
 </section>
+
 
 <!-- TARIFS -->
 <section class="sec" id="tarifs" style="padding-bottom:0;">
   <div class="eye">Tarifs</div>
   <h2>Des formules adaptées à chaque projet.</h2>
-  <p class="sec-sub">Toutes les formules incluent le déplacement, l'installation et la prise en charge complète de la captation.</p>
+  <p class="sec-sub">Le tarif dépend uniquement de la durée réservée. Avec Audio &amp; Video, la personnalisation du décor est incluse.</p>
   <div class="price-grid">
     <div class="pc">
-      <div class="pc-name">Session mobile</div>
-      <div class="pc-sub">Session unique, tous équipements inclus</div>
-      <div class="pc-val">Sur devis</div>
-      <div class="pc-unit">tarif en cours de mise à jour</div>
-      <ul class="pc-feats">
-        <li>Dispositif complet 3 caméras</li>
-        <li>Son broadcast SM7B</li>
-        <li>Montage complet</li>
-        <li>2 clips réseaux sociaux</li>
-        <li>Livraison en 72h</li>
-      </ul>
-      <button class="pc-btn" onclick="openBooking('Session mobile')">Réserver</button>
-    </div>
-    <div class="pc rec">
-      <span class="rec-badge">Recommandé</span>
-      <div class="pc-name">Abonnement mensuel</div>
-      <div class="pc-sub">Le moyen le plus rentable de construire une série régulière</div>
-      <div class="pc-val">Sur devis</div>
-      <div class="pc-unit">tarif en cours de mise à jour</div>
-      <ul class="pc-feats">
-        <li>4 sessions par mois (2h chacune)</li>
-        <li>Créneaux prioritaires</li>
-        <li>Montage complet + 4 clips par épisode</li>
-        <li>Show notes multilingues</li>
-        <li>Diffusion sur toutes les plateformes</li>
-        <li>Rapport d'analyse mensuel</li>
-      </ul>
-      <button class="pc-btn" onclick="openBooking('Abonnement mensuel')">S'abonner</button>
+      <div class="pc-name">Audio Only</div>
+      <div class="pc-sub">Configuration standard, équipement audio professionnel.</div>
+      <div class="pc-val" data-tarif-depuis="audio"></div>
+      <div class="pc-unit">pour 1 heure</div>
+      <ul class="pc-rates" data-tarif="audio"></ul>
+      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace('audio')">Configurer mon espace</button>
     </div>
     <div class="pc">
-      <div class="pc-name">Série corporate</div>
-      <div class="pc-sub">Le programme podcast de marque complet pour les entreprises</div>
-      <div class="pc-val">Sur devis</div>
-      <div class="pc-unit">tarif en cours de mise à jour</div>
-      <ul class="pc-feats">
-        <li>8 épisodes intégralement produits</li>
-        <li>Stratégie de marque &amp; podcast</li>
-        <li>Habillage intro/outro sur mesure</li>
-        <li>Versions arabe + français</li>
-        <li>32 clips sociaux au total</li>
-        <li>Diffusion complète &amp; SEO</li>
-      </ul>
-      <button class="pc-btn" onclick="openBooking('Série corporate')">Nous contacter</button>
-    </div>
-    <div class="pc">
-      <div class="pc-name">Post-production seule</div>
-      <div class="pc-sub">Envoyez vos rushes, nous gérons le reste</div>
-      <div class="pc-val">Sur devis</div>
-      <div class="pc-unit">tarif en cours de mise à jour</div>
-      <ul class="pc-feats">
-        <li>Montage complet &amp; étalonnage colorimétrique</li>
-        <li>Mix et mastering audio</li>
-        <li>Sous-titres FR/AR</li>
-        <li>Livraison en 72h</li>
-      </ul>
-      <button class="pc-btn" onclick="openBooking('Post-production seule')">Commander</button>
+      <div class="pc-name">Audio &amp; Video</div>
+      <div class="pc-sub">Espace entièrement personnalisable, Smart Video 4K et éclairage professionnel.</div>
+      <div class="pc-val" data-tarif-depuis="av"></div>
+      <div class="pc-unit">pour 1 heure</div>
+      <ul class="pc-rates" data-tarif="av"></ul>
+      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace('av')">Configurer mon espace</button>
     </div>
   </div>
   <div class="options-row">
-    <div class="opt"><span class="opt-name">Backdrop personnalisé</span><span class="opt-price">sur demande</span></div>
-    <div class="opt"><span class="opt-name">Téléprompteur</span><span class="opt-price">sur demande</span></div>
-    <div class="opt"><span class="opt-name">Livraison express</span><span class="opt-price">sur demande</span></div>
+    <div class="opt"><span class="opt-name">Personnalisation du décor</span><span class="opt-price">incluse</span></div>
+    <div class="opt"><span class="opt-name">Plusieurs décors par session</span><span class="opt-price">sans supplément</span></div>
+    <div class="opt"><span class="opt-name">Votre propre matériel vidéo</span><span class="opt-price">bienvenu</span></div>
   </div>
 </section>
 
-<!-- TESTIMONIALS -->
+<!-- NOTRE PHILOSOPHIE -->
 <section class="sec">
-  <div class="eye">Avis</div>
-  <h2>Ce que disent animateurs, marques et producteurs à notre sujet.</h2>
+  <div class="eye">Notre philosophie</div>
+  <h2>Rendre la production de contenu accessible à tous.</h2>
   <div class="testi-card" id="testiCard" onmouseenter="pauseTesti()" onmouseleave="resumeTesti()">
     <div class="testi-fade" id="testiFade">
       <p class="testi-quote" id="testiQuote"></p>
@@ -814,38 +772,46 @@ body {
   <h2>Tout ce qu'il faut savoir avant de réserver.</h2>
   <div class="faq-list" style="margin-top:32px;">
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">Dans quelles villes vous déplacez-vous ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Nous couvrons l'ensemble des grandes villes du Maroc. Les frais de déplacement sont intégrés à la formule selon la zone d'intervention.</div>
+      <button class="faq-q" onclick="toggleFaq(this)">Où se trouve le studio ?<span class="faq-icon">+</span></button>
+      <div class="faq-a">Roomcast est un studio de création privatif situé à Rabat – Témara, au Maroc. Pendant votre session, l’espace vous est entièrement réservé.</div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">Combien de temps après le tournage recevons-nous les fichiers ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">La livraison standard est fixée à 72 heures après la fin de la captation. Une option livraison express est disponible sur demande.</div>
+      <button class="faq-q" onclick="toggleFaq(this)">Quelle différence entre Audio Only et Audio &amp; Video ?<span class="faq-icon">+</span></button>
+      <div class="faq-a">Audio Only comprend le studio privatisé, l’équipement audio professionnel, le traitement acoustique et une configuration standard, sans personnalisation du décor. Audio &amp; Video ajoute la Smart Video 4K, l’éclairage professionnel et la personnalisation complète de votre espace.</div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">Peut-on tourner dans une salle de réunion, un hôtel ou un espace atypique ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Oui. Nous adaptons l'installation à l'espace disponible. Un minimum de 15 m² suffit pour accueillir le dispositif complet.</div>
+      <button class="faq-q" onclick="toggleFaq(this)">Combien coûte une session ?<span class="faq-icon">+</span></button>
+      <div class="faq-a">Le tarif dépend de la formule et de la durée réservée : en Audio Only, <span data-tarif-prix="audio:1"></span> pour 1 heure, <span data-tarif-prix="audio:2"></span> pour 2 heures, <span data-tarif-prix="audio:4"></span> la demi-journée (4 h) et <span data-tarif-prix="audio:8"></span> la journée (8 h) ; en Audio &amp; Video, <span data-tarif-prix="av:1"></span>, <span data-tarif-prix="av:2"></span>, <span data-tarif-prix="av:4"></span> et <span data-tarif-prix="av:8"></span>. Aucun supplément selon le décor choisi.</div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">Préparez-vous les questions et le déroulé de l'émission ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Oui. La séance de brief inclut la préparation des questions, le cadrage du format et des conseils de prise de parole pour vos intervenants.</div>
+      <button class="faq-q" onclick="toggleFaq(this)">Comment fonctionne la personnalisation ?<span class="faq-icon">+</span></button>
+      <div class="faq-a">Avec la formule Audio &amp; Video, vous choisissez dans le configurateur votre fond (Black Wall ou Grey Wall), votre mobilier, votre ambiance lumineuse et votre cadrage. La personnalisation est incluse dans le tarif. Vous pouvez préparer plusieurs décors : les changements se font pendant votre temps de réservation, sans supplément. L’aperçu est indicatif de l’ambiance réelle.</div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">Qu'est-ce qui est inclus dans le montage ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Synchronisation multicam, nettoyage audio, étalonnage colorimétrique, export 4K et découpage en clips courts pour les réseaux sociaux — selon la formule choisie.</div>
+      <button class="faq-q" onclick="toggleFaq(this)">Quel matériel est disponible ?<span class="faq-icon">+</span></button>
+      <div class="faq-a">Audio : RØDECaster Pro II, Shure SM7B, RØDE PodMic, supports micro et casques de monitoring. Vidéo : DJI Osmo Pocket 3 (4K). Éclairage : Amaran 150c RGB, softbox et éclairage d’ambiance RGB. Le matériel audio est fourni par Roomcast.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">Puis-je apporter ma propre caméra ?<span class="faq-icon">+</span></button>
+      <div class="faq-a">Oui. Avec la formule Audio &amp; Video, vous pouvez utiliser la DJI Osmo Pocket 3 du studio ou apporter votre propre matériel vidéo.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">Comment réserver ?<span class="faq-icon">+</span></button>
+      <div class="faq-a">Choisissez votre formule, configurez votre espace et votre durée dans le configurateur, puis indiquez la date et le créneau souhaités avec vos coordonnées. Notre équipe vous confirme ensuite votre réservation. Vos enregistrements sont à récupérer à la fin de votre session.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Comment se passe le règlement ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Un acompte de 50 % est demandé à la confirmation. Le solde est réglé à la livraison. Un contrat-cadre est établi pour les abonnements et séries.</div>
+      <div class="faq-a">Un acompte de 50 % est demandé pour confirmer votre réservation. Le solde est réglé sur place, à la fin de votre session.</div>
     </div>
   </div>
 </section>
 
 <!-- CTA FINAL -->
 <section class="cta-final" id="contact">
-  <h2>Construisons votre prochaine émission.</h2>
-  <p>Décrivez-nous votre projet de podcast, on vous propose un plan sur mesure sous 2 heures.</p>
+  <h2>Et si votre prochain contenu commençait ici ?</h2>
+  <p>Choisissez votre formule, configurez votre espace et réservez votre prochaine session.</p>
   <div class="cta-btns">
-    <a href="#" class="btn-dark" onclick="openContact(); return false;">Nous contacter</a>
+    <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Configurer mon espace</a>
   </div>
 </section>
 
@@ -854,7 +820,7 @@ body {
   <div class="footer">
     <div>
       <div class="footer-brand">ROOM<span>·</span>CAST</div>
-      <p class="footer-desc">Studio podcast mobile premium pour entreprises, institutions et organisations. Basé à Rabat.</p>
+      <p class="footer-desc">Studio de création privatif.<br>Rabat – Témara, Maroc.</p>
     </div>
     <div>
       <h4>Entreprise</h4>
@@ -873,8 +839,7 @@ body {
     </div>
   </div>
   <div class="footer-base">
-    <p>© 2026 ROOMCAST. Tous droits réservés.</p>
-    <p>Production podcast mobile premium · Basé à Rabat, opérant à l'échelle nationale.</p>
+    <p>© 2026 Roomcast.</p>
   </div>
 </footer>
 
@@ -899,29 +864,17 @@ body {
         <h2>Choisissez votre formule.</h2>
         <p class="bk-sub">Sélectionnez la formule qui correspond le mieux à votre projet.</p>
         <div class="bk-pkg-grid" id="bkPkgGrid">
-          <label class="bk-pkg" data-name="Session mobile" data-price="0">
-            <input type="radio" name="bkpkg" value="Session mobile">
+          <label class="bk-pkg" data-name="Audio Only" data-session="audio">
+            <input type="radio" name="bkpkg" value="Audio Only">
             <span class="bk-pkg-check"></span>
-            <div class="bk-pkg-name">Session mobile</div>
-            <div class="bk-pkg-price">Tarif sur demande</div>
+            <div class="bk-pkg-name">Audio Only</div>
+            <div class="bk-pkg-price">Configuration standard</div>
           </label>
-          <label class="bk-pkg" data-name="Abonnement mensuel" data-price="0">
-            <input type="radio" name="bkpkg" value="Abonnement mensuel">
+          <label class="bk-pkg" data-name="Audio &amp; Video" data-session="av">
+            <input type="radio" name="bkpkg" value="Audio &amp; Video">
             <span class="bk-pkg-check"></span>
-            <div class="bk-pkg-name">Abonnement mensuel</div>
-            <div class="bk-pkg-price">Tarif sur demande</div>
-          </label>
-          <label class="bk-pkg" data-name="Série corporate" data-price="0">
-            <input type="radio" name="bkpkg" value="Série corporate">
-            <span class="bk-pkg-check"></span>
-            <div class="bk-pkg-name">Série corporate</div>
-            <div class="bk-pkg-price">Tarif sur demande</div>
-          </label>
-          <label class="bk-pkg" data-name="Post-production seule" data-price="0">
-            <input type="radio" name="bkpkg" value="Post-production seule">
-            <span class="bk-pkg-check"></span>
-            <div class="bk-pkg-name">Post-production seule</div>
-            <div class="bk-pkg-price">Tarif sur demande</div>
+            <div class="bk-pkg-name">Audio &amp; Video</div>
+            <div class="bk-pkg-price">Espace personnalisable</div>
           </label>
         </div>
         <p class="bk-error" id="bkErrorStep1">Merci de choisir une formule pour continuer.</p>
@@ -944,15 +897,12 @@ body {
           <div class="bk-time-slot" data-time="16:00">16:00</div>
         </div>
         <div class="bk-field" style="margin-top:24px;">
-          <label for="bkExtraHours">Heures supplémentaires <span style="color:var(--ink3);">(session de base : 2h, 8h max)</span></label>
-          <select id="bkExtraHours" onchange="bkUpdateExtraHours()">
-            <option value="0">Aucune — 2h incluses</option>
-            <option value="1">+ 1h supplémentaire</option>
-            <option value="2">+ 2h supplémentaires</option>
-            <option value="3">+ 3h supplémentaires</option>
-            <option value="4">+ 4h supplémentaires</option>
-            <option value="5">+ 5h supplémentaires</option>
-            <option value="6">+ 6h supplémentaires</option>
+          <label for="bkDuree">Durée</label>
+          <select id="bkDuree">
+            <option value="1">1 heure</option>
+            <option value="2" selected>2 heures</option>
+            <option value="4">Demi-journée – 4 h</option>
+            <option value="8">Journée – 8 h</option>
           </select>
         </div>
         <p class="bk-error" id="bkErrorStep2">Merci de choisir une date et un créneau horaire.</p>
@@ -966,6 +916,8 @@ body {
         <input type="hidden" name="formule" id="bkHiddenFormule">
         <input type="hidden" name="date" id="bkHiddenDate">
         <input type="hidden" name="creneau" id="bkHiddenCreneau">
+        <input type="hidden" name="duree" id="bkHiddenDuree">
+        <input type="hidden" name="tarif" id="bkHiddenTarif">
         <input type="hidden" name="heures-supplementaires" id="bkHiddenHeures">
         <input type="hidden" name="configuration-studio" id="bkHiddenConfig" value="Non personnalisée">
         <div class="bk-step" id="bkStep3">
@@ -990,7 +942,7 @@ body {
               <input type="text" id="bkOrg" name="organisation" placeholder="Votre entreprise">
             </div>
             <div class="bk-field full">
-              <label for="bkNotes">Notes (optionnel)</label>
+              <label for="bkNotes">Informations complémentaires (optionnel)</label>
               <textarea id="bkNotes" name="notes" placeholder="Décrivez votre projet en quelques mots..."></textarea>
             </div>
           </div>
@@ -1005,7 +957,7 @@ body {
           <h2>Récapitulatif.</h2>
           <p class="bk-sub">Vérifiez les détails de votre réservation avant de confirmer.</p>
           <div class="bk-summary" id="bkSummary"></div>
-          <p class="bk-trust-note">✓ Confirmation par email sous 2h · Acompte 50% à la validation</p>
+          <p class="bk-trust-note">✓ Confirmation par email sous 2h · Acompte de 50 % pour confirmer, solde réglé sur place</p>
           <div class="bk-btn-row">
             <button type="button" class="bk-btn-back" onclick="bkGoToStep(3)">← Retour</button>
             <button type="submit" class="bk-btn-submit">Envoyer ma réservation</button>
@@ -1081,18 +1033,17 @@ body {
 // ── BOOKING ──
 let testiIndex = 0, testiTimer = null;
 const testimonials = [
-  { q: "Une qualité de production qu'on n'attendait pas dans notre propre espace. L'équipe a tout géré, on s'est juste concentrés sur nos messages.", name: "Directrice Communication", role: "Groupe industriel, Casablanca" },
-  { q: "Le studio mobile de ROOMCAST nous a permis de lancer notre podcast corporate en 3 semaines. Résultat professionnel, délais tenus.", name: "CEO", role: "Startup Tech, Rabat" },
-  { q: "Chaque épisode livré en 72h avec un niveau de qualité broadcast. On recommande sans hésitation.", name: "Stéphanie Amar", role: "Responsable Marketing, Rejuvenia" },
-  { q: "L'équipe comprend vos enjeux et adapte le format à votre univers de marque. Une vraie valeur ajoutée éditoriale.", name: "Jou Sen", role: "Founder, Agence créative" },
-  { q: "Flexibles, réactifs et professionnels. Ils ont transformé notre salle de réunion en studio broadcast en moins d'une heure.", name: "Responsable Contenu", role: "Institution publique, Rabat" }
+  { q: "La qualité sans la complexité.", name: "Des équipements professionnels et des solutions simples.", role: "" },
+  { q: "Le minimalisme assumé.", name: "Des décors sobres et modulables.", role: "" },
+  { q: "La liberté de produire.", name: "Votre matériel ou le nôtre, votre format, votre rythme.", role: "" },
+  { q: "Des tarifs accessibles.", name: "La qualité professionnelle ne doit pas être réservée aux gros budgets.", role: "" }
 ];
 
 function initTesti() {
   const dots = document.getElementById('testiDots');
   if (!dots) return;
   dots.innerHTML = testimonials.map((_, i) =>
-    `<button class="${i === 0 ? 'active' : ''}" onclick="goToTesti(${i})" aria-label="Avis ${i + 1}"></button>`
+    `<button class="${i === 0 ? 'active' : ''}" onclick="goToTesti(${i})" aria-label="Principe ${i + 1}"></button>`
   ).join('');
   showTesti(0);
   startTesti();
@@ -1160,8 +1111,8 @@ function bkResetFlow() {
   document.querySelectorAll('.bk-time-slot').forEach(el => el.classList.remove('selected'));
   const dateEl = document.getElementById('bkDate');
   if (dateEl) dateEl.value = '';
-  const extraEl = document.getElementById('bkExtraHours');
-  if (extraEl) extraEl.value = '0';
+  const dureeEl = document.getElementById('bkDuree');
+  if (dureeEl) dureeEl.value = '2';
   ['bkFullName','bkPhone','bkEmail','bkOrg','bkNotes'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
@@ -1226,12 +1177,13 @@ function bkValidateStep3() {
   bkGoToStep(4);
 }
 
+// Tarif selon la formule et la durée (grille unique : tarifs.js)
 function bkComputeTotal() {
   const selected = document.querySelector('.bk-pkg.selected');
-  const basePrice = selected ? parseInt(selected.dataset.price.replace(/\D/g, ''), 10) : 0;
-  const extraHours = parseInt(document.getElementById('bkExtraHours').value, 10) || 0;
-  const extraCost = extraHours * 2000;
-  return { basePrice, extraHours, extraCost, total: basePrice + extraCost };
+  const hours = parseInt(document.getElementById('bkDuree').value, 10) || 2;
+  const T = window.ROOMCAST_TARIFS;
+  const total = selected && T ? (T.prix(selected.dataset.session, hours) || 0) : 0;
+  return { basePrice: total, extraHours: 0, extraCost: 0, hours, total };
 }
 
 function bkFormatDH(amount) {
@@ -1246,14 +1198,13 @@ function bkUpdateSummary() {
   const time = document.querySelector('.bk-time-slot.selected');
   const name = document.getElementById('bkFullName').value;
   const email = document.getElementById('bkEmail').value;
-  const { basePrice, extraHours, extraCost, total } = bkComputeTotal();
+  const { hours, total } = bkComputeTotal();
   const summary = document.getElementById('bkSummary');
   summary.innerHTML = `
     <div class="bk-summary-row"><span>Formule</span><span>${pkg ? pkg.dataset.name : ''}</span></div>
     <div class="bk-summary-row"><span>Date</span><span>${date}</span></div>
     <div class="bk-summary-row"><span>Créneau</span><span>${time ? time.dataset.time : ''}</span></div>
-    <div class="bk-summary-row"><span>Durée de base</span><span>2h incluses</span></div>
-    ${extraHours > 0 ? `<div class="bk-summary-row"><span>+${extraHours}h supplémentaire(s)</span><span>+${bkFormatDH(extraCost)}</span></div>` : ''}
+    <div class="bk-summary-row"><span>Durée</span><span>${hours} h</span></div>
     <div class="bk-summary-row"><span>Nom</span><span>${name}</span></div>
     <div class="bk-summary-row"><span>Email</span><span>${email}</span></div>
     <div class="bk-summary-row total"><span>Total estimé</span><span>${bkFormatDH(total)}</span></div>
@@ -1337,6 +1288,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 });
 </script>
+<script src="tarifs.js" defer></script>
 <script src="configurator/studio.config.js" defer></script>
 <script src="configurator/configurator.js" defer></script>
 </body>
