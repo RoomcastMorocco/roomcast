@@ -7,10 +7,10 @@
 window.ROOMCAST_TARIFS = {
   devise: 'DH',
   durees: [
-    { heures: 1, label: '1 heure' },
-    { heures: 2, label: '2 heures' },
-    { heures: 4, label: 'Demi-journée – 4 h' },
-    { heures: 8, label: 'Journée – 8 h' }
+    { heures: 1, label: 'Session express — 1 h' },
+    { heures: 2, label: 'Session standard — 2 h' },
+    { heures: 4, label: 'Demi-journée — 4 h' },
+    { heures: 8, label: 'Journée complète — 8 h' }
   ],
   formules: {
     audio: { label: 'Audio Only',    prix: { 1: 200, 2: 400, 4: 600,  8: 1000 } },

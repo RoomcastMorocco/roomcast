@@ -515,7 +515,7 @@ body {
     <a href="#" class="logo">ROOM<span class="logo-dot">·</span>CAST</a>
     <ul class="nav-links">
       <li><a href="#experience">Studio</a></li>
-      <li><a href="#services">Services</a></li>
+      <li><a href="#services">Nos formules</a></li>
       <li><a href="#tarifs">Tarifs</a></li>
       <li><a href="#faq">FAQ</a></li>
       <li><a href="#" onclick="openContact(); return false;">Contact</a></li>
@@ -525,7 +525,7 @@ body {
 </header>
 <nav class="mobile-nav">
   <a href="#experience">Studio</a>
-  <a href="#services">Services</a>
+  <a href="#services">Nos formules</a>
   <a href="#tarifs">Tarifs</a>
   <a href="#faq">FAQ</a>
   <a href="#" onclick="openContact(); return false;">Contact</a>
@@ -590,7 +590,7 @@ body {
       <div class="exp-num">01</div>
       <div class="exp-content">
         <div class="exp-title">Audio professionnel</div>
-        <div class="exp-desc">RØDECaster Pro II, Shure SM7B, RØDE PodMic, supports micro et casques de monitoring.</div>
+        <div class="exp-desc">Shure SM7B, RØDE PodMic, RØDECaster Pro II.</div>
       </div>
     </div>
     <div class="exp-row">
@@ -604,14 +604,14 @@ body {
       <div class="exp-num">03</div>
       <div class="exp-content">
         <div class="exp-title">Éclairage professionnel</div>
-        <div class="exp-desc">Amaran 150c RGB, softbox et éclairage d’ambiance RGB.</div>
+        <div class="exp-desc">Deux Amaran 150c RGB, diffuseurs et éclairage personnalisable.</div>
       </div>
     </div>
     <div class="exp-row">
       <div class="exp-num">04</div>
       <div class="exp-content">
         <div class="exp-title">Traitement acoustique</div>
-        <div class="exp-desc">Un espace bénéficiant d’un traitement et d’une isolation acoustique.</div>
+        <div class="exp-desc">Un espace isolé et traité acoustiquement.</div>
       </div>
     </div>
   </div>
@@ -654,24 +654,26 @@ body {
     <div class="svc">
       <span class="svc-tag">Personnalisation</span>
       <div class="svc-name">Configure Your Room</div>
-      <div class="svc-desc">Choisissez votre fond, votre mobilier et votre ambiance lumineuse, et visualisez votre espace avant votre arrivée. Inclus dans la formule Audio &amp; Video.</div>
+      <div class="svc-desc">Composez votre environnement selon vos envies et vos besoins.</div>
       <ul class="svc-feats">
-        <li>Black Wall ou Grey Wall</li>
-        <li>Le mobilier réel du studio</li>
-        <li>Éclairage blanc ou RGB</li>
-        <li>Plusieurs décors pour une même session</li>
+        <li>Choix du fond</li>
+        <li>Choix du mobilier</li>
+        <li>Configuration solo ou duo</li>
+        <li>Personnalisation de l’éclairage</li>
+        <li>Possibilité d’apporter votre propre matériel</li>
       </ul>
       <a href="#studio-configurator" class="svc-link" onclick="if (window.configureSpace) { configureSpace('av'); return false; }">Configurer mon espace →</a>
     </div>
     <div class="svc">
       <span class="svc-tag">Flexibilité</span>
       <div class="svc-name">Book Your Time</div>
-      <div class="svc-desc">Réservez le temps dont vous avez besoin, d’une heure à une journée complète. Le tarif dépend uniquement de la durée.</div>
+      <div class="svc-desc">Une heure ou une journée entière, organisez vos sessions à votre rythme.</div>
       <ul class="svc-feats">
-        <li>1 heure</li>
-        <li>2 heures</li>
-        <li>Demi-journée – 4 h</li>
-        <li>Journée – 8 h</li>
+        <li>Session d’une heure</li>
+        <li>Session de deux heures</li>
+        <li>Demi-journée</li>
+        <li>Journée complète</li>
+        <li>Sessions régulières sur demande</li>
       </ul>
       <a href="#tarifs" class="svc-link">Voir les tarifs →</a>
     </div>
@@ -681,7 +683,7 @@ body {
 <!-- COMMENT CA MARCHE -->
 <section class="sec" style="background:var(--bg);">
   <div class="eye">Comment ça marche</div>
-  <h2>De votre formule à vos enregistrements, en 5 étapes.</h2>
+  <h2>De la réservation à l’enregistrement, en 5 étapes.</h2>
   <p class="sec-sub">Vous choisissez, vous configurez, vous créez.</p>
   <div class="steps-wrap">
     <div class="steps-line"></div>
@@ -724,7 +726,7 @@ body {
   <div class="price-grid">
     <div class="pc">
       <div class="pc-name">Audio Only</div>
-      <div class="pc-sub">Configuration standard, équipement audio professionnel.</div>
+      <div class="pc-sub">Configuration standard.</div>
       <div class="pc-val" data-tarif-depuis="audio"></div>
       <div class="pc-unit">pour 1 heure</div>
       <ul class="pc-rates" data-tarif="audio"></ul>
@@ -732,7 +734,7 @@ body {
     </div>
     <div class="pc">
       <div class="pc-name">Audio &amp; Video</div>
-      <div class="pc-sub">Espace entièrement personnalisable, Smart Video 4K et éclairage professionnel.</div>
+      <div class="pc-sub">Personnalisation complète, sans supplément lié au choix du décor.</div>
       <div class="pc-val" data-tarif-depuis="av"></div>
       <div class="pc-unit">pour 1 heure</div>
       <ul class="pc-rates" data-tarif="av"></ul>
@@ -899,10 +901,10 @@ body {
         <div class="bk-field" style="margin-top:24px;">
           <label for="bkDuree">Durée</label>
           <select id="bkDuree">
-            <option value="1">1 heure</option>
-            <option value="2" selected>2 heures</option>
-            <option value="4">Demi-journée – 4 h</option>
-            <option value="8">Journée – 8 h</option>
+            <option value="1">Session express — 1 h</option>
+            <option value="2" selected>Session standard — 2 h</option>
+            <option value="4">Demi-journée — 4 h</option>
+            <option value="8">Journée complète — 8 h</option>
           </select>
         </div>
         <p class="bk-error" id="bkErrorStep2">Merci de choisir une date et un créneau horaire.</p>

@@ -151,8 +151,8 @@ window.ROOMCAST_STUDIO = {
 
   /* ── 09 — DURÉE ── */
   times: [
-    { hours: 1, label: '1 h', detail: 'Format court' },
-    { hours: 2, label: '2 h', detail: 'Format standard' },
+    { hours: 1, label: '1 h', detail: 'Session express' },
+    { hours: 2, label: '2 h', detail: 'Session standard' },
     { hours: 4, label: '4 h', detail: 'Demi-journée' },
     { hours: 8, label: '8 h', detail: 'Journée complète' }
   ],
