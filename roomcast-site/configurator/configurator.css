@@ -162,7 +162,7 @@
 .rcfg-tab-num { display: block; font-size: 10px; letter-spacing: 0.12em; font-weight: 500; }
 .rcfg-tab-lbl { display: block; font-size: 10.5px; letter-spacing: 0.02em; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.rcfg-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 22px 16px; scrollbar-width: thin; }
+.rcfg-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 14px 22px 16px; scrollbar-width: thin; }
 .rcfg-note { margin: 6px 2px 0; font-size: 11px; line-height: 1.4; color: var(--ink2); }
 .rcfg-pane[hidden] { display: none; }
 .rcfg-pane:focus { outline: none; }
@@ -410,7 +410,7 @@
   .rcfg > *, .rcfg-strip, .rcfg-side { min-width: 0; }
   .rcfg-side { border-left: none; border-top: 0.5px solid var(--rule); }
   .rcfg-panel { position: static; }
-  .rcfg-body { overflow: visible; min-height: 300px; }
+  .rcfg-body { overflow: visible; min-height: 0; }
   .rcfg-side.can-scroll .rcfg-body { -webkit-mask-image: none; mask-image: none; }
   .rcfg[data-aspect="9:16"] .rcfg-stage { aspect-ratio: auto; height: min(78vh, 760px); }
   .rcfg-foot { position: sticky; bottom: 0; z-index: 4; }

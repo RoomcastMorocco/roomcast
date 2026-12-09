@@ -803,24 +803,36 @@
     if (visibleSteps().indexOf(id) < 0) id = visibleSteps()[0];
     var changed = id !== currentStep;
     currentStep = id; visited[id] = true;
-    if (changed) { body.scrollTop = 0; panes[id].classList.remove('rcfg-in'); void panes[id].offsetWidth; panes[id].classList.add('rcfg-in'); }
+    if (changed) { body.scrollTop = 0; panes[id].classList.remove('rcfg-in'); void panes[id].offsetWidth; panes[id].classList.add('rcfg-in'); revealStep(); }
     scheduleRender();
+  }
+  // À chaque changement d'étape : affichage replacé au début des nouveaux réglages
+  function revealStep() {
+    var top = tabsEl.getBoundingClientRect().top, d;
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      d = top - stage.getBoundingClientRect().bottom; // juste sous l'aperçu, qui reste visible en haut
+      if (Math.abs(d) < 4) return;
+    } else {
+      var head = 70; // hauteur du menu fixe
+      if (top >= head && top <= window.innerHeight * 0.4) return; // début des réglages déjà en vue
+      d = top - head - 8;
+    }
+    window.scrollBy({ top: d, behavior: REDUCED ? 'auto' : 'smooth' });
   }
   function step(d) {
     var vs = visibleSteps(), i = vs.indexOf(currentStep) + d;
     if (i >= vs.length) return book();
     if (i < 0) return;
     go(vs[i]);
-    if (window.matchMedia('(max-width: 1100px)').matches) {
-      var top = tabsEl.getBoundingClientRect().top;
-      var stickBottom = window.matchMedia('(max-width: 900px)').matches ? stage.getBoundingClientRect().bottom : 70;
-      if (top < stickBottom || top > window.innerHeight * 0.6) window.scrollBy({ top: top - stickBottom - 8, behavior: REDUCED ? 'auto' : 'smooth' });
-    }
   }
+  var sessionTimer = null;
   function setSession(id) {
     state.session = id;
     thumbSnaps.forEach(function (c) { c.classList.remove('on'); }); // les miniatures seront redessinées
     change();
+    // Choix de la formule : ouverture automatique de l'étape Audio
+    clearTimeout(sessionTimer);
+    sessionTimer = setTimeout(function () { if (currentStep === 'session') go('audio'); }, 220);
   }
   function setLight(k, v) {
     var s = cur(), ids = fx === 'both' ? AMA.map(function (f) { return f.id; }) : [fx];
