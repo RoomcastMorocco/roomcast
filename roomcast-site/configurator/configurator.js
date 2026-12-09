@@ -13,6 +13,8 @@
   var STORE_KEY = 'roomcast.studio.v' + (CAT.version || 1);
   var TARIFS = window.ROOMCAST_TARIFS || null;
   var LIGHTS = CAT.lights, FIX = LIGHTS.fixtures, REF = LIGHTS.reference, AUD = CAT.audio;
+  // Les deux Amaran (sélection « Les deux », ambiances) ; le tube RGB se règle à part
+  var AMA = FIX.filter(function (f) { return f.kind !== 'tube'; }), TUBES = FIX.filter(function (f) { return f.kind === 'tube'; });
   var MAX_SETUPS = CAT.maxSetups > 0 ? CAT.maxSetups : Infinity;
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -160,7 +162,8 @@
 
   /* ══════════════ État ══════════════ */
   function refLight() { return { on: REF.on, intensity: REF.intensity, kelvin: REF.kelvin, hue: REF.hue, saturation: REF.saturation }; }
-  function lightsDefault() { var o = {}; FIX.forEach(function (f) { o[f.id] = refLight(); }); return o; }
+  function lightsDefault() { var o = {}; FIX.forEach(function (f) { o[f.id] = applyLight(refLight(), f.start); }); return o; }
+  function anyLightOn(s) { return FIX.some(function (f) { return s.lights[f.id].on; }); }
   function applyLight(l, r) {
     var kv = LIGHTS.kelvin;
     if (!r || typeof r !== 'object') return l;
@@ -264,11 +267,30 @@
     '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
     'varying vec2 vUv;',
     'uniform sampler2D uBase;uniform sampler2D uPassL;uniform sampler2D uPassR;',
-    'uniform float uPasses;uniform vec4 uView;uniform float uAmb;',
-    'uniform vec3 uColL;uniform vec3 uColR;uniform vec3 uRefL;uniform vec3 uRefR;',
+    'uniform float uPasses;uniform vec4 uView;uniform vec3 uAmbC;uniform vec3 uAmbR;uniform float uOn;',
+    'uniform vec3 uColL;uniform vec3 uColR;uniform vec3 uColT;uniform vec3 uRefL;uniform vec3 uRefR;',
     'uniform vec4 uGeoL;uniform vec4 uGeoR;',
+    'uniform sampler2D uMatte;uniform float uHasMatte;uniform vec4 uTube;uniform vec4 uShL;uniform vec4 uShR;uniform float uSheen;',
     'vec3 toLin(vec3 c){return pow(c,vec3(2.2));}',
     'float pool(vec2 p,vec4 g){vec2 d=(p-g.xy)/g.zw;return exp(-1.6*dot(d,d));}',
+    'float cov(vec2 p){return uHasMatte*texture2D(uMatte,p).g;}',
+    // Ombre portée par le mobilier : sur le rideau elle part à l'opposé du projecteur et un peu vers le bas,
+    // au sol elle part vers l'arrière (vers le haut de l'image)
+    'float shade(vec2 t,vec4 s){',
+    '  vec2 d=vec2(s.x,t.y>uTube.x?-abs(s.y)*2.5:abs(s.y));float a=0.0;',
+    '  for(int i=0;i<5;i++){vec2 o=t-d*(0.55+0.2*float(i));',
+    '    a+=cov(o)+cov(o+vec2(s.z,0.0))+cov(o-vec2(s.z,0.0));}',
+    '  return clamp(a/15.0,0.0,1.0)*(1.0-cov(t))*s.w;',
+    '}',
+    // Tube RGB posé au sol derrière le mobilier, orienté vers le rideau : fort en bas, dégradé vers le haut,
+    // masqué par le mobilier ; un léger halo sur le tapis au pied du rideau
+    'float tube(vec2 t){',
+    '  vec4 m=texture2D(uMatte,t)*uHasMatte;float free=1.0-m.g;float dy=uTube.x-t.y;',
+    '  float hx=exp(-pow(abs(t.x-0.5)/uTube.z,4.0));',
+    '  float onC=m.r*(dy>=0.0?exp(-dy/uTube.y):1.0);',
+    '  float onF=(1.0-m.r)*(dy<0.0?0.45*exp(dy/uTube.w):0.0);',
+    '  return (onC+onF)*free*hx;',
+    '}',
     'void main(){',
     '  vec2 t=vec2(uView.x+(vUv.x-0.5)*uView.z,uView.y-(vUv.y-0.5)*uView.w);',
     '  vec3 base=toLin(texture2D(uBase,t).rgb);vec3 col;',
@@ -276,13 +298,17 @@
     // Trois prises de vue : éteint + gauche seul + droite seul (la lumière s'additionne)
     '    vec3 l=max(toLin(texture2D(uPassL,t).rgb)-base,0.0);',
     '    vec3 r=max(toLin(texture2D(uPassR,t).rgb)-base,0.0);',
-    '    col=base+l*uColL+r*uColR;',
+    '    col=base*uOn+l*uColL*(1.0-shade(t,uShL))+r*uColR*(1.0-shade(t,uShR))+base*uColT*tube(t);',
     '  }else{',
     // Photo unique : ré-éclairage relatif à l'éclairage de la prise de vue
     '    float pl=pool(t,uGeoL);float pr=pool(t,uGeoR);',
-    '    vec3 il=vec3(uAmb)+uColL*pl+uColR*pr;',
-    '    vec3 rf=vec3(uAmb)+uRefL*pl+uRefR*pr;',
+    // lumière renvoyée par la pièce : proportionnelle aux sources (toutes éteintes = noir complet)
+    '    vec3 il=uAmbC+uColL*pl*(1.0-shade(t,uShL))+uColR*pr*(1.0-shade(t,uShR))+uColT*tube(t);',
+    '    vec3 rf=uAmbR+uRefL*pl+uRefR*pr;',
     '    col=base*il/max(rf,vec3(0.001));',
+    // velours noir : léger reflet coloré du tube qui suit les plis du rideau
+    '    float fold=clamp(dot(base,vec3(0.333))/0.02,0.0,1.0);',
+    '    col+=uColT*tube(t)*texture2D(uMatte,t).r*uHasMatte*uSheen*(0.35+0.65*fold);',
     '  }',
     // Écrêtage doux des hautes lumières (n'altère jamais la photo de référence)
     '  vec3 k=max(min(base,vec3(1.0)),vec3(0.85));vec3 ov=max(col-k,0.0);',
@@ -314,9 +340,9 @@
       var aPos = gl.getAttribLocation(prog, 'aPos');
       gl.enableVertexAttribArray(aPos);
       gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-      ['uBase', 'uPassL', 'uPassR', 'uPasses', 'uView', 'uAmb', 'uColL', 'uColR', 'uRefL', 'uRefR', 'uGeoL', 'uGeoR']
+      ['uBase', 'uPassL', 'uPassR', 'uPasses', 'uView', 'uAmbC', 'uAmbR', 'uOn', 'uColL', 'uColR', 'uColT', 'uRefL', 'uRefR', 'uGeoL', 'uGeoR', 'uMatte', 'uHasMatte', 'uTube', 'uShL', 'uShR', 'uSheen']
         .forEach(function (n) { loc[n] = gl.getUniformLocation(prog, n); });
-      ['uBase', 'uPassL', 'uPassR'].forEach(function (n, i) {
+      ['uBase', 'uPassL', 'uPassR', 'uMatte'].forEach(function (n, i) {
         var t = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + i);
         gl.bindTexture(gl.TEXTURE_2D, t);
@@ -345,10 +371,15 @@
         gl.viewport(0, 0, canvas.width, canvas.height);
         upload('uBase', p.base);
         if (p.passL) { upload('uPassL', p.passL); upload('uPassR', p.passR); }
+        if (p.matte) upload('uMatte', p.matte);
+        gl.uniform1f(loc.uHasMatte, p.matte ? 1 : 0); gl.uniform1f(loc.uSheen, p.tube.sheen || 0);
+        gl.uniform4f(loc.uTube, p.tube.hem, p.tube.rise, p.tube.width, p.tube.floor);
+        gl.uniform4f(loc.uShL, p.shadow.L.dx, p.shadow.L.dy, p.shadow.soft, p.shadow.strength);
+        gl.uniform4f(loc.uShR, p.shadow.R.dx, p.shadow.R.dy, p.shadow.soft, p.shadow.strength);
         gl.uniform1f(loc.uPasses, p.passL ? 1 : 0);
         gl.uniform4f(loc.uView, p.view.cx, p.view.cy, p.view.w, p.view.h);
-        gl.uniform1f(loc.uAmb, p.ambient);
-        gl.uniform3fv(loc.uColL, p.col.L); gl.uniform3fv(loc.uColR, p.col.R);
+        gl.uniform3fv(loc.uAmbC, p.amb.C); gl.uniform3fv(loc.uAmbR, p.amb.R); gl.uniform1f(loc.uOn, p.on ? 1 : 0);
+        gl.uniform3fv(loc.uColL, p.col.L); gl.uniform3fv(loc.uColR, p.col.R); gl.uniform3fv(loc.uColT, p.col.T);
         gl.uniform3fv(loc.uRefL, p.ref.L); gl.uniform3fv(loc.uRefR, p.ref.R);
         gl.uniform4f(loc.uGeoL, p.geo.L.x, p.geo.L.y, p.geo.L.rx, p.geo.L.ry);
         gl.uniform4f(loc.uGeoR, p.geo.R.x, p.geo.R.y, p.geo.R.rx, p.geo.R.ry);
@@ -362,6 +393,7 @@
     return {
       kind: '2d',
       draw: function (p) {
+        if (!p.on) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
         var iw = p.base.naturalWidth || p.base.width, ih = p.base.naturalHeight || p.base.height;
         ctx.drawImage(p.base, (p.view.cx - p.view.w / 2) * iw, (p.view.cy - p.view.h / 2) * ih,
           p.view.w * iw, p.view.h * ih, 0, 0, canvas.width, canvas.height);
@@ -383,6 +415,58 @@
   }
   // AVIF d'abord, JPEG en secours
   function loadImage(stem) { return loadOne(stem + '.avif').catch(function () { return loadOne(stem + '.jpg'); }); }
+  // Calque de mobilier transparent (AVIF, PNG en secours)
+  function loadLayer(stem) { return loadOne(stem + '.avif').catch(function () { return loadOne(stem + '.png'); }); }
+  // Fond (espace vide) + calques de mobilier, réunis avant l'éclairage :
+  // le fond reste strictement identique, le mobilier est le même sur les deux rideaux
+  var layerCache = {}, layerOrder = [];
+  // Masque d'éclairage (rouge = rideau, vert = mobilier) : il guide le tube RGB et les ombres portées
+  function paintMatte(mg, img, color, w, hh) {
+    var t = document.createElement('canvas'); t.width = w; t.height = hh;
+    var tg = t.getContext('2d');
+    tg.drawImage(img, 0, 0, w, hh);
+    tg.globalCompositeOperation = 'source-in';
+    tg.fillStyle = color; tg.fillRect(0, 0, w, hh);
+    mg.globalCompositeOperation = 'lighter'; mg.drawImage(t, 0, 0); mg.globalCompositeOperation = 'source-over';
+  }
+  function composeLayers(key, bg, parts, curtain) {
+    if (layerCache[key]) return layerCache[key];
+    var w = bg.naturalWidth || bg.width, hh = bg.naturalHeight || bg.height;
+    var c = document.createElement('canvas'); c.width = w; c.height = hh;
+    var g = c.getContext('2d');
+    var m = document.createElement('canvas'); m.width = w; m.height = hh;
+    var mg = m.getContext('2d');
+    mg.fillStyle = '#000'; mg.fillRect(0, 0, w, hh);
+    if (curtain) paintMatte(mg, curtain, '#f00', w, hh);
+    parts.forEach(function (p) { if (!p.mask) paintMatte(mg, p.layer, '#0f0', w, hh); });
+    g.drawImage(bg, 0, 0, w, hh);
+    parts.forEach(function (p) {
+      if (p.mask) {
+        // couleur découpée par le masque exact, puis posée sur la pièce
+        var t = document.createElement('canvas'); t.width = w; t.height = hh;
+        var tg = t.getContext('2d');
+        tg.drawImage(p.mask, 0, 0, w, hh);
+        tg.globalCompositeOperation = 'source-in';
+        tg.drawImage(p.layer, 0, 0, w, hh);
+        g.drawImage(t, 0, 0);
+        return;
+      }
+      g.drawImage(p.layer, 0, 0, w, hh);
+      if (p.add) { g.globalCompositeOperation = 'lighter'; g.drawImage(p.add, 0, 0, w, hh); g.globalCompositeOperation = 'source-over'; }
+    });
+    layerOrder.push(key);
+    if (layerOrder.length > 8) delete layerCache[layerOrder.shift()];
+    return (layerCache[key] = { base: c, matte: m });
+  }
+  function layerStem(angle, id) { return CAT.imageBase + angle + '/' + (((CAT.layers || {})[id] || {}).file || 'meuble__' + id); }
+  function hasAdd(id) { return !!((CAT.layers || {})[id] || {}).add; }
+  function isMasked(id) { return !!((CAT.layers || {})[id] || {}).masked; }
+  // Deux fichiers par calque : [calque, reflets] ou, pour un calque découpé, [couleur, masque]
+  function layerJobs(angle, id, width) {
+    var st = layerStem(angle, id);
+    if (isMasked(id)) return [loadImage(st + '__color-' + width), loadOne(st + '__mask-' + width + '.png')];
+    return [loadLayer(st + '__layer-' + width), hasAdd(id) ? loadLayer(st + '__add-' + width) : Promise.resolve(null)];
+  }
   var placeholders = {};
   function placeholder(wallId) {
     if (placeholders[wallId]) return placeholders[wallId];
@@ -600,12 +684,13 @@
   });
   var fxSeg = h('div', { class: 'rcfg-seg', role: 'group', 'aria-label': 'Projecteur' });
   var fxBtns = {};
-  FIX.concat([{ id: 'both', short: 'Les deux' }]).forEach(function (f) {
+  AMA.concat([{ id: 'both', short: 'Les deux' }], TUBES).forEach(function (f) {
     var led = h('span', { class: 'rcfg-led' });
     fxBtns[f.id] = h('button', { type: 'button', 'aria-pressed': 'false', onclick: function () { fx = f.id; sync(); } }, [led, f.short]);
     fxBtns[f.id]._led = led;
     fxSeg.appendChild(fxBtns[f.id]);
   });
+  var fxName = h('span', { class: 'rcfg-row-lbl' });
   var swOn = h('button', { class: 'rcfg-switch', type: 'button', role: 'switch', 'aria-checked': 'true',
     onclick: function () { setLight('on', !fxLight().on); } });
   function slider(label, cls, min, max, step, key, unit) {
@@ -633,7 +718,8 @@
   });
   modeSeg.el.classList.add('rcfg-mode');
   var lightsBox = h('div', {}, [
-    h('div', { class: 'rcfg-fxrow' }, [fxSeg, swOn]),
+    h('div', { class: 'rcfg-fxrow' }, [fxSeg]),
+    h('div', { class: 'rcfg-row rcfg-fxon' }, [fxName, swOn]),
     h('div', { class: 'rcfg-dim' }, [
       sInt.el, h('div', { class: 'rcfg-row' }, [h('span', { class: 'rcfg-row-lbl', text: 'Couleur de la lumière' }), modeSeg.el]), sKel.el,
       h('div', { class: 'rcfg-color' }, [wheel, h('div', { class: 'rcfg-color-side' }, [
@@ -641,10 +727,13 @@
       ])])
     ])
   ]);
+  // Toutes les sources : éteindre (pièce noire) puis rallumer comme avant
+  var allOffLbl = h('span', { text: 'Tout éteindre' });
+  var allOffBtn = h('button', { class: 'rcfg-wide rcfg-alloff', type: 'button', 'aria-pressed': 'false', onclick: function () { toggleAllLights(); } }, [allOffLbl]);
   var lightsReset = h('button', { class: 'rcfg-link', type: 'button', onclick: function () { resetLights(); } }, [icon('reset'), 'Reset']);
   panes.lights.firstChild.appendChild(lightsReset);
   panes.lights.appendChild(section('Ambiance', [presetsEl]));
-  panes.lights.appendChild(section(LIGHTS.model + ' RGB', [lightsBox]));
+  panes.lights.appendChild(section(LIGHTS.model + ' RGB' + (TUBES.length ? ' · ' + TUBES.map(function (f) { return f.label; }).join(' · ') : ''), [lightsBox, allOffBtn]));
   function wheelPick(e) {
     var r = wheel.getBoundingClientRect();
     var a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
@@ -737,28 +826,39 @@
     change();
   }
   function setLight(k, v) {
-    var s = cur(), ids = fx === 'both' ? FIX.map(function (f) { return f.id; }) : [fx];
+    var s = cur(), ids = fx === 'both' ? AMA.map(function (f) { return f.id; }) : [fx];
     ids.forEach(function (id) {
       var l = s.lights[id]; l[k] = v;
       if (k !== 'on' && !l.on) l.on = true;
     });
     change();
   }
-  function fxLight() { return cur().lights[fx === 'both' ? FIX[0].id : fx]; }
+  function fxLight() { return cur().lights[fx === 'both' ? AMA[0].id : fx]; }
+  var lastOn = null;
+  function toggleAllLights() {
+    var s = cur();
+    if (anyLightOn(s)) { lastOn = {}; FIX.forEach(function (f) { lastOn[f.id] = s.lights[f.id].on; s.lights[f.id].on = false; }); }
+    else {
+      var back = lastOn && FIX.some(function (f) { return lastOn[f.id]; });
+      FIX.forEach(function (f) { s.lights[f.id].on = back ? !!lastOn[f.id] : f.kind !== 'tube'; });
+    }
+    change();
+  }
+  // Les ambiances règlent les deux Amaran ; le tube RGB garde son réglage
   function presetLights(p) {
     var o = {};
-    FIX.forEach(function (f) { o[f.id] = applyLight(refLight(), p[f.id]); });
+    AMA.forEach(function (f) { o[f.id] = applyLight(refLight(), p[f.id]); });
     return o;
   }
   function presetActive(p, s) {
     var pl = presetLights(p);
-    return FIX.every(function (f) {
+    return AMA.every(function (f) {
       var a = pl[f.id], b = s.lights[f.id];
       return a.on === b.on && a.intensity === b.intensity && a.saturation === b.saturation &&
         (a.saturation > 0 ? a.hue === b.hue : true) && (a.saturation < 100 ? a.kelvin === b.kelvin : true);
     });
   }
-  function applyPreset(p) { var pl = presetLights(p); FIX.forEach(function (f) { cur().lights[f.id] = pl[f.id]; }); change(); }
+  function applyPreset(p) { var pl = presetLights(p); AMA.forEach(function (f) { cur().lights[f.id] = pl[f.id]; }); change(); }
   function resetLights() { cur().lights = lightsDefault(); change(); }
   function toggleSeat() { var s = cur(); s.double[dblKey(s)] = !isDouble(s); change(); }
   function framingChanged(s) { return s.zoom > 1.001 || Math.abs(s.cx - 0.5) > 0.002 || Math.abs(s.cy - 0.5) > 0.002; }
@@ -925,15 +1025,20 @@
     addSeatSoon.hidden = !addMissing;
 
     // Lumières
-    FIX.concat([{ id: 'both' }]).forEach(function (f) {
+    Object.keys(fxBtns).forEach(function (id) {
+      var f = { id: id };
       fxBtns[f.id].setAttribute('aria-pressed', f.id === fx ? 'true' : 'false');
-      var on = f.id === 'both' ? FIX.some(function (x) { return s.lights[x.id].on; }) : s.lights[f.id].on;
+      var on = f.id === 'both' ? AMA.some(function (x) { return s.lights[x.id].on; }) : s.lights[f.id].on;
       fxBtns[f.id]._led.classList.toggle('on', on);
       fxBtns[f.id]._led.style.background = f.id === 'both' ? '' : (on ? tintCss(s.lights[f.id]) : '');
     });
+    var lit = anyLightOn(s);
+    allOffLbl.textContent = lit ? 'Tout éteindre' : 'Tout rallumer';
+    allOffBtn.setAttribute('aria-pressed', lit ? 'false' : 'true');
     var l = fxLight();
     swOn.setAttribute('aria-checked', l.on ? 'true' : 'false');
-    swOn.setAttribute('aria-label', (fx === 'both' ? 'Les deux projecteurs' : byId(FIX, fx).label) + (l.on ? ' : allumé' : ' : éteint'));
+    fxName.textContent = fx === 'both' ? 'Les deux projecteurs' : byId(FIX, fx).label;
+    swOn.setAttribute('aria-label', fxName.textContent + (l.on ? ' : allumé' : ' : éteint'));
     lightsBox.classList.toggle('rcfg-off', !l.on);
     [[sInt, l.intensity], [sKel, l.kelvin], [sSat, l.saturation]].forEach(function (p) {
       if (+p[0].input.value !== p[1]) p[0].input.value = p[1];
@@ -1246,6 +1351,27 @@
     var key = v.file + (passes ? '+passes' : '');
     if (current.key === key && current.width >= width) return Promise.resolve();
     var stem = CAT.imageBase + v.file, tok = ++loadToken;
+    if (v.meta && v.meta.layers && !passes) {
+      var ang = v.file.split('/')[0], jobs0 = [loadImage(CAT.imageBase + (v.meta.base || v.file.replace(/__[^\/]*$/, '__vide')) + '-' + width)];
+      v.meta.layers.forEach(function (id) { jobs0 = jobs0.concat(layerJobs(ang, id, width)); });
+      jobs0.push(CAT.curtainMask ? loadOne(CAT.imageBase + ang + '/' + CAT.curtainMask + '-' + width + '.png').catch(function () { return null; }) : Promise.resolve(null));
+      return Promise.all(jobs0).then(function (r) {
+        if (tok !== loadToken) return;
+        var parts = v.meta.layers.map(function (id, i) {
+          var a = r[1 + i * 2], b = r[2 + i * 2];
+          return isMasked(id) ? { layer: a, mask: b } : { layer: a, add: b };
+        });
+        var cp = composeLayers(key + '@' + width, r[0], parts, r[r.length - 1]);
+        swap(key, width, { base: cp.base, matte: cp.matte });
+      }, function () {
+        // calque indisponible : visuel aplati équivalent
+        return loadImage(stem + '-' + width).then(function (im) { if (tok === loadToken) swap(key, width, { base: im }); });
+      }).catch(function () {
+        if (tok !== loadToken) return;
+        swap('ph:' + s.wall, 0, { base: placeholder(s.wall) });
+        pending.hidden = false;
+      });
+    }
     var jobs = passes
       ? [loadImage(stem + '__off-' + width), loadImage(stem + '__L-' + width), loadImage(stem + '__R-' + width)]
       : [loadImage(stem + '-' + width)];
@@ -1271,12 +1397,20 @@
     var refVec = REF.on ? [refPower, refPower, refPower] : [0, 0, 0];
     var refCol = lightVec(refLight()), v = viewFor(s);
     root.classList.toggle('is-pannable', av && (v.w < 0.999 || v.h < 0.999));
+    // Audio Only : pas d'éclairage vidéo, la photo est montrée telle quelle
+    var col = av ? { L: lightVec(s.lights.L), R: lightVec(s.lights.R) } : { L: refCol, R: refCol };
+    col.T = [0, 0, 0];
+    if (av) TUBES.forEach(function (f) { var t = lightVec(s.lights[f.id]), k = f.power == null ? 1 : f.power; col.T = col.T.map(function (x, i) { return x + t[i] * k; }); });
+    var amb = LIGHTS.ambient, TB = LIGHTS.tube || {}, SH = LIGHTS.shadows || {};
     renderer.draw({
       base: current.imgs.base, passL: current.imgs.passL, passR: current.imgs.passR,
-      view: v, ambient: LIGHTS.ambient,
-      // Audio Only : pas d'éclairage vidéo, la photo est montrée telle quelle
-      col: av ? { L: lightVec(s.lights.L), R: lightVec(s.lights.R) } : { L: refCol, R: refCol },
-      ref: { L: refVec, R: refVec }, geo: geo
+      view: v, on: !av || anyLightOn(s),
+      // lumière renvoyée par la pièce : celle des deux Amaran, plus un faible rebond du tube
+      amb: { C: [0, 1, 2].map(function (i) { return amb * (col.L[i] + col.R[i]) / 2 + (TB.bounce || 0) * col.T[i]; }), R: refVec.map(function (x) { return amb * x; }) },
+      col: col, ref: { L: refVec, R: refVec }, geo: geo, matte: current.imgs.matte || null,
+      tube: { hem: TB.hem || 0.82, rise: TB.rise || 0.2, width: TB.width || 0.45, floor: TB.floor || 0.03, sheen: (TB.sheen || {})[s.wall] || 0 },
+      // Audio Only : photo telle quelle, sans ombres simulées
+      shadow: { L: SH.L || { dx: 0.04, dy: 0.008 }, R: SH.R || { dx: -0.04, dy: 0.008 }, soft: SH.soft || 0.006, strength: av ? (SH.strength || 0) : 0 }
     });
     snapThumb(s);
     if (!toastTimer) drawTag();
@@ -1284,9 +1418,10 @@
   // Fiche du plateau : les éléments modifiés s'allument brièvement
   var specPrev = {};
   function lightSummary(s) {
-    if (!FIX.some(function (f) { return s.lights[f.id].on; })) return 'Projecteurs éteints';
+    if (!anyLightOn(s)) return 'Lumières éteintes';
     var p = (LIGHTS.presets || []).filter(function (x) { return presetActive(x, s); })[0];
-    return p ? 'Ambiance ' + p.label : 'Lumière sur mesure';
+    var tubes = TUBES.filter(function (f) { return s.lights[f.id].on; }).map(function (f) { return ' + ' + f.short; }).join('');
+    return (p ? 'Ambiance ' + p.label : 'Lumière sur mesure') + tubes;
   }
   function renderSpec(s) {
     var items = isAV() ? [['wall', wallLabel(s.wall)], ['furn', furnitureLabel(s)]] : [['furn', 'Configuration standard']];
@@ -1435,6 +1570,9 @@
       if (p[0] !== a) return;
       var stem = CAT.imageBase + photoFile(p[0], p[1], p[2]);
       if (CAT.photos[k].passes) ['__off-', '__L-', '__R-'].forEach(function (x) { loadImage(stem + x + width).catch(function () {}); });
+      else if (CAT.photos[k].layers) CAT.photos[k].layers.forEach(function (id) {
+        layerJobs(p[0], id, width).forEach(function (j) { j.catch(function () {}); });
+      });
       else loadImage(stem + '-' + width).catch(function () {});
       if (width !== (CAT.imageWidths || [1280])[0]) loadImage(stem + '-' + CAT.imageWidths[0]).catch(function () {});
     });

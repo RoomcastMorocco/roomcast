@@ -98,13 +98,13 @@ window.ROOMCAST_STUDIO = {
   ],
   setups: [
     { id: 'libre', label: 'Espace vide', photo: 'vide', places: 0 },
-    { id: 'fauteuil-blanc', group: 'seat', label: 'Fauteuil blanc cassé', photo: 'fauteuil-blanc', places: 1 },
-    { id: 'fauteuil-capitonne', group: 'seat', label: 'Fauteuil capitonné', photo: 'fauteuil-taupe', places: 1,
+    { id: 'fauteuil-blanc', group: 'seat', label: 'Ivory', photo: 'fauteuil-blanc', places: 1 },
+    { id: 'fauteuil-capitonne', group: 'seat', label: 'Velvet', photo: 'fauteuil-taupe', places: 1,
       addSeat: { photo: 'fauteuil-taupe-2', label: 'Deux fauteuils capitonnés' } },
-    { id: 'desk', group: 'desk', label: 'Table blanche seule', short: 'Table seule', photo: 'table', places: 0 },
-    { id: 'desk-grise', group: 'desk', label: 'Table blanche + chaise grise', short: '+ chaise grise', photo: 'table-chaise-grise', places: 1 },
-    { id: 'desk-transparente', group: 'desk', label: 'Table blanche + une chaise transparente', short: '+ une chaise transparente', photo: 'table-transparente-1', places: 1 },
-    { id: 'desk-duo', group: 'desk', label: 'Table blanche + deux chaises transparentes', short: '+ deux chaises transparentes', photo: 'table-transparente-2', places: 2 }
+    { id: 'desk', group: 'desk', label: 'White Desk', short: 'White Desk', photo: 'table', places: 0 },
+    { id: 'desk-grise', group: 'desk', label: 'White Desk + Graphite Chair', short: '+ Graphite Chair', photo: 'table-chaise-grise', places: 1 },
+    { id: 'desk-transparente', group: 'desk', label: 'White Desk + Ice Chair', short: '+ Ice Chair', photo: 'table-transparente-1', places: 1 },
+    { id: 'desk-duo', group: 'desk', label: 'White Desk + 2 Ice Chairs', short: '+ 2 Ice Chairs', photo: 'table-transparente-2', places: 2 }
   ],
   /* Audio Only : configuration standard, sans personnalisation */
   standard: { wall: 'black', setup: 'libre' },
@@ -118,7 +118,10 @@ window.ROOMCAST_STUDIO = {
     reference: { on: true, intensity: 70, kelvin: 5600, hue: 0, saturation: 0 },
     fixtures: [
       { id: 'L', label: 'Projecteur gauche', short: 'Gauche' },
-      { id: 'R', label: 'Projecteur droit',  short: 'Droite' }
+      { id: 'R', label: 'Projecteur droit',  short: 'Droite' },
+      /* Tube RGB : éteint au départ et absent de la photo de référence.
+         power = puissance par rapport à un Amaran (1 = autant). */
+      { id: 'T', label: 'Tube RGB', short: 'Tube RGB', kind: 'tube', power: 1.1, start: { on: false } }
     ],
     /* Ambiances en un clic (le client peut ensuite tout ajuster) */
     presets: [
@@ -133,12 +136,23 @@ window.ROOMCAST_STUDIO = {
        (coordonnées relatives à l'image : 0 = gauche/haut, 1 = droite/bas).
        Inutile pour les photos livrées avec des passes lumière. */
     geometry: {
-      face:   { L: { x: 0.30, y: 0.50, rx: 0.42, ry: 0.70 }, R: { x: 0.70, y: 0.50, rx: 0.42, ry: 0.70 } },
+      face:   { L: { x: 0.18, y: 0.45, rx: 0.36, ry: 0.85 }, R: { x: 0.82, y: 0.45, rx: 0.36, ry: 0.85 } },
       gauche: { L: { x: 0.40, y: 0.50, rx: 0.48, ry: 0.70 }, R: { x: 0.78, y: 0.50, rx: 0.34, ry: 0.70 } },
       droite: { L: { x: 0.22, y: 0.50, rx: 0.34, ry: 0.70 }, R: { x: 0.60, y: 0.50, rx: 0.48, ry: 0.70 } }
     },
-    /* Part de la lumière de la pièce qui ne vient pas des projecteurs */
-    ambient: 0.35
+    /* Ombres portées par le mobilier (décalage en fraction de l'image) :
+       le projecteur gauche projette l'ombre vers la droite, et inversement */
+    shadows: { strength: 0.85, soft: 0.006, L: { dx: 0.05, dy: 0.008 }, R: { dx: -0.05, dy: 0.008 } },
+    /* Tube RGB : au sol, derrière le mobilier, invisible, orienté vers le rideau.
+       hem = bas du rideau (fraction de la hauteur), rise = hauteur du dégradé,
+       width = étendue horizontale, floor = halo sur le tapis, bounce = rebond très faible dans la pièce.
+       Le rideau noir absorbe la lumière, le gris la renvoie : la photo de chaque rideau fait la différence. */
+    tube: { hem: 0.82, rise: 0.12, width: 0.45, floor: 0.025, bounce: 0.006,
+            /* reflet propre au tissu : le velours noir absorbe mais garde un léger reflet coloré */
+            sheen: { black: 0.16, grey: 0 } },
+    /* Lumière renvoyée par la pièce (murs, plafond), en part de celle des sources :
+       toutes les sources éteintes → pièce entièrement noire */
+    ambient: 0.22
   },
 
   /* ── 07 — ANGLES (Audio & Video) ──
@@ -181,11 +195,38 @@ window.ROOMCAST_STUDIO = {
      Clé : 'angle/fond/visuel' → fichier imageBase + 'angle/fond__visuel'.
      passes: true si les trois prises lumière (__off, __L, __R) existent. */
   photos: {
-    'face/black/vide': {}, 'face/black/table': {}, 'face/black/table-chaise-grise': {},
-    'face/black/table-transparente-1': {}, 'face/black/table-transparente-2': {},
-    'face/black/fauteuil-blanc': {}, 'face/black/fauteuil-taupe': {},
-    'face/grey/vide': {}, 'face/grey/table': {}, 'face/grey/table-chaise-grise': {},
-    'face/grey/table-transparente-1': {}, 'face/grey/table-transparente-2': {},
-    'face/grey/fauteuil-blanc': {}, 'face/grey/fauteuil-taupe': {}
+    // Une seule pièce pour les deux fonds : l'image Grey Wall sans mobilier (base).
+    // Black Wall = cette pièce + le rideau noir en calque ; le mobilier se pose ensuite
+    // en calques transparents, du fond vers l'avant (layers).
+    'face/grey/vide': { base: 'face/grey__vide', layers: [] },
+    'face/black/vide': { base: 'face/grey__vide', layers: ['rideau-noir'] },
+    'face/grey/table': { base: 'face/grey__vide', layers: ['table'] },
+    'face/black/table': { base: 'face/grey__vide', layers: ['rideau-noir', 'table'] },
+    'face/grey/table-chaise-grise': { base: 'face/grey__vide', layers: ['chaise-grise', 'table'] },
+    'face/black/table-chaise-grise': { base: 'face/grey__vide', layers: ['rideau-noir', 'chaise-grise', 'table'] },
+    'face/grey/table-transparente-1': { base: 'face/grey__vide', layers: ['chaise-transparente-1', 'table'] },
+    'face/black/table-transparente-1': { base: 'face/grey__vide', layers: ['rideau-noir', 'chaise-transparente-1', 'table'] },
+    'face/grey/table-transparente-2': { base: 'face/grey__vide', layers: ['chaises-transparentes-2', 'table'] },
+    'face/black/table-transparente-2': { base: 'face/grey__vide', layers: ['rideau-noir', 'chaises-transparentes-2', 'table'] },
+    'face/grey/fauteuil-blanc': { base: 'face/grey__vide', layers: ['fauteuil-blanc'] },
+    'face/black/fauteuil-blanc': { base: 'face/grey__vide', layers: ['rideau-noir', 'fauteuil-blanc'] },
+    'face/grey/fauteuil-taupe': { base: 'face/grey__vide', layers: ['fauteuil-taupe'] },
+    'face/black/fauteuil-taupe': { base: 'face/grey__vide', layers: ['rideau-noir', 'fauteuil-taupe'] }
+  },
+
+  /* ── CALQUES DE MOBILIER ──
+     Fichier imageBase + 'angle/meuble__<id>__layer-<largeur>.avif' (PNG en secours), communs aux deux fonds.
+     Une seule table pour toutes les configurations : elle ne bouge jamais quand on change de chaise.
+     add: true → reflets du verre en calque additif (« __add »), justes sur n'importe quel rideau. */
+  /* Contour du rideau (commun aux deux fonds) : guide le tube RGB */
+  curtainMask: 'rideau__noir__mask',
+
+  layers: {
+    // rideau noir : couleur (« __color », compressée) découpée par un masque sans perte (« __mask », PNG),
+    // pour que murs, panneaux et tapis restent identiques au pixel près entre les deux fonds
+    'rideau-noir': { file: 'rideau__noir', masked: true },
+    'table': {}, 'chaise-grise': {},
+    'chaise-transparente-1': { add: true }, 'chaises-transparentes-2': { add: true },
+    'fauteuil-blanc': {}, 'fauteuil-taupe': {}
   }
 };

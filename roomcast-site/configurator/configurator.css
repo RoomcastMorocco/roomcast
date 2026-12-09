@@ -479,3 +479,9 @@
 .rcfg-opt[aria-pressed="false"] .rcfg-opt-price { color: var(--ink2); }
 .rcfg-mode { flex: 0 0 auto; width: 150px; padding: 3px; }
 .rcfg-mode button { padding: 4px 10px; font-size: 11px; }
+
+/* Tout éteindre / Tout rallumer */
+.rcfg-alloff { margin-top: 14px; }
+.rcfg-alloff[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.rcfg-fxrow .rcfg-seg button { white-space: nowrap; }
+.rcfg-fxon { margin-top: 12px; }

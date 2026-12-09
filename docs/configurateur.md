@@ -68,6 +68,33 @@ Mobilier de référence, quel que soit le fond : table blanche **à pieds argent
 
 Un angle (gauche, droite) n'apparaît dans l'étape Framing qu'à partir du moment où au moins une photo existe pour lui. Penser à ajuster sa zone d'éclairage dans `lights.geometry`.
 
+## Une seule pièce, un rideau interchangeable, du mobilier en calques
+
+Pour que rien ne bouge en dehors de ce que le client change :
+
+- **Pièce unique** : l'image Grey Wall sans mobilier (`face/grey__vide`) sert de fond aux deux décors. Murs, panneaux, tapis et cadrage sont donc identiques au pixel près.
+- **Black Wall** = cette pièce + le rideau noir de votre image Black Wall sans mobilier, posé en calque : une couleur compressée (`face/rideau__noir__color-*`) découpée par un masque sans perte (`face/rideau__noir__mask-*.png`). Changer de fond ne change que le rideau.
+- **Mobilier en calques communs aux deux fonds** (`face/meuble__<id>__layer-*`, AVIF puis PNG) :
+  - `table` : la table de « Table blanche + chaise grise », seule table utilisée : même taille, même place, mêmes pieds dans les quatre configurations avec table ;
+  - `chaise-grise`, `chaise-transparente-1`, `chaises-transparentes-2` : posées derrière la table, calées sur elle (plateau et sol) ;
+  - `fauteuil-blanc`, `fauteuil-taupe`.
+- Chaises transparentes : les reflets du verre sont un calque additif (`__add`), justes sur les deux rideaux.
+- Déclaration : `photos` (`base` + `layers`, du fond vers l'avant) et `layers` dans `studio.config.js`. Le configurateur assemble l'image avant l'éclairage : éclairage, cadrage et zoom s'appliquent comme avant.
+- Les fichiers aplatis `black__*` / `grey__*` (pièce + calques) servent aux vignettes et de secours.
+- Originaux conservés : `studio-sources/sauvegarde-grey-wall-2026-12-09/` et `studio-sources/sauvegarde-black-wall-2026-12-09/` (sources et fichiers web).
+
+Outils locaux (frameworks macOS uniquement, non publiés) : `tools/grey-layers.swift` (détourage d'un meuble sur la pièce de référence), `tools/split-layers.swift` (rideau noir, séparation table / chaise, calage des chaises, aperçus aplatis), `tools/export-layer.swift` (export AVIF + PNG en 1600 et 1280).
+
+## Éclairage : deux Amaran 150c et un tube RGB
+
+- Trois sources indépendantes (`lights.fixtures`) : projecteur gauche, projecteur droit, tube RGB. Chacune : allumage, intensité, blanc (température) ou RGB (teinte, saturation).
+- **Amaran** : zones éclairées nettement latérales (`geometry.face`) et **ombres portées** par le mobilier (`lights.shadows`) : le projecteur gauche projette l'ombre vers la droite, le droit vers la gauche ; sur le rideau l'ombre descend légèrement, au sol elle part vers l'arrière.
+- **Tube RGB** (`lights.tube`) : au sol derrière le mobilier, invisible, orienté vers le rideau. Lumière maximale au bas du rideau, dégradé vers le haut (`rise`), léger halo sur le tapis au pied du rideau (`floor`), presque aucun rebond dans la pièce (`bounce`). Le mobilier le masque ; les murs latéraux ne le reçoivent pas. Rideau gris : la lumière est renvoyée franchement ; rideau noir : le velours absorbe, seul un reflet coloré suit les plis (`sheen`).
+- Un masque d'éclairage (rideau / mobilier) est construit avec chaque image à partir de `curtainMask` et des calques de mobilier.
+- « Les deux » règle les deux Amaran ensemble ; les ambiances ne touchent que les Amaran, le tube garde son réglage.
+- **Tout éteindre** coupe toutes les sources : la pièce est entièrement noire. **Tout rallumer** rétablit les sources allumées juste avant.
+- Audio Only : photo telle quelle, sans ombres ni tube.
+
 ## Règle de prise de vue (indispensable)
 
 Pour un même angle, **toutes les photos doivent être prises depuis exactement la même position** (trépied fixe, même focale, même cadrage, même exposition et même balance des blancs à 5600 K). Sinon, changer de fond ou de mobilier fait « sauter » l'image.
