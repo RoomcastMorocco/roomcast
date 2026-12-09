@@ -215,14 +215,13 @@
     if (byId(CAT.sessions, raw.session)) d.session = raw.session;
     if (byId(CAT.cameras, raw.camera)) d.camera = raw.camera;
     if (byId(CAT.cameraCard, raw.cameraCard)) d.cameraCard = raw.cameraCard;
-    if (byId(AUD.media, raw.media)) d.media = raw.media;
     if (isFinite(raw.hours)) d.hours = clamp(Math.round(raw.hours), 1, 8);
     return d;
   }
   function defaults() {
     var d = applyGlobal({
       session: CAT.sessions[CAT.sessions.length - 1].id, camera: CAT.cameras[0].id,
-      cameraCard: CAT.cameraCard[0].id, media: AUD.media[0].id, hours: 2
+      cameraCard: CAT.cameraCard[0].id, hours: 2
     }, START);
     d.setups = [setupDefaults()]; d.active = 0; d.touched = false;
     return d;
@@ -640,11 +639,9 @@
   var phoneSeg = Seg('Nombre de casques', counts(AUD.phones).map(function (n) { return { id: n, label: String(n), aria: n + ' casque' + (n > 1 ? 's' : '') }; }),
     function (n) { cur().phones = n; change(); });
   var phoneNote = h('p', { class: 'rcfg-note' });
-  var gMedia = OptGroup('cols-2 compact', 'Support d’enregistrement');
   panes.audio.appendChild(section('Microphones', [micSeg.el, micNote]));
   panes.audio.appendChild(standSec);
   panes.audio.appendChild(section('Headphones', [phoneSeg.el, phoneNote]));
-  panes.audio.appendChild(section('Recording media', [gMedia.el]));
   panes.audio.appendChild(h('p', { class: 'rcfg-hint', text: AUD.console }));
 
   // ── 03 Caméra
@@ -801,7 +798,7 @@
     if (s.micsAuto) s.mics = suggestedMics(s); // les micros suivent le nombre de places tant que le client n'a pas choisi
     state.touched = true; commit();
   }
-  function commit() { save(); scheduleRender(); }
+  function commit() { save(); scheduleRender(); updateBooking(); } // champs transmis toujours à jour (rien de vidéo en Audio Only)
   function go(id) {
     if (visibleSteps().indexOf(id) < 0) id = visibleSteps()[0];
     var changed = id !== currentStep;
@@ -951,9 +948,12 @@
       });
     }
     state.setups.forEach(function (s) { var v = visualFor(s), im = thumbImgs.get(s); if (im) setImg(im, v.file); });
-    addSetupBtn.hidden = state.setups.length >= MAX_SETUPS;
+    // « Add another setup » : Audio & Video uniquement, une fois le premier décor configuré
+    // (étapes Setup, Lights et Framing parcourues jusqu'au cadrage) ou s'il existe déjà plusieurs décors
+    var firstDone = state.setups.length > 1 || visited.framing || visited.time;
+    addSetupBtn.hidden = !firstDone || state.setups.length >= MAX_SETUPS;
     thumbsEl.hidden = state.setups.length < 2; // une seule vignette n'apporte rien
-    strip.hidden = !isAV(); // plusieurs décors : Audio & Video uniquement
+    strip.hidden = !isAV() || (addSetupBtn.hidden && thumbsEl.hidden);
     root.classList.toggle('has-setups', state.setups.length > 1);
   }
   function sync() {
@@ -976,7 +976,7 @@
         tabs[st.id]._num.textContent = done ? '✓' : pad(i + 1);
         paneTitles[st.id].textContent = pad(i + 1) + ' — ' + st.title;
       }
-      var multi = state.setups.length > 1 && PER_SETUP[st.id];
+      var multi = av && state.setups.length > 1 && PER_SETUP[st.id];
       paneScope[st.id].hidden = !multi;
       paneScope[st.id].textContent = multi ? (state.active === 0 ? 'Principal' : 'Décor ' + pad(state.active + 1)) : '';
     });
@@ -995,7 +995,6 @@
     standNote.textContent = st.label + ' · ' + st.detail;
     phoneSeg.set(s.phones);
     phoneNote.textContent = s.phones ? mixLabel(AUD.phones, autoMix(AUD.phones, s.phones)) : 'Sans casque';
-    gMedia.render(AUD.media.map(function (x) { return { id: x.id, label: x.label }; }), state.media, function (id) { state.media = id; change(); });
 
     // Caméra
     gCamera.render(CAT.cameras.map(function (x) { return { id: x.id, label: x.label, detail: x.detail }; }), state.camera,
@@ -1147,7 +1146,6 @@
       g.push(['Caméra', cam.label]);
       if (cam.card) g.push(['Carte microSD', byId(CAT.cameraCard, state.cameraCard).label]);
     }
-    g.push(['Support d’enregistrement', byId(AUD.media, state.media).label]);
     var setups;
     if (!av) {
       setups = [{ title: 'Configuration standard', main: '', rows: [['Audio', describeAudio(cur())]] }];
@@ -1206,7 +1204,7 @@
     return blk;
   }
   function renderBookingPlateau() {
-    if (!bk.ready) return;
+    if (!bk || !bk.ready) return;
     bk.plateau.innerHTML = ''; bk.plateau.appendChild(plateauBlock(false));
     bk.duration.textContent = sessionLabel() + ' · ' + durationLabel(state.hours) + ' · ' + priceText();
   }

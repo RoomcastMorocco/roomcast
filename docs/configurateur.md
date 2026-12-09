@@ -25,14 +25,14 @@ Défini par `steps` dans le catalogue ; la numérotation suit l'ordre et le type
 | Étape | Audio Only | Audio & Video | Propre à chaque décor |
 |---|---|---|---|
 | Session | oui | oui | non |
-| Audio (micros, supports, casques, support d'enregistrement) | oui | oui | oui, sauf le support d'enregistrement |
+| Audio (micros, supports, casques) | oui | oui | oui |
 | Camera (DJI Osmo Pocket 3 ou matériel du client, + carte microSD si Osmo) | — | oui | non |
 | Setup — Configure your room (fond + mobilier) | — | oui | oui |
 | Lights | — | oui | oui |
 | Framing (format, zoom, cadrage) | — | oui | oui |
 | Time | oui | oui | non |
 
-Puis « Récapitulatif et réservation ».
+Puis « Récapitulatif et réservation ». En Audio Only, le parcours se limite à Session, Audio et Time (numérotées 01 à 03) ; aucun réglage de caméra, de décor, d'éclairage ou de cadrage n'est affiché ni transmis dans la réservation. La rubrique « Recording media » a été supprimée.
 
 **Audio Only** = configuration standard (`standard` dans le catalogue : espace vide, Black Wall), sans personnalisation du décor, de la lumière ni du cadrage. L'aperçu montre cette configuration ; les réglages de décor sont conservés si le client revient en Audio & Video.
 
@@ -114,7 +114,7 @@ Correction du bug « Reset framing » : le bouton était posé sur l'aperçu, qu
 
 ## Plusieurs décors (Add another setup)
 
-Audio & Video uniquement. Nombre de décors : `maxSetups` (`null` = sans limite). Un nouveau décor part d'une copie du décor en cours ; chacun garde son fond, son mobilier, son audio, son éclairage et son cadrage. Les miniatures sous l'aperçu permettent de passer de l'un à l'autre ou d'en supprimer un. Les changements de décor se font pendant le temps réservé, **sans supplément**.
+Audio & Video uniquement. Le bouton apparaît une fois le premier décor configuré, c'est-à-dire lorsque le client atteint l'étape Framing (ou Time). Nombre de décors : `maxSetups` (`null` = sans limite). Un nouveau décor part d'une copie du décor en cours ; chacun garde son fond, son mobilier, son audio, son éclairage et son cadrage. Les miniatures sous l'aperçu permettent de passer de l'un à l'autre ou d'en supprimer un. Les changements de décor se font pendant le temps réservé, **sans supplément**.
 
 ## Durée et tarifs
 

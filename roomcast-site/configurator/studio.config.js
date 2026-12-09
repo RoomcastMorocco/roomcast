@@ -61,11 +61,7 @@ window.ROOMCAST_STUDIO = {
       models: [
         { id: 'm40x',  label: 'Audio-Technica ATH-M40x', stock: 2 }
       ]
-    },
-    media: [
-      { id: 'own',  label: 'J’apporte ma carte mémoire' },
-      { id: 'need', label: 'J’ai besoin d’une carte mémoire' }
-    ]
+    }
   },
 
   /* ── 03 — CAMÉRA (Audio & Video uniquement) ── */
@@ -98,8 +94,8 @@ window.ROOMCAST_STUDIO = {
   ],
   setups: [
     { id: 'libre', label: 'Espace vide', photo: 'vide', places: 0 },
-    { id: 'fauteuil-blanc', group: 'seat', label: 'Ivory', photo: 'fauteuil-blanc', places: 1 },
-    { id: 'fauteuil-capitonne', group: 'seat', label: 'Velvet', photo: 'fauteuil-taupe', places: 1,
+    { id: 'fauteuil-blanc', group: 'seat', label: 'Ivory Seat', photo: 'fauteuil-blanc', places: 1 },
+    { id: 'fauteuil-capitonne', group: 'seat', label: 'Velvet Seat', photo: 'fauteuil-taupe', places: 1,
       addSeat: { photo: 'fauteuil-taupe-2', label: 'Deux fauteuils capitonnés' } },
     { id: 'desk', group: 'desk', label: 'White Desk', short: 'White Desk', photo: 'table', places: 0 },
     { id: 'desk-grise', group: 'desk', label: 'White Desk + Graphite Chair', short: '+ Graphite Chair', photo: 'table-chaise-grise', places: 1 },
@@ -182,7 +178,7 @@ window.ROOMCAST_STUDIO = {
 
   /* Plateau proposé à la première visite : un espace vide à aménager */
   start: {
-    session: 'av', camera: 'byoc', cameraCard: 'own', media: 'own', hours: 2,
+    session: 'av', camera: 'byoc', cameraCard: 'own', hours: 2,
     setup: {
       wall: 'black', setup: 'libre',
       stand: 'floor', phones: 0
