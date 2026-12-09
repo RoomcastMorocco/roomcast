@@ -243,12 +243,13 @@ body {
 .step-d { font-size: 12px; color: var(--ink2); line-height: 1.65; }
 
 /* ── PRICING ── */
-.price-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 860px; }
-.pc-rates { list-style: none; border-top: 0.5px solid var(--rule); padding: 12px 0 14px; margin-bottom: 4px; }
-.pc-rate { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 2.1; color: var(--ink2); }
-.pc-rate span:last-child { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.price-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.pc-rates { list-style: none; border-top: 0.5px solid var(--rule); padding: 14px 0 16px; margin-bottom: 20px; }
+.pc-rate { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; line-height: 2.3; color: var(--ink2); }
+.pc-rate + .pc-rate { border-top: 0.5px solid var(--rule); }
+.pc-rate span:last-child { color: var(--ink); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pc {
-  position: relative; padding: 32px 24px; background: var(--bg2);
+  position: relative; padding: 36px 32px 32px; background: var(--bg2); display: flex; flex-direction: column;
   border: 1px solid var(--rule); border-radius: var(--radius);
   box-shadow: var(--shadow); transition: transform 0.25s, box-shadow 0.25s;
 }
@@ -259,13 +260,15 @@ body {
   font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
   padding: 5px 12px; border-radius: 999px; display: inline-block;
 }
-.pc-name { font-family: 'Inter', Arial, sans-serif; font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 6px; margin-top: 6px; letter-spacing: -0.01em; }
+.pc-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.pc-ico { width: 36px; height: 36px; padding: 8px; border: 1px solid var(--rule); border-radius: 50%; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.pc-name { font-family: 'Inter', Arial, sans-serif; font-size: 18px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
 .pc.rec .pc-name { color: #000; }
-.pc-sub { font-size: 11px; color: var(--ink3); line-height: 1.6; margin-bottom: 18px; }
+.pc-sub { font-size: 13px; color: var(--ink2); line-height: 1.6; margin-bottom: 24px; min-height: 3.2em; }
 .pc.rec .pc-sub { color: rgba(0,0,0,0.55); }
-.pc-val { font-family: 'Inter', Arial, sans-serif; font-size: 26px; font-weight: 700; color: var(--ink); line-height: 1; letter-spacing: -0.02em; }
+.pc-val { font-family: 'Inter', Arial, sans-serif; font-size: 34px; font-weight: 700; color: var(--ink); line-height: 1; letter-spacing: -0.02em; }
 .pc.rec .pc-val { color: #000; }
-.pc-unit { font-size: 11px; color: var(--ink3); margin-top: 4px; margin-bottom: 18px; }
+.pc-unit { font-size: 12px; color: var(--ink2); margin-top: 6px; margin-bottom: 22px; }
 .pc.rec .pc-unit { color: rgba(0,0,0,0.5); }
 .pc-feats { list-style: none; border-top: 0.5px solid var(--rule); padding-top: 16px; }
 .pc.rec .pc-feats { border-top-color: rgba(0,0,0,0.12); }
@@ -274,7 +277,7 @@ body {
 .pc.rec .pc-feats li { color: rgba(0,0,0,0.7); }
 .pc.rec .pc-feats li::before { color: rgba(0,0,0,0.45); }
 .pc-btn {
-  width: 100%; margin-top: 20px; padding: 12px; background: transparent;
+  width: 100%; margin-top: auto; padding: 13px 12px; background: transparent;
   border: 1px solid var(--rule); color: var(--ink); border-radius: 999px;
   font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
   cursor: pointer; font-family: 'Inter', Arial, sans-serif; font-weight: 600;
@@ -487,6 +490,8 @@ body {
   .steps { grid-template-columns: 1fr; }
   .price-grid { grid-template-columns: 1fr; }
   .pc.rec { transform: none; }
+  .pc { padding: 28px 22px 24px; }
+  .pc-sub { min-height: 0; }
   .options-row { flex-direction: column; }
   .footer { grid-template-columns: 1fr; padding: 36px 24px; }
   .footer-base { padding: 16px 24px; flex-direction: column; gap: 6px; text-align: center; }
@@ -722,7 +727,7 @@ body {
   <p class="sec-sub">Nos tarifs varient selon la formule et la durée de votre session.</p>
   <div class="price-grid">
     <div class="pc">
-      <div class="pc-name">Audio Only</div>
+      <div class="pc-head"><svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><div class="pc-name">Audio Only</div></div>
       <div class="pc-sub">Configuration standard.</div>
       <div class="pc-val" data-tarif-depuis="audio"></div>
       <div class="pc-unit">pour 1 heure</div>
@@ -730,7 +735,7 @@ body {
       <button class="pc-btn" onclick="if (window.configureSpace) configureSpace('audio')">Configurer mon espace</button>
     </div>
     <div class="pc">
-      <div class="pc-name">Audio &amp; Video</div>
+      <div class="pc-head"><svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg><div class="pc-name">Audio &amp; Video</div></div>
       <div class="pc-sub">Personnalisation complète, sans supplément lié au choix du décor.</div>
       <div class="pc-val" data-tarif-depuis="av"></div>
       <div class="pc-unit">pour 1 heure</div>
