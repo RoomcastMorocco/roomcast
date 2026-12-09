@@ -1,6 +1,6 @@
 # Réservations : enregistrement, emails et interface admin
 
-Fonctions Netlify gratuites (`roomcast-site/netlify/functions/`), stockage Netlify Blobs, emails par le SMTP de contact@roomcast.ma (Nindohost).
+Fonctions Netlify gratuites (`netlify/functions/` à la racine du dépôt, hors du dossier publié `roomcast-site/`), stockage Netlify Blobs, emails par le SMTP de contact@roomcast.ma (Nindohost).
 
 | Fonction | Rôle |
 |---|---|

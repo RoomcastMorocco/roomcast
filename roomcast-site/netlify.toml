@@ -1,6 +1,4 @@
-[functions]
-  directory = "netlify/functions"
-  node_bundler = "esbuild"
+# Les fonctions serveur sont à la racine du dépôt (netlify/functions), hors du dossier publié.
 
 # Interface administrateur : jamais indexée, jamais mise en cache
 [[headers]]
