@@ -1,0 +1,10 @@
+{
+  "name": "roomcast-site",
+  "private": true,
+  "type": "module",
+  "description": "Fonctions Netlify des réservations ROOMCAST",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "nodemailer": "^7.0.0"
+  }
+}

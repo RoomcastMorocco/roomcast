@@ -1,3 +1,14 @@
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Interface administrateur : jamais indexée, jamais mise en cache
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

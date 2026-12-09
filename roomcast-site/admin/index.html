@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ROOMCAST — Réservations (admin)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #000; --bg2: #0d0d0d; --ink: #fff; --ink2: #a8a8a8; --ink3: #6b6b6b; --rule: #262626; --ok: #6fdc8c; --warn: #f2c14e; --bad: #ff6b6b; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font-family: 'Inter', Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 20px; border-bottom: 0.5px solid var(--rule); margin-bottom: 24px; }
+.logo { font-weight: 700; letter-spacing: 0.18em; font-size: 14px; }
+.eye { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink3); }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; margin: 6px 0 0; }
+button, input { font-family: inherit; }
+.btn { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; }
+.btn:hover { border-color: var(--ink2); }
+.btn.dark { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.danger:hover { border-color: var(--bad); color: var(--bad); }
+.btn:disabled { opacity: 0.4; cursor: wait; }
+.login { max-width: 360px; margin: 12vh auto 0; }
+.login input { width: 100%; margin: 18px 0 12px; padding: 12px 14px; background: var(--bg2); border: 1px solid var(--rule); border-radius: 10px; color: var(--ink); font-size: 14px; }
+.err { color: var(--bad); font-size: 12px; min-height: 18px; }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+.bar .count { color: var(--ink3); font-size: 12px; margin-left: auto; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; }
+.seg button { border: none; background: none; color: var(--ink2); padding: 6px 14px; border-radius: 999px; font-size: 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.card { background: var(--bg2); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 20px; margin-bottom: 12px; }
+.card.off { opacity: 0.55; }
+.top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: baseline; }
+.ref { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--rule); margin-left: 8px; vertical-align: 2px; }
+.tag.en_attente { color: var(--warn); border-color: var(--warn); }
+.tag.confirmee { color: var(--ok); border-color: var(--ok); }
+.tag.annulee, .tag.expiree { color: var(--ink3); }
+.tag.test { color: var(--bg); background: var(--warn); border-color: var(--warn); }
+.when { color: var(--ink2); }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+.k { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink3); margin-bottom: 2px; }
+.v { word-break: break-word; }
+.mail { font-size: 12px; color: var(--ink2); }
+.mail b.ok { color: var(--ok); font-weight: 500; } .mail b.wait { color: var(--warn); font-weight: 500; } .mail b.bad { color: var(--bad); font-weight: 500; }
+details { margin-top: 10px; border-top: 0.5px solid var(--rule); padding-top: 10px; }
+summary { cursor: pointer; color: var(--ink2); font-size: 12px; }
+.det h4 { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink3); margin: 14px 0 4px; font-weight: 500; }
+.det table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.det td { padding: 3px 12px 3px 0; vertical-align: top; } .det td:first-child { color: var(--ink2); white-space: nowrap; width: 1%; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.empty { color: var(--ink3); padding: 40px 0; text-align: center; }
+@media (max-width: 720px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } header { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="login" class="login" hidden>
+    <div class="logo">ROOM·CAST</div>
+    <h1>Réservations</h1>
+    <form id="loginForm">
+      <input type="password" id="pwd" placeholder="Mot de passe administrateur" autocomplete="current-password" required>
+      <button class="btn dark" type="submit" style="width:100%">Accéder</button>
+      <p class="err" id="loginErr"></p>
+    </form>
+  </div>
+  <div id="app" hidden>
+    <header>
+      <div><div class="eye">ROOM·CAST · Administration</div><h1>Demandes de réservation</h1></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="reload">Actualiser</button><button class="btn" id="logout">Se déconnecter</button></div>
+    </header>
+    <div class="bar">
+      <div class="seg" id="filter">
+        <button data-f="todo" aria-pressed="true">À traiter</button>
+        <button data-f="future">À venir</button>
+        <button data-f="all">Toutes</button>
+      </div>
+      <span class="count" id="count"></span>
+    </div>
+    <p class="err" id="appErr"></p>
+    <div id="list"></div>
+  </div>
+</div>
+<script>
+(function () {
+  var API = '/.netlify/functions/admin', KEY = 'roomcast.admin';
+  var $ = function (id) { return document.getElementById(id); };
+  var pwd = sessionStorage.getItem(KEY) || '', data = [], filter = 'todo';
+  var LABEL = { en_attente: 'En attente', confirmee: 'Confirmée', annulee: 'Annulée', expiree: 'Expirée' };
+  var MAIL = { envoye: ['ok', 'envoyé'], a_relancer: ['wait', 'à relancer'], echec: ['bad', 'échec'] };
+  var fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' DH'; };
+  var dt = function (ms) { return new Date(ms).toLocaleString('fr-FR', { timeZone: 'Africa/Casablanca', dateStyle: 'short', timeStyle: 'short' }); };
+  var day = function (iso) { var p = iso.split('-'); return new Date(Date.UTC(+p[0], p[1] - 1, +p[2])).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+  var end = function (t, h) { var m = +t.slice(0, 2) * 60 + +t.slice(3) + h * 60; return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (k === 'text') e.textContent = attrs[k]; else if (k === 'on') e.onclick = attrs[k]; else e.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function call(method, body) {
+    return fetch(API, { method: method, cache: 'no-store', headers: { 'Authorization': 'Bearer ' + pwd, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { logout('Mot de passe incorrect.'); throw new Error('401'); } if (!d.ok) throw new Error(d.error || 'Erreur ' + r.status); return d; }); });
+  }
+  function logout(msg) { pwd = ''; sessionStorage.removeItem(KEY); $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; }
+  function load() {
+    $('appErr').textContent = '';
+    return call('GET').then(function (d) { data = d.list; $('login').hidden = true; $('app').hidden = false; render(); })
+      .catch(function (e) { if (e.message !== '401') $('appErr').textContent = 'Chargement impossible : ' + e.message; });
+  }
+  function today() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date()); }
+  function render() {
+    var t = today(), list = data.filter(function (b) {
+      if (filter === 'todo') return b.etat === 'en_attente' || Object.values(b.mail).some(function (m) { return m.status !== 'envoye'; });
+      if (filter === 'future') return b.date >= t && (b.etat === 'en_attente' || b.etat === 'confirmee');
+      return true;
+    });
+    if (filter === 'all') list = list.slice().reverse();
+    $('count').textContent = list.length + ' demande' + (list.length > 1 ? 's' : '');
+    var box = $('list'); box.innerHTML = '';
+    if (!list.length) { box.appendChild(el('p', { class: 'empty', text: 'Aucune demande.' })); return; }
+    list.forEach(function (b) { box.appendChild(card(b)); });
+  }
+  function kv(k, v) { return el('div', {}, [el('div', { class: 'k', text: k }), el('div', { class: 'v', text: v })]); }
+  function table(rows) { return el('table', {}, rows.map(function (r) { return el('tr', {}, [el('td', { text: r[0] }), el('td', { text: r[1] })]); })); }
+  function card(b) {
+    var off = b.etat === 'annulee' || b.etat === 'expiree';
+    var mails = el('div', { class: 'mail' }, ['Emails — ']);
+    [['team', 'équipe'], ['client', 'client']].forEach(function (x, i) {
+      var m = b.mail[x[0]], s = MAIL[m.status] || ['wait', m.status];
+      if (i) mails.appendChild(document.createTextNode(' · '));
+      mails.appendChild(document.createTextNode(x[1] + ' : '));
+      mails.appendChild(el('b', { class: s[0], text: s[1] + (m.status !== 'envoye' && m.attempts ? ' (' + m.attempts + ' tentative' + (m.attempts > 1 ? 's' : '') + ')' : '') }));
+      if (m.error && m.status !== 'envoye') mails.appendChild(el('span', { text: ' — ' + m.error }));
+    });
+    var det = el('div', { class: 'det' });
+    b.recap.global.filter(function (r) { return r[0] !== 'Formule' && r[0] !== 'Durée'; }).length && det.appendChild(el('h4', { text: 'Vidéo' }));
+    var g = b.recap.global.filter(function (r) { return r[0] !== 'Formule' && r[0] !== 'Durée'; }); if (g.length) det.appendChild(table(g));
+    b.recap.setups.forEach(function (s, i) {
+      det.appendChild(el('h4', { text: b.session === 'av' ? (i === 0 ? 'Décor principal' : 'Décor supplémentaire ' + String(i + 1).padStart(2, '0')) : 'Configuration standard' }));
+      det.appendChild(table((s.main ? [['Fond et mobilier', s.main]] : []).concat(s.rows)));
+    });
+    det.appendChild(el('h4', { text: 'Informations complémentaires' })); det.appendChild(el('p', { text: b.notes || '—' }));
+    det.appendChild(el('h4', { text: 'Historique' })); det.appendChild(table(b.history.map(function (h) { return [dt(h.at), h.what]; })));
+    var actions = el('div', { class: 'actions' });
+    if (b.etat === 'en_attente' || b.etat === 'expiree') actions.appendChild(el('button', { class: 'btn dark', text: 'Confirmer (acompte reçu)', on: function () { act(b, 'confirmer', this); } }));
+    if (b.etat === 'en_attente' || b.etat === 'confirmee') actions.appendChild(el('button', { class: 'btn danger', text: 'Annuler et libérer le créneau', on: function () { if (confirm('Annuler la demande #' + b.ref + ' et libérer son créneau ?')) act(b, 'annuler', this); } }));
+    if (Object.values(b.mail).some(function (m) { return m.status !== 'envoye'; })) actions.appendChild(el('button', { class: 'btn', text: 'Renvoyer les emails', on: function () { act(b, 'renvoyer', this); } }));
+    return el('div', { class: 'card' + (off ? ' off' : '') }, [
+      el('div', { class: 'top' }, [
+        el('div', {}, [el('span', { class: 'ref', text: '#' + b.ref }), el('span', { class: 'tag ' + b.etat, text: LABEL[b.etat] || b.etat }), b.test ? el('span', { class: 'tag test', text: 'Test' }) : null]),
+        el('div', { class: 'when', text: day(b.date) + ' · ' + b.time + ' – ' + end(b.time, b.hours) })
+      ]),
+      el('div', { class: 'grid' }, [
+        kv('Client', b.nom + (b.organisation ? ' · ' + b.organisation : '')),
+        kv('Contact', b.email + (b.telephone ? ' · ' + b.telephone : '')),
+        kv('Formule', b.sessionLabel + ' · ' + b.durationLabel),
+        kv('Montant', fmt(b.total) + ' · acompte ' + fmt(b.deposit) + ' · solde ' + fmt(b.balance))
+      ]),
+      mails,
+      b.etat === 'en_attente' ? el('div', { class: 'mail', text: 'Créneau bloqué jusqu’au ' + dt(b.holdUntil) + ' · demande reçue le ' + dt(b.createdAt) }) : null,
+      el('details', {}, [el('summary', { text: 'Détail de la configuration' }), det]),
+      actions
+    ]);
+  }
+  function act(b, action, btn) {
+    btn.disabled = true;
+    call('POST', { ref: b.ref, action: action }).then(load).catch(function (e) { btn.disabled = false; if (e.message !== '401') $('appErr').textContent = 'Action impossible : ' + e.message; });
+  }
+  $('loginForm').onsubmit = function (e) { e.preventDefault(); pwd = $('pwd').value; sessionStorage.setItem(KEY, pwd); $('pwd').value = ''; load(); };
+  $('logout').onclick = function () { logout(); };
+  $('reload').onclick = load;
+  [].forEach.call($('filter').querySelectorAll('button'), function (b) {
+    b.onclick = function () { filter = b.dataset.f; [].forEach.call($('filter').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); render(); };
+  });
+  if (pwd) load(); else logout();
+})();
+</script>
+</body>
+</html>
