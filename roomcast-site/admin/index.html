@@ -143,6 +143,14 @@ summary { cursor: pointer; color: var(--ink2); font-size: 12px; }
       det.appendChild(el('h4', { text: b.session === 'av' ? (i === 0 ? 'Décor principal' : 'Décor supplémentaire ' + String(i + 1).padStart(2, '0')) : 'Configuration standard' }));
       det.appendChild(table((s.main ? [['Fond et mobilier', s.main]] : []).concat(s.rows)));
     });
+    if (b.layout) {
+      det.appendChild(el('h4', { text: 'Plan du Space Simulator' }));
+      det.appendChild(el('p', {}, [el('button', { class: 'btn', text: 'Télécharger le plan (JSON)', on: function () {
+        var a = document.createElement('a'), url = URL.createObjectURL(new Blob([b.layout], { type: 'application/json' }));
+        a.href = url; a.download = 'roomcast-plan-' + b.ref + '.json'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      } }), document.createTextNode(' À ouvrir dans le Space Simulator : My Configuration › Importer JSON.')]));
+    }
     det.appendChild(el('h4', { text: 'Informations complémentaires' })); det.appendChild(el('p', { text: b.notes || '—' }));
     det.appendChild(el('h4', { text: 'Historique' })); det.appendChild(table(b.history.map(function (h) { return [dt(h.at), h.what]; })));
     var actions = el('div', { class: 'actions' });

@@ -485,3 +485,19 @@
 .rcfg-alloff[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .rcfg-fxrow .rcfg-seg button { white-space: nowrap; }
 .rcfg-fxon { margin-top: 12px; }
+
+/* ROOMCAST Space Simulator : ouverture depuis l'étape Setup, en plein écran au-dessus du site */
+.rcfg-sim-open { border-style: solid; border-color: var(--rule); }
+.rcfg-sim-drop { margin: 8px 0 0 2px; }
+.rcfg-sim-drop[hidden] { display: none; }
+html.rcfg-sim-on, html.rcfg-sim-on body { overflow: hidden; }
+.rcfg-sim { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; background: #111113; }
+.rcfg-sim[hidden] { display: none; }
+.rcfg-sim-bar { flex: none; display: flex; align-items: center; padding: 8px 14px; border-bottom: 1px solid #2a2a2e; }
+.rcfg-sim-close {
+  background: none; border: 1px solid #424247; border-radius: 6px; color: #eee; cursor: pointer;
+  font: 12px Arial, sans-serif; letter-spacing: 0.02em; padding: 7px 12px;
+}
+.rcfg-sim-close:hover { background: #252529; }
+.rcfg-sim-close:focus-visible { outline: 2px solid #eee; outline-offset: 2px; }
+.rcfg-sim iframe { flex: 1; width: 100%; border: 0; display: block; background: #111113; }

@@ -98,6 +98,8 @@ window.ROOMCAST_STUDIO = {
     { id: 'fauteuil-blanc', group: 'seat', label: 'Ivory Seat', photo: 'fauteuil-blanc', places: 1 },
     { id: 'fauteuil-capitonne', group: 'seat', label: 'Velvet Seat', photo: 'fauteuil-taupe', places: 1,
       addSeat: { photo: 'fauteuil-taupe-2', label: 'Deux fauteuils capitonnés' } },
+    { id: 'canape-gris', group: 'seat', label: 'Canapé 3 places', photo: 'canape-gris', places: 3 },
+    { id: 'lit-gris', group: 'seat', label: 'Lit gris', photo: 'lit-gris', places: 2 },
     { id: 'desk', group: 'desk', label: 'White Desk', short: 'White Desk', photo: 'table', places: 0 },
     { id: 'desk-grise', group: 'desk', label: 'White Desk + Graphite Chair', short: '+ Graphite Chair', photo: 'table-chaise-grise', places: 1 },
     { id: 'desk-transparente', group: 'desk', label: 'White Desk + Ice Chair', short: '+ Ice Chair', photo: 'table-transparente-1', places: 1 },
@@ -217,7 +219,15 @@ window.ROOMCAST_STUDIO = {
     'face/white/table-transparente-1': { src: 'face/white__table-transparente-1.webp', matte: 'face/white__table-transparente-1__matte.png' },
     'face/white/table-transparente-2': { src: 'face/white__table-transparente-2.webp', matte: 'face/white__table-transparente-2__matte.png' },
     'face/white/fauteuil-blanc': { src: 'face/white__fauteuil-blanc.webp', matte: 'face/white__fauteuil-blanc__matte.png' },
-    'face/white/fauteuil-taupe': { src: 'face/white__fauteuil-taupe.webp', matte: 'face/white__fauteuil-taupe__matte.png' }
+    'face/white/fauteuil-taupe': { src: 'face/white__fauteuil-taupe.webp', matte: 'face/white__fauteuil-taupe__matte.png' },
+    // Canapé 3 places et lit gris : photos validées fournies pour chaque fond, utilisées telles quelles
+    // (cadrage propre à ces photos), avec leur masque d'éclairage (rouge = mur ou rideau, vert = mobilier)
+    'face/black/canape-gris': { src: 'face/black__canape-gris.webp', matte: 'face/black__canape-gris__matte.png' },
+    'face/grey/canape-gris': { src: 'face/grey__canape-gris.webp', matte: 'face/grey__canape-gris__matte.png' },
+    'face/white/canape-gris': { src: 'face/white__canape-gris.webp', matte: 'face/white__canape-gris__matte.png' },
+    'face/black/lit-gris': { src: 'face/black__lit-gris.jpg', matte: 'face/black__lit-gris__matte.png' },
+    'face/grey/lit-gris': { src: 'face/grey__lit-gris.jpg', matte: 'face/grey__lit-gris__matte.png' },
+    'face/white/lit-gris': { src: 'face/white__lit-gris.jpg', matte: 'face/white__lit-gris__matte.png' }
   },
 
   /* ── CALQUES DE MOBILIER ──

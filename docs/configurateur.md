@@ -145,3 +145,17 @@ Les réglages sont mémorisés dans le navigateur du visiteur (clé `roomcast.st
 ## Aperçu
 
 L'aperçu reste au centre : une fiche « plateau » posée sur l'image résume les choix en direct (fond, mobilier, micros, ambiance) et fait briller l'élément qui vient de changer. Les étapes franchies sont cochées. Sur smartphone, l'aperçu reste épinglé sous le menu pendant les réglages.
+
+## Canapé 3 places et lit gris
+
+Deux décors photographiés supplémentaires (rubrique « Choose my seat ») : `Canapé 3 places` (canapé capitonné gris, 3 places) et `Lit gris` (180 × 200 cm, 2 places). Six photos validées, utilisées telles quelles (`face/<fond>__canape-gris.webp`, `face/<fond>__lit-gris.jpg`), chacune avec son masque d'éclairage `__matte.png`. Leur cadrage d'origine (presque carré) est affiché en 16:9 comme les autres visuels ; le client peut recadrer à l'étape Framing.
+
+## ROOMCAST Space Simulator
+
+Page `simulateur/` : fichier validé `ROOMCAST_Version_Validee.html`, inchangé à trois points près :
+- les visuels validés (canapé, lit, IKEA) sont des fichiers chargés à la demande, au lieu de copies recompressées intégrées au fichier ;
+- le bloc « BOOK MY SESSION » propose « Réserver maintenant » : la configuration validée (plan JSON, fond, récapitulatif, points à vérifier) est transmise au site (`localStorage` `roomcast-space-handoff`) ;
+- paramètres d'ouverture : `wall=` (fond de départ), `reprendre=1` (aménagement déjà transmis).
+
+Depuis le configurateur (Creator Session, étape Setup, rubrique « Space Simulator »), le simulateur s'ouvre en plein écran. À la validation, la réservation s'ouvre avec l'aménagement à la place du décor photographié (aucun supplément) ; le nombre de micros suit le simulateur. Choisir ensuite un décor photographié retire l'aménagement. Le plan complet est enregistré avec la réservation (`layout`) et téléchargeable dans l'administration, puis réimportable dans le simulateur (My Configuration › Importer JSON).
+

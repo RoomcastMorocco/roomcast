@@ -82,6 +82,16 @@ export function cleanRecap(raw, session) {
   return { global, setups };
 }
 
+/* ── Plan du ROOMCAST Space Simulator joint à une demande (Creator Session) ── */
+export function cleanLayout(raw, session) {
+  if (session !== 'av' || typeof raw !== 'string' || raw.length > 20000) return null;
+  try {
+    const a = JSON.parse(raw);
+    if (!a || a.version !== 1 || !['black', 'grey', 'white'].includes(a.wall) || !Array.isArray(a.items) || a.items.length > 45) return null;
+    return JSON.stringify(a);
+  } catch { return null; }
+}
+
 /* ── Validation d'une demande ── */
 export function validate(p, T) {
   const e = [];

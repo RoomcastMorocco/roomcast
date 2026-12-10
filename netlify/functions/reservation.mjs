@@ -1,5 +1,5 @@
 // POST /.netlify/functions/reservation — enregistre une demande, bloque le créneau, envoie les emails
-import { store, allBookings, isActive, overlaps, loadTarifs, validate, cleanRecap, newRef, deliver, json, HOLD_MS } from '../lib/reservations.mjs';
+import { store, allBookings, isActive, overlaps, loadTarifs, validate, cleanRecap, cleanLayout, newRef, deliver, json, HOLD_MS } from '../lib/reservations.mjs';
 
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 
@@ -33,6 +33,7 @@ export default async (req) => {
     total, deposit, balance: total - deposit,
     nom, email: clip(p.email, 200), telephone: clip(p.telephone, 40), organisation: clip(p.organisation, 120), notes: clip(p.notes, 2000),
     recap: cleanRecap(p.recap, p.session),
+    layout: cleanLayout(p.layout, p.session),
     mail: { team: { status: 'a_relancer', attempts: 0 }, client: { status: 'a_relancer', attempts: 0 } },
     history: [{ at: now, what: 'Demande reçue' }]
   };
