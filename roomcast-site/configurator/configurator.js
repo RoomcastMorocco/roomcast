@@ -144,8 +144,9 @@
     var d = setupDef(s), sd = seatDef(s), n = sd ? (sd.places || 0) : (d.places || 0);
     return isDouble(s) ? n + 1 : n;
   }
+  function maxMicsOf(s) { if (state && state.space && isAV()) return Infinity; var d = setupDef(eff(s)); return d.maxMics || Infinity; } // un plan du Space Simulator fixe lui-même ses micros
   function suggestedMics(s) {
-    var c = counts(AUD.mics), want = Math.max(1, placesOf(eff(s))), best = c[0];
+    var c = counts(AUD.mics), want = Math.min(maxMicsOf(s), Math.max(1, placesOf(eff(s)))), best = c[0];
     c.forEach(function (n) { if (n <= want) best = n; });
     return best;
   }
@@ -175,12 +176,25 @@
     if (isFinite(r.saturation)) l.saturation = clamp(Math.round(r.saturation), 0, 100);
     return l;
   }
+  /* Décor (Choose My Decor) : accessoires détourés posés au sol dans la photo.
+     Position mémorisée relativement au sol visible du visuel : u (gauche → droite), d (mur du fond → premier plan) */
+  var DEC = CAT.decor || { items: [] }, FLOORS = CAT.floors || {};
+  function decorDef(id) { return byId(DEC.items, id); }
+  function cleanDecor(raw) {
+    var out = [], seen = {};
+    (Array.isArray(raw) ? raw : []).forEach(function (o) {
+      if (!o || !decorDef(o.id) || seen[o.id]) return;
+      seen[o.id] = 1;
+      out.push({ id: o.id, u: isFinite(o.u) ? clamp(+o.u, 0, 1) : 0.5, d: isFinite(o.d) ? clamp(+o.d, 0, 1) : 0.2, on: o.on !== false });
+    });
+    return out;
+  }
   function baseSetup() {
     return {
       wall: CAT.walls[0].id, setup: CAT.setups[0].id, seatBy: {}, double: {},
       angle: ANGLES[0].id, aspect: '16:9', zoom: 1, cx: 0.5, cy: 0.5, lights: lightsDefault(),
       mics: counts(AUD.mics)[0], micsAuto: true, stand: AUD.stands[0].id,
-      phones: counts(AUD.phones)[0]
+      phones: counts(AUD.phones)[0], decor: []
     };
   }
   // Applique des réglages (mémorisés ou du catalogue) en ne gardant que les valeurs valides
@@ -207,6 +221,7 @@
     else if (counts(AUD.mics).indexOf(raw.mics) >= 0) d.micsAuto = false;
     if (d.micsAuto) d.mics = suggestedMics(d);
     if (byId(AUD.stands, raw.stand)) d.stand = raw.stand;
+    if (raw.decor) d.decor = cleanDecor(raw.decor);
     return d;
   }
   var START = CAT.start || {};
@@ -301,7 +316,7 @@
     // Tube RGB posé au sol derrière le mobilier, orienté vers le rideau : fort en bas, dégradé vers le haut,
     // masqué par le mobilier ; un léger halo sur le tapis au pied du rideau
     'float tube(vec2 t){',
-    '  vec4 m=texture2D(uMatte,t)*uHasMatte;float free=1.0-m.g;float dy=uTube.x-t.y;',
+    '  vec4 m=texture2D(uMatte,t)*uHasMatte;float free=1.0-max(m.g,m.b);float dy=uTube.x-t.y;',
     '  float hx=exp(-pow(abs(t.x-0.5)/uTube.z,4.0));',
     '  float onC=m.r*(dy>=0.0?exp(-dy/uTube.y):1.0);',
     '  float onF=(1.0-m.r)*(dy<0.0?0.45*exp(dy/uTube.w):0.0);',
@@ -383,6 +398,7 @@
     return {
       kind: 'webgl',
       restore: function () { tex = {}; loc = {}; init(); },
+      invalidate: function () { if (tex.uBase) { tex.uBase.src = null; tex.uMatte.src = null; } },
       draw: function (p) {
         gl.viewport(0, 0, canvas.width, canvas.height);
         upload('uBase', p.base);
@@ -597,7 +613,9 @@
   // Fiche du plateau en direct, posée sur l'aperçu : chaque choix s'y inscrit
   var specEl = h('div', { class: 'rcfg-spec', 'aria-hidden': 'true' });
   var caption = h('p', { class: 'rcfg-caption', text: 'Simulation indicative' });
-  var frame = h('div', { class: 'rcfg-frame' }, [canvas, fade, pending, tag, caption, specEl, gesture, h('div', { class: 'rcfg-tools' }, [stageReset])]);
+  var glowCv = h('canvas', { class: 'rcfg-glow', 'aria-hidden': 'true' });
+  var decorLayer = h('div', { class: 'rcfg-decor-layer' });
+  var frame = h('div', { class: 'rcfg-frame' }, [canvas, glowCv, fade, decorLayer, pending, tag, caption, specEl, gesture, h('div', { class: 'rcfg-tools' }, [stageReset])]);
   var live = h('div', { class: 'rcfg-sr', 'aria-live': 'polite' });
   var stage = h('div', { class: 'rcfg-stage', role: 'img' }, [frame, live]);
 
@@ -685,6 +703,18 @@
   furnGroups.forEach(function (g) {
     panes.setup.appendChild(section(g.def.title, g.def.id === 'seat' ? [g.opt.el, addSeatBtn] : [g.opt.el]));
   });
+  var decorCards = h('div', { class: 'rcfg-opts cols-2 furn rcfg-decor-opts', role: 'group', 'aria-label': DEC.title || 'Choose My Decor' });
+  var decorBtns = DEC.items.map(function (def) {
+    var b = h('button', { class: 'rcfg-opt has-pic', type: 'button', 'aria-pressed': 'false', onclick: function () { toggleDecor(def.id); } }, [
+      h('span', { class: 'rcfg-opt-pic' }, [h('img', { src: CAT.imageBase + def.thumb, alt: '', decoding: 'async', draggable: 'false' })]),
+      h('span', { class: 'rcfg-opt-txt' }, [h('span', { class: 'rcfg-opt-lbl', text: def.label }), h('span', { class: 'rcfg-opt-det', text: def.detail })])
+    ]);
+    b._id = def.id; decorCards.appendChild(b); return b;
+  });
+  var decorCtl = h('div', { class: 'rcfg-decor-ctl' });
+  var decorHint = h('p', { class: 'rcfg-note', text: 'Glissez un lampadaire dans l’aperçu pour le placer.' });
+  var decorSec = section(DEC.title || 'Choose My Decor', [decorCards, decorCtl, decorHint]);
+  if (DEC.items.length) panes.setup.appendChild(decorSec);
   var simLbl = h('span', {}), simNote = h('p', { class: 'rcfg-note' });
   var simBtn = h('button', { class: 'rcfg-addseat rcfg-sim-open', type: 'button', onclick: function () { openSim(); } },
     [h('span', { class: 'rcfg-addseat-ico' }, [icon('next')]), simLbl, h('span', { class: 'rcfg-addseat-d', text: 'Sans supplément' })]);
@@ -819,6 +849,7 @@
   function change() {
     var s = cur();
     if (s.micsAuto) s.mics = suggestedMics(s); // les micros suivent le nombre de places tant que le client n'a pas choisi
+    if (s.mics > maxMicsOf(s)) s.mics = suggestedMics(s);
     state.touched = true; commit();
   }
   function commit() { save(); scheduleRender(); updateBooking(); } // champs transmis toujours à jour (rien de vidéo en Audio Only)
@@ -983,6 +1014,208 @@
     if (attachSpace(e.data.pkg)) { closeSim(); book(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && simLayer && !simLayer.hidden) closeSim(); });
+  function toggleDecor(id) {
+    var s = cur(), dl = s.decor || (s.decor = []), i = -1;
+    dl.forEach(function (o, k) { if (o.id === id) i = k; });
+    if (i >= 0) dl.splice(i, 1);
+    else { var st = (DEC.start || {})[id] || { u: 0.5, d: 0.2 }; dl.push({ id: id, u: st.u, d: st.d, on: true }); }
+    change();
+  }
+  function decorText(s) {
+    var F = floorOf(visualFor(s));
+    return (s.decor || []).map(function (o) {
+      var t = [o.on ? 'allumé' : 'éteint', o.u < 0.4 ? 'à gauche' : o.u > 0.6 ? 'à droite' : 'au centre',
+        o.d < 0.34 ? 'près du mur du fond' : o.d < 0.67 ? 'à mi-profondeur' : 'au premier plan'];
+      if (F) { var p = floorPoint(F, clamp(o.u, 0.03, 0.97), clamp(o.d, 0.06, 0.92)); t.push('pied à ' + Math.round(p.x * 100) + ' % × ' + Math.round(p.y * 100) + ' % du visuel'); }
+      return decorDef(o.id).label + ' (' + t.join(', ') + ')';
+    }).join(' ; ');
+  }
+  function floorOf(v) { // v = visualFor(s)
+    if (!v || !v.file) return null;
+    var m = v.meta || {};
+    return FLOORS[m.floor || (/white__/.test(v.file) ? 'roomWhite' : 'room')] || null;
+  }
+  // sol visible : (u, d) → point de l'image (fractions), et inversement
+  function floorPoint(F, u, d) {
+    var l = F.back[0] + (F.front[0] - F.back[0]) * d, r = F.back[1] + (F.front[1] - F.back[1]) * d;
+    return { x: l + (r - l) * u, y: F.wall + (1 - F.wall) * d };
+  }
+  function floorPos(F, x, y) {
+    var d = clamp((y - F.wall) / (1 - F.wall), 0, 1), l = F.back[0] + (F.front[0] - F.back[0]) * d, r = F.back[1] + (F.front[1] - F.back[1]) * d;
+    return { u: clamp((x - l) / (r - l), 0, 1), d: d };
+  }
+  function cmAt(F, y) { return F.sWall * (y - F.wall + F.depth) / F.depth; } // fraction de hauteur d'image par cm
+  var spriteImg = {}, spriteReq = {}, silCache = {};
+  function decorSprite(def) {
+    if (!spriteImg[def.id] && !spriteReq[def.id]) {
+      spriteReq[def.id] = 1;
+      loadOne(CAT.imageBase + def.file).then(function (im) { spriteImg[def.id] = im; scheduleRender(); }, function () { spriteReq[def.id] = 0; });
+    }
+    return spriteImg[def.id] || null;
+  }
+  function silhouette(def, im) { // détourage en bleu dans le masque d'éclairage : masque le tube RGB, sans ombre portée floue
+    if (silCache[def.id]) return silCache[def.id];
+    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#00f'; g.fillRect(0, 0, c.width, c.height);
+    return (silCache[def.id] = c);
+  }
+  // Mobilier de la photo (vert du masque) : calque seul et ligne de contact au sol par colonne,
+  // pour qu'un accessoire placé derrière un meuble soit masqué par lui
+  function furnitureOf(imgs, W, H) {
+    if (imgs._furn && imgs._furn.W === W) return imgs._furn;
+    var res = { W: W, H: H, fg: null, front: null };
+    if (imgs.matte) {
+      try {
+        var c = document.createElement('canvas'); c.width = W; c.height = H;
+        var g = c.getContext('2d'); g.drawImage(imgs.matte, 0, 0, W, H);
+        var md = g.getImageData(0, 0, W, H).data, bottom = new Float32Array(W), x, y, i;
+        for (x = 0; x < W; x++) bottom[x] = -1;
+        for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (md[(y * W + x) * 4 + 1] > 128) bottom[x] = y;
+        // meuble = colonnes contiguës : sa ligne de contact au sol est la plus basse de l'ensemble
+        for (x = 0; x < W;) {
+          if (bottom[x] < 0) { x++; continue; }
+          var a = x, m = -1; while (x < W && bottom[x] >= 0) { m = Math.max(m, bottom[x]); x++; }
+          for (i = a; i < x; i++) bottom[i] = m;
+        }
+        g.clearRect(0, 0, W, H); g.drawImage(imgs.base, 0, 0, W, H);
+        var id = g.getImageData(0, 0, W, H), px = id.data;
+        for (i = 0; i < W * H; i++) px[i * 4 + 3] = md[i * 4 + 1];
+        g.putImageData(id, 0, 0);
+        res.fg = c; res.front = bottom;
+      } catch (e) { /* lecture impossible : pas de masquage */ }
+    }
+    return (imgs._furn = res);
+  }
+  function decorGeo(F, o, def, im, W, H) {
+    var p = floorPoint(F, clamp(o.u, 0.03, 0.97), clamp(o.d, 0.06, 0.92));
+    var hPx = def.heightCm * cmAt(F, p.y) * H, wPx = im.naturalWidth * hPx / im.naturalHeight;
+    var mirror = !!(def.faceCenter && p.x < 0.5), fx = mirror ? 1 - def.foot[0] : def.foot[0];
+    return { def: def, o: o, im: im, mirror: mirror, x: p.x * W - fx * wPx, y: p.y * H - def.foot[1] * hPx, w: wPx, h: hPx, fx: p.x * W, fy: p.y * H, W: W, H: H, F: F };
+  }
+  function drawSprite(g, im, G) {
+    g.save();
+    if (G.mirror) { g.translate(G.x + G.w, G.y); g.scale(-1, 1); g.drawImage(im, 0, 0, G.w, G.h); }
+    else g.drawImage(im, G.x, G.y, G.w, G.h);
+    g.restore();
+  }
+  var decorComp = { sig: null, out: null, geo: [], base: null, matte: null };
+  function withDecor(imgs, s) {
+    var dl = isAV() ? (s.decor || []) : [], F = floorOf(visualFor(s));
+    var list = dl.map(function (o) { var def = decorDef(o.id); return def && { o: o, def: def, im: decorSprite(def) }; })
+      .filter(function (x) { return x && x.im; });
+    if (!list.length || !F || !imgs || !imgs.base || current.key.indexOf('ph:') === 0) { decorComp.geo = []; return imgs; }
+    var W = imgs.base.naturalWidth || imgs.base.width, H = imgs.base.naturalHeight || imgs.base.height;
+    var geo = list.map(function (x) { return decorGeo(F, x.o, x.def, x.im, W, H); }).sort(function (a, b) { return a.fy - b.fy; });
+    decorComp.geo = geo;
+    var sig = current.key + '|' + W + '|' + geo.map(function (G) { return G.def.id + ':' + G.o.u.toFixed(4) + ':' + G.o.d.toFixed(4); }).join(',');
+    if (decorComp.sig === sig && decorComp.src === imgs) return decorComp.out;
+    var fu = furnitureOf(imgs, W, H);
+    var c = decorComp.base || (decorComp.base = document.createElement('canvas')), m = decorComp.matte || (decorComp.matte = document.createElement('canvas'));
+    if (c.width !== W || c.height !== H) { c.width = m.width = W; c.height = m.height = H; }
+    var g = c.getContext('2d'), mg = m.getContext('2d');
+    g.globalCompositeOperation = 'source-over'; g.drawImage(imgs.base, 0, 0, W, H);
+    mg.globalCompositeOperation = 'source-over'; mg.fillStyle = '#000'; mg.fillRect(0, 0, W, H);
+    if (imgs.matte) mg.drawImage(imgs.matte, 0, 0, W, H);
+    geo.forEach(function (G) {
+      var rx = G.w * (G.def.base || 0.6) * 0.56, ry = Math.max(2, rx * 0.2);
+      // ombre de contact au sol, douce, sous le socle
+      g.save(); g.translate(G.fx, G.fy); g.scale(1, ry / rx);
+      var sh = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+      sh.addColorStop(0, 'rgba(0,0,0,0.55)'); sh.addColorStop(0.55, 'rgba(0,0,0,0.28)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = sh; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
+      drawSprite(g, G.im, G);
+      mg.globalCompositeOperation = 'lighter'; drawSprite(mg, silhouette(G.def, G.im), G); mg.globalCompositeOperation = 'source-over';
+      // derrière un meuble (sa ligne de contact au sol est plus proche de la caméra) : le meuble passe devant
+      if (fu.fg) {
+        var x0 = Math.max(0, Math.floor(G.fx - rx)), x1 = Math.min(W - 1, Math.ceil(G.fx + rx)), behind = false;
+        for (var x = x0; x <= x1; x++) if (fu.front[x] > G.fy + 1) { behind = true; break; }
+        if (behind) {
+          g.save(); g.beginPath(); g.rect(G.x - 4, G.y - 4, G.w + 8, G.h + ry + 8); g.clip(); g.drawImage(fu.fg, 0, 0); g.restore();
+        }
+      }
+    });
+    if (renderer.invalidate) renderer.invalidate();
+    decorComp.sig = sig; decorComp.src = imgs;
+    decorComp.out = { base: c, matte: m, passL: imgs.passL, passR: imgs.passR };
+    return decorComp.out;
+  }
+  // Lumière des lampes allumées, ajoutée à l'image éclairée (mode « screen ») : indépendante des Amaran
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  function blob(g, x, y, rx, ry, stops) {
+    if (rx <= 0 || ry <= 0) return;
+    g.save(); g.translate(x, y); g.scale(1, ry / rx);
+    var gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    stops.forEach(function (st) { gr.addColorStop(st[0], st[1]); });
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  function drawDecorFx(v) {
+    var cw = canvas.width, ch = canvas.height;
+    if (glowCv.width !== cw || glowCv.height !== ch) { glowCv.width = cw; glowCv.height = ch; }
+    var g = glowCv.getContext('2d'); g.clearRect(0, 0, cw, ch);
+    decorComp.geo.forEach(function (G) {
+      var L = G.def.light; if (!L || !G.o.on) return;
+      var S = function (x, y) { return [(x / G.W - (v.cx - v.w / 2)) / v.w * cw, (y / G.H - (v.cy - v.h / 2)) / v.h * ch]; };
+      var k = cw / (v.w * G.W), Hs = G.h * k, col = L.color;
+      if (L.kind === 'shade') {
+        var bx0 = G.mirror ? 1 - L.box[2] : L.box[0], bx1 = G.mirror ? 1 - L.box[0] : L.box[2];
+        var c = S(G.x + (bx0 + bx1) / 2 * G.w, G.y + (L.box[1] + L.box[3]) / 2 * G.h), sw = (bx1 - bx0) * G.w * k, sh = (L.box[3] - L.box[1]) * G.h * k;
+        blob(g, c[0], c[1], sw * 1.9, sw * 1.7, [[0, rgba(col, 0.34)], [0.45, rgba(col, 0.13)], [1, rgba(col, 0)]]);           // halo
+        blob(g, c[0], c[1] - sh * 0.62, sw * 0.62, sw * 0.38, [[0, rgba(col, 0.22)], [1, rgba(col, 0)]]);                    // ouverture du haut
+        blob(g, c[0], c[1], sw * 0.56, sh * 0.62, [[0, 'rgba(255,246,228,0.62)'], [0.75, rgba(col, 0.42)], [1, rgba(col, 0)]]); // abat-jour diffusant
+        var f = S(G.fx, G.fy);
+        blob(g, f[0], f[1], sw * 1.5, sw * 0.32, [[0, rgba(col, 0.16)], [1, rgba(col, 0)]]);                                   // lumière au sol
+      } else if (L.kind === 'uplight') {
+        var ax = G.mirror ? 1 - L.at[0] : L.at[0], a = S(G.x + ax * G.w, G.y + L.at[1] * G.h), dir = G.mirror ? 1 : -1;
+        blob(g, a[0] + dir * Hs * 0.16, a[1] - Hs * 0.5, Hs * 0.62, Hs * 0.78, [[0, rgba(col, 0.42)], [0.5, rgba(col, 0.17)], [1, rgba(col, 0)]]); // lumière indirecte (mur, plafond)
+        blob(g, a[0] + dir * Hs * 0.1, a[1] - Hs * 0.3, Hs * 1.25, Hs * 1.1, [[0, rgba(col, 0.1)], [1, rgba(col, 0)]]);      // rebond diffus
+        blob(g, a[0], a[1], Hs * 0.075, Hs * 0.06, [[0, 'rgba(255,248,232,0.85)'], [1, rgba(col, 0)]]);                       // réflecteur
+      }
+    });
+    // poignées de déplacement (boutons transparents posés sur chaque accessoire)
+    var fs = frameSize(), sig = decorComp.geo.map(function (G) { return G.def.id; }).join('|');
+    if (decorLayer._sig !== sig) {
+      decorLayer._sig = sig; decorLayer.innerHTML = '';
+      decorComp.geo.forEach(function (G) { decorLayer.appendChild(decorHandle(G.def.id)); });
+    }
+    decorComp.geo.forEach(function (G, i) {
+      var hd = decorLayer.children[i], x = ((G.x / G.W) - (v.cx - v.w / 2)) / v.w * fs.w, y = ((G.y / G.H) - (v.cy - v.h / 2)) / v.h * fs.h;
+      hd.style.left = x + 'px'; hd.style.top = y + 'px';
+      hd.style.width = (G.w / G.W / v.w * fs.w) + 'px'; hd.style.height = (G.h / G.H / v.h * fs.h) + 'px';
+    });
+  }
+  var decorDrag = null;
+  function decorHandle(id) {
+    var def = decorDef(id);
+    var b = h('button', { type: 'button', class: 'rcfg-decor-h', 'aria-label': def.label + ' : glisser pour déplacer (flèches du clavier)' });
+    function item() { return (cur().decor || []).filter(function (o) { return o.id === id; })[0]; }
+    function moveTo(e) {
+      var o = item(), s = cur(), F = floorOf(visualFor(s)); if (!o || !F) return;
+      var v = viewFor(s), r = frame.getBoundingClientRect();
+      var x = (v.cx - v.w / 2) + (e.clientX - r.left + decorDrag.dx) / r.width * v.w, y = (v.cy - v.h / 2) + (e.clientY - r.top + decorDrag.dy) / r.height * v.h;
+      y = Math.min(y, v.cy + v.h / 2 - 0.015); // le pied reste dans le cadre visible
+      var p = floorPos(F, x, y); o.u = clamp(p.u, 0.03, 0.97); o.d = clamp(p.d, 0.06, 0.92);
+      scheduleRender();
+    }
+    b.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      var G = decorComp.geo.filter(function (x) { return x.def.id === id; })[0]; if (!G) return;
+      e.preventDefault(); e.stopPropagation();
+      var s = cur(), v = viewFor(s), r = frame.getBoundingClientRect();
+      var fx = ((G.fx / G.W) - (v.cx - v.w / 2)) / v.w * r.width + r.left, fy = ((G.fy / G.H) - (v.cy - v.h / 2)) / v.h * r.height + r.top;
+      decorDrag = { id: id, pid: e.pointerId, dx: fx - e.clientX, dy: fy - e.clientY };
+      try { b.setPointerCapture(e.pointerId); } catch (err) {}
+      root.classList.add('is-moving');
+    });
+    b.addEventListener('pointermove', function (e) { if (decorDrag && decorDrag.pid === e.pointerId) moveTo(e); });
+    function end(e) { if (!decorDrag || decorDrag.pid !== e.pointerId) return; decorDrag = null; root.classList.remove('is-moving'); change(); }
+    b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+    b.addEventListener('keydown', function (e) {
+      var d = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.03], ArrowDown: [0, 0.03] }[e.key], o = item();
+      if (!d || !o) return;
+      e.preventDefault(); o.u = clamp(o.u + d[0], 0.03, 0.97); o.d = clamp(o.d + d[1], 0.06, 0.92); change();
+    });
+    return b;
+  }
   function book() {
     state.touched = true; saveNow(); updateBooking();
     if (typeof window.openBooking === 'function') {
@@ -1037,8 +1270,9 @@
   function sync() {
     var s = cur(), av = isAV(), vs = visibleSteps();
     if (vs.indexOf(currentStep) < 0) currentStep = vs[0];
-    var aspect = av ? s.aspect : '16:9';
+    var aspect = av ? s.aspect : '16:9', vm = visualFor(s).meta;
     root.setAttribute('data-aspect', aspect);
+    if (aspect === '16:9' && vm && vm.frame) root.setAttribute('data-frame', vm.frame); else root.removeAttribute('data-frame');
     root.setAttribute('data-session', state.session);
 
     // Étapes visibles et numérotation
@@ -1066,7 +1300,7 @@
 
     // Audio
     var st = standOf(s), standChoice = standsFor(s).length > 1;
-    micSeg.set(s.mics);
+    micSeg.set(s.mics, function (n) { return n <= maxMicsOf(s); });
     micNote.textContent = mixLabel(AUD.mics, autoMix(AUD.mics, s.mics)) + (standChoice ? '' : ' · ' + standText(st));
     standSec.hidden = !standChoice;
     standSeg.set(st.id);
@@ -1098,6 +1332,22 @@
     simNote.textContent = sp ? 'Aménagement personnalisé enregistré · ' + wallLabel(sp.wall) + (furn ? ' · ' + furn[1] : '')
       : 'Aménagez librement la pièce (plan, perspectives, mobilier, micros, lumières), puis réservez avec cette configuration.';
     simDrop.hidden = !sp;
+    var dl = s.decor || [];
+    decorBtns.forEach(function (b) { b.setAttribute('aria-pressed', dl.some(function (o) { return o.id === b._id; }) ? 'true' : 'false'); });
+    var ctlSig = dl.map(function (o) { return o.id + (o.on ? '1' : '0'); }).join('|');
+    if (decorCtl._sig !== ctlSig) {
+      decorCtl._sig = ctlSig; decorCtl.innerHTML = '';
+      dl.forEach(function (o) {
+        var def = decorDef(o.id);
+        decorCtl.appendChild(h('div', { class: 'rcfg-decor-row' }, [
+          h('span', { class: 'rcfg-decor-name', text: def.label }),
+          h('button', { type: 'button', class: 'rcfg-decor-on', 'aria-pressed': o.on ? 'true' : 'false', onclick: function () { o.on = !o.on; change(); } },
+            [h('span', { class: 'rcfg-decor-dot' }), o.on ? 'Allumé' : 'Éteint']),
+          h('button', { type: 'button', class: 'rcfg-link rcfg-decor-x', onclick: function () { toggleDecor(o.id); } }, [icon('reset'), 'Retirer'])
+        ]));
+      });
+    }
+    decorHint.hidden = !dl.length;
     var add = addSeatDef(s), dbl = isDouble(s);
     var addMissing = add ? !photoExists(a, s.wall, add.photo) : false;
     addSeatBtn.hidden = !add || (CAT.hideMissing && addMissing && !dbl);
@@ -1239,6 +1489,7 @@
         var rows = [['Audio', describeAudio(s)]];
         rows.push(['Éclairage', display ? lightSummary(s) : FIX.map(function (f) { return describeLight(f, s.lights[f.id]); }).join(' · ')]);
         rows.push(['Cadrage', byId(CAT.angles, angleOf(s)).label + ', ' + s.aspect + (s.zoom > 1.001 ? ', zoom ' + s.zoom.toFixed(2).replace('.', ',') + '×' : '')]);
+        if ((s.decor || []).length) rows.push(['Décoration', decorText(s)]);
         return { title: state.setups.length === 1 ? 'Décor' : 'Décor ' + pad(i + 1), main: wallLabel(s.wall) + ' · ' + furnitureLabel(s), rows: rows };
       });
     }
@@ -1528,16 +1779,18 @@
     col.T = [0, 0, 0];
     if (av) TUBES.forEach(function (f) { var t = lightVec(s.lights[f.id]), k = f.power == null ? 1 : f.power; col.T = col.T.map(function (x, i) { return x + t[i] * k; }); });
     var amb = LIGHTS.ambient, TB = LIGHTS.tube || {}, SH = LIGHTS.shadows || {};
+    var im = withDecor(current.imgs, s);
     renderer.draw({
-      base: current.imgs.base, passL: current.imgs.passL, passR: current.imgs.passR,
+      base: im.base, passL: im.passL, passR: im.passR,
       view: v, on: !av || anyLightOn(s),
       // lumière renvoyée par la pièce : celle des deux Amaran, plus un faible rebond du tube
       amb: { C: [0, 1, 2].map(function (i) { return amb * (col.L[i] + col.R[i]) / 2 + (TB.bounce || 0) * col.T[i]; }), R: refVec.map(function (x) { return amb * x; }) },
-      col: col, ref: { L: refVec, R: refVec }, geo: geo, matte: current.imgs.matte || null,
+      col: col, ref: { L: refVec, R: refVec }, geo: geo, matte: im.matte || null,
       tube: { hem: TB.hem || 0.82, rise: TB.rise || 0.2, width: TB.width || 0.45, floor: TB.floor || 0.03, sheen: (TB.sheen || {})[s.wall] || 0 },
       // Audio Only : photo telle quelle, sans ombres simulées
       shadow: { L: SH.L || { dx: 0.04, dy: 0.008 }, R: SH.R || { dx: -0.04, dy: 0.008 }, soft: SH.soft || 0.006, strength: av ? (SH.strength || 0) : 0 }
     });
+    drawDecorFx(v);
     snapThumb(s);
     if (!toastTimer) drawTag();
   }

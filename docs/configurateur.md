@@ -58,7 +58,7 @@ Fonds : Black Wall, Grey Wall et White Wall (sans supplément). White Wall : sep
 
 Mobilier de référence, quel que soit le fond : table blanche **à pieds argentés**, chaise grise **avec coussin gris foncé**. Les variantes écartées (pieds blancs, chaise sans coussin) restent dans `studio-sources/` et ne sont pas publiées.
 
-« Deux fauteuils capitonnés » (`addSeat` du fauteuil capitonné) n'est proposé qu'une fois sa photo déclarée dans `photos` : il apparaît alors automatiquement.
+« 2 Taupe Sofas » (`addSeat` du Taupe Sofa) n'est proposé qu'une fois sa photo déclarée dans `photos` : il apparaît alors automatiquement.
 
 ## Ajouter une photo
 
@@ -146,9 +146,23 @@ Les réglages sont mémorisés dans le navigateur du visiteur (clé `roomcast.st
 
 L'aperçu reste au centre : une fiche « plateau » posée sur l'image résume les choix en direct (fond, mobilier, micros, ambiance) et fait briller l'élément qui vient de changer. Les étapes franchies sont cochées. Sur smartphone, l'aperçu reste épinglé sous le menu pendant les réglages.
 
-## Canapé 3 places et lit gris
+## Nomenclature du mobilier
 
-Deux décors photographiés supplémentaires (rubrique « Choose my seat ») : `Canapé 3 places` (canapé capitonné gris, 3 places) et `Lit gris` (180 × 200 cm, 2 places). Six photos validées, utilisées telles quelles (`face/<fond>__canape-gris.webp`, `face/<fond>__lit-gris.jpg`), chacune avec son masque d'éclairage `__matte.png`. Leur cadrage d'origine (presque carré) est affiché en 16:9 comme les autres visuels ; le client peut recadrer à l'étape Framing.
+Noms affichés partout (configurateur, simulateur, récapitulatifs, réservations, emails, administration) : Ivory Seat, Taupe Sofa, Taupe Duo, Grey Sofa, Black Sofa, Graphite Sofa, Graphite Chair, Ice Chair, White Desk, Grey Bed, Black Table, White Table, Black Floor Lamp, Wood Floor Lamp. Les identifiants internes (`fauteuil-capitonne`, `canape-gris`, `lit-gris` ; dans le simulateur `Velvet Seat`, `Canapé 3 places`, `Canapé`, `Canapé IKEA 2 places`, `Table noire`, `Table blanche`, `Lit 180 × 200 cm`) restent inchangés pour que les configurations déjà enregistrées se rouvrent ; seule la fonction `label()` du simulateur et les `label` de `studio.config.js` changent.
+
+## Grey Sofa et Grey Bed
+
+Deux décors photographiés (rubrique « Choose my seat ») : `Grey Sofa` (canapé capitonné gris, 3 places, jusqu'à 3 micros) et `Grey Bed` (180 × 200 cm, 2 places, `maxMics: 2`). Six photos validées, utilisées telles quelles (`face/<fond>__canape-gris.webp`, `face/<fond>__lit-gris.jpg`), chacune avec son masque d'éclairage `__matte.png`. Le Grey Bed est affiché dans un conteneur 4:3 (`frame: '4:3'`) au lieu du 16:9, pour montrer le lit entier (tête de lit et espace au-dessus, pied du lit) sans déformer ni retoucher la photo ; cadrage identique sur les trois fonds.
+
+## Choose My Decor
+
+Rubrique de l'étape Setup (Creator Session) : accessoires détourés posés dans la photo du setup choisi, déclarés dans `decor.items` de `studio.config.js` (aujourd'hui Black Floor Lamp — IKEA SKURUP — et Wood Floor Lamp — IKEA LAUTERS). Le client clique une vignette pour ajouter l'accessoire, le glisse au sol (souris ou doigt ; seul l'accessoire capte le geste, la page continue de défiler ailleurs ; flèches du clavier), l'allume ou l'éteint, le retire. Les accessoires suivent le changement de setup ou de fond.
+
+- Position enregistrée relativement au sol visible de la photo (`u` gauche → droite, `d` mur du fond → premier plan), indépendante de la taille d'écran ; la taille suit la profondeur grâce aux calibrations `floors` (une par famille de cadrage : pièce, pièce White Wall, Grey Sofa, Grey Bed).
+- Rendu : le détourage est composé dans la photo avant le ré-éclairage (il reçoit les Amaran et le tube RGB), avec une ombre de contact au sol ; il masque le tube RGB (canal bleu du masque) ; placé derrière un meuble, le meuble repasse devant. Lampe allumée : lumière indirecte vers le haut (SKURUP), abat-jour diffusant, halo et lumière au sol (LAUTERS).
+- Récapitulatif et réservation : ligne « Décoration » (nom, allumé/éteint, gauche/centre/droite, profondeur, position du pied en % du visuel).
+- Ajouter une plante ou une table d'appoint : un détourage `decor/<id>.webp`, une vignette, une entrée dans `decor.items` (sans `light`).
+- Visuels : photos produit IKEA téléchargées, détourées et hébergées dans `configurator/img/decor/`.
 
 ## ROOMCAST Space Simulator
 
@@ -157,5 +171,5 @@ Page `simulateur/` : fichier validé `ROOMCAST_Version_Validee.html`, inchangé 
 - le bloc « BOOK MY SESSION » propose « Réserver maintenant » : la configuration validée (plan JSON, fond, récapitulatif, points à vérifier) est transmise au site (`localStorage` `roomcast-space-handoff`) ;
 - paramètres d'ouverture : `wall=` (fond de départ), `reprendre=1` (aménagement déjà transmis).
 
-Depuis le configurateur (Creator Session, étape Setup, rubrique « Space Simulator »), le simulateur s'ouvre en plein écran. À la validation, la réservation s'ouvre avec l'aménagement à la place du décor photographié (aucun supplément) ; le nombre de micros suit le simulateur. Choisir ensuite un décor photographié retire l'aménagement. Le plan complet est enregistré avec la réservation (`layout`) et téléchargeable dans l'administration, puis réimportable dans le simulateur (My Configuration › Importer JSON).
+Depuis le configurateur (Creator Session, étape Setup, rubrique « Space Simulator »), le simulateur s'ouvre en plein écran. À la validation, la réservation s'ouvre avec l'aménagement à la place du décor photographié (aucun supplément) ; le nombre de micros suit le simulateur. Choisir ensuite un décor photographié retire l'aménagement. Le simulateur propose aussi Taupe Duo et les deux lampadaires (1 de chaque, orientables, allumés ou éteints ; l'état est enregistré dans le plan et repris à l'import). Le plan complet est enregistré avec la réservation (`layout`) et téléchargeable dans l'administration, puis réimportable dans le simulateur (My Configuration › Importer JSON).
 

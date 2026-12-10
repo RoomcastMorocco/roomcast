@@ -89,6 +89,34 @@ window.ROOMCAST_STUDIO = {
      photo : nom du visuel ; places : personnes assises (sert au nombre
      de micros proposé) ; addSeat : visuel avec une assise de plus,
      proposé seulement quand ce visuel existe. Aucune marque de mobilier. */
+  /* ── DÉCOR (Choose My Decor) ──
+     Accessoires détourés (fond transparent) posés dans la photo du setup choisi, sans photo
+     par combinaison : le client les ajoute, les déplace au sol, les allume ou les retire.
+     file : détourage ; heightCm : hauteur réelle ; foot : point posé au sol (fractions de l'image) ;
+     faceCenter : tourné vers le centre de la pièce (miroir) ; light : rendu une fois allumé.
+     Évolutif : une plante ou une table d'appoint s'ajouteraient ici (light absent). */
+  decor: {
+    title: 'Choose My Decor',
+    items: [
+      { id: 'skurup', label: 'Black Floor Lamp', detail: 'IKEA SKURUP · noir', file: 'decor/skurup.webp', thumb: 'decor/skurup-vignette.webp',
+        heightCm: 126, foot: [0.63, 0.968], base: 0.73, faceCenter: true,
+        light: { kind: 'uplight', at: [0.15, 0.12], color: [255, 205, 150] } },
+      { id: 'lauters', label: 'Wood Floor Lamp', detail: 'IKEA LAUTERS · frêne et blanc', file: 'decor/lauters.webp', thumb: 'decor/lauters-vignette.webp',
+        heightCm: 147, foot: [0.553, 0.965], base: 0.95,
+        light: { kind: 'shade', box: [0.17, 0.0, 0.935, 0.205], color: [255, 214, 168] } }
+    ],
+    start: { skurup: { u: 0.12, d: 0.18 }, lauters: { u: 0.88, d: 0.18 } }
+  },
+  /* Sol visible de chaque cadrage (fractions de l'image) : ligne du mur du fond (wall), bords du sol
+     au mur (back) et en bas de l'image (front), échelle en hauteur d'image par cm au mur (sWall),
+     distance au point de fuite (depth) : la taille des accessoires suit la profondeur. */
+  floors: {
+    room: { wall: 0.8378, back: [0.0775, 0.924], front: [0, 1], sWall: 0.004189, depth: 1.144 },
+    roomWhite: { wall: 0.8191, back: [0.0807, 0.9199], front: [0, 1], sWall: 0.004011, depth: 1.0957 },
+    sofa: { wall: 0.6463, back: [0.0595, 0.9437], front: [0, 1], sWall: 0.003171, depth: 0.8642 },
+    bed: { wall: 0.6279, back: [0.0687, 0.9246], front: [0, 1], sWall: 0.003076, depth: 0.8399 }
+  },
+
   setupGroups: [
     { id: 'seat', title: 'Choose my seat' },
     { id: 'desk', title: 'Choose my desk' }
@@ -96,10 +124,10 @@ window.ROOMCAST_STUDIO = {
   setups: [
     { id: 'libre', label: 'Espace vide', photo: 'vide', places: 0 },
     { id: 'fauteuil-blanc', group: 'seat', label: 'Ivory Seat', photo: 'fauteuil-blanc', places: 1 },
-    { id: 'fauteuil-capitonne', group: 'seat', label: 'Velvet Seat', photo: 'fauteuil-taupe', places: 1,
-      addSeat: { photo: 'fauteuil-taupe-2', label: 'Deux fauteuils capitonnés' } },
-    { id: 'canape-gris', group: 'seat', label: 'Canapé 3 places', photo: 'canape-gris', places: 3 },
-    { id: 'lit-gris', group: 'seat', label: 'Lit gris', photo: 'lit-gris', places: 2 },
+    { id: 'fauteuil-capitonne', group: 'seat', label: 'Taupe Sofa', photo: 'fauteuil-taupe', places: 1,
+      addSeat: { photo: 'fauteuil-taupe-2', label: '2 Taupe Sofas' } },
+    { id: 'canape-gris', group: 'seat', label: 'Grey Sofa', photo: 'canape-gris', places: 3 },
+    { id: 'lit-gris', group: 'seat', label: 'Grey Bed', photo: 'lit-gris', places: 2, maxMics: 2 },
     { id: 'desk', group: 'desk', label: 'White Desk', short: 'White Desk', photo: 'table', places: 0 },
     { id: 'desk-grise', group: 'desk', label: 'White Desk + Graphite Chair', short: '+ Graphite Chair', photo: 'table-chaise-grise', places: 1 },
     { id: 'desk-transparente', group: 'desk', label: 'White Desk + Ice Chair', short: '+ Ice Chair', photo: 'table-transparente-1', places: 1 },
@@ -220,14 +248,14 @@ window.ROOMCAST_STUDIO = {
     'face/white/table-transparente-2': { src: 'face/white__table-transparente-2.webp', matte: 'face/white__table-transparente-2__matte.png' },
     'face/white/fauteuil-blanc': { src: 'face/white__fauteuil-blanc.webp', matte: 'face/white__fauteuil-blanc__matte.png' },
     'face/white/fauteuil-taupe': { src: 'face/white__fauteuil-taupe.webp', matte: 'face/white__fauteuil-taupe__matte.png' },
-    // Canapé 3 places et lit gris : photos validées fournies pour chaque fond, utilisées telles quelles
+    // Grey Sofa et Grey Bed : photos validées fournies pour chaque fond, utilisées telles quelles
     // (cadrage propre à ces photos), avec leur masque d'éclairage (rouge = mur ou rideau, vert = mobilier)
-    'face/black/canape-gris': { src: 'face/black__canape-gris.webp', matte: 'face/black__canape-gris__matte.png' },
-    'face/grey/canape-gris': { src: 'face/grey__canape-gris.webp', matte: 'face/grey__canape-gris__matte.png' },
-    'face/white/canape-gris': { src: 'face/white__canape-gris.webp', matte: 'face/white__canape-gris__matte.png' },
-    'face/black/lit-gris': { src: 'face/black__lit-gris.jpg', matte: 'face/black__lit-gris__matte.png' },
-    'face/grey/lit-gris': { src: 'face/grey__lit-gris.jpg', matte: 'face/grey__lit-gris__matte.png' },
-    'face/white/lit-gris': { src: 'face/white__lit-gris.jpg', matte: 'face/white__lit-gris__matte.png' }
+    'face/black/canape-gris': { src: 'face/black__canape-gris.webp', matte: 'face/black__canape-gris__matte.png', floor: 'sofa' },
+    'face/grey/canape-gris': { src: 'face/grey__canape-gris.webp', matte: 'face/grey__canape-gris__matte.png', floor: 'sofa' },
+    'face/white/canape-gris': { src: 'face/white__canape-gris.webp', matte: 'face/white__canape-gris__matte.png', floor: 'sofa' },
+    'face/black/lit-gris': { src: 'face/black__lit-gris.jpg', matte: 'face/black__lit-gris__matte.png', frame: '4:3', floor: 'bed' },
+    'face/grey/lit-gris': { src: 'face/grey__lit-gris.jpg', matte: 'face/grey__lit-gris__matte.png', frame: '4:3', floor: 'bed' },
+    'face/white/lit-gris': { src: 'face/white__lit-gris.jpg', matte: 'face/white__lit-gris__matte.png', frame: '4:3', floor: 'bed' }
   },
 
   /* ── CALQUES DE MOBILIER ──
