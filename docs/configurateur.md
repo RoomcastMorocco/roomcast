@@ -54,7 +54,7 @@ Uniquement des configurations photographiées (`setups`), en deux rubriques (`se
 - **Choose my seat** : Fauteuil blanc cassé, Fauteuil capitonné.
 - **Choose my desk** : Table blanche seule ; Table blanche + chaise grise ; Table blanche + une chaise transparente ; Table blanche + deux chaises transparentes.
 
-Fonds : Black Wall et Grey Wall uniquement. Aucune marque de mobilier n'apparaît, ni dans l'interface ni dans les noms de fichiers.
+Fonds : Black Wall, Grey Wall et White Wall (sans supplément). White Wall : sept photos complètes `face/white__*.webp` (sans perte) partageant exactement la même pièce que le visuel validé White Desk + Graphite Chair, chacune avec son masque d'éclairage `__matte.png` (rouge = mur, vert = mobilier). Aucune marque de mobilier n'apparaît, ni dans l'interface ni dans les noms de fichiers.
 
 Mobilier de référence, quel que soit le fond : table blanche **à pieds argentés**, chaise grise **avec coussin gris foncé**. Les variantes écartées (pieds blancs, chaise sans coussin) restent dans `studio-sources/` et ne sont pas publiées.
 

@@ -144,7 +144,8 @@ export function clientMail(b, T) {
   const m = render([
     'Bonjour ' + b.nom + ',',
     'Nous avons bien reçu votre demande de réservation #' + b.ref + '.',
-    'Votre réservation sera confirmée après validation par notre équipe et règlement de l’acompte de 50 % (' + money(T, b.deposit) + '). Le solde (' + money(T, b.balance) + ') est réglé sur place.'
+    'Votre réservation sera confirmée après validation par notre équipe et règlement de l’acompte de 50 % (' + money(T, b.deposit) + '). Le solde (' + money(T, b.balance) + ') est réglé sur place.',
+    'Le studio et son équipement sont mis à votre disposition : vous créez vos contenus en toute autonomie.'
   ], sections(b, T, false), ['L’équipe ROOMCAST', MAIL_TO()]);
   return { to: b.email, replyTo: MAIL_TO(), subject: (b.test ? '[TEST] ' : '') + 'ROOMCAST — Votre demande de réservation #' + b.ref, ...m };
 }

@@ -32,8 +32,8 @@ window.ROOMCAST_STUDIO = {
 
   /* ── 01 — SESSION ── */
   sessions: [
-    { id: 'audio', label: 'Audio Only',    detail: 'Enregistrement audio professionnel, configuration standard' },
-    { id: 'av',    label: 'Audio & Video', detail: 'Enregistrement audio et vidéo, espace entièrement personnalisable' }
+    { id: 'audio', label: 'Audio Session',   detail: 'Espace équipé pour l’audio, configuration standard' },
+    { id: 'av',    label: 'Creator Session', detail: 'Espace entièrement configurable pour l’audio et la vidéo' }
   ],
 
   /* ── 02 — AUDIO ──
@@ -67,7 +67,7 @@ window.ROOMCAST_STUDIO = {
   /* ── 03 — CAMÉRA (Audio & Video uniquement) ── */
   cameras: [
     { id: 'byoc',   label: 'Bring Your Own Camera', detail: 'J’apporte ma caméra' },
-    { id: 'osmo',   label: 'DJI Osmo Pocket 3',     detail: 'Smart Video 4K fournie par ROOMCAST', card: true }
+    { id: 'osmo',   label: 'DJI Osmo Pocket 3',     detail: 'Mise à disposition par ROOMCAST', card: true }
   ],
   /* Question affichée pour les caméras marquées card: true */
   cameraCard: [
@@ -78,7 +78,8 @@ window.ROOMCAST_STUDIO = {
   /* ── 04 — FOND ── */
   walls: [
     { id: 'black', label: 'Black Wall', detail: 'Rideaux noirs', tone: '#0d0d0d' },
-    { id: 'grey',  label: 'Grey Wall',  detail: 'Rideaux gris',  tone: '#4a4a4a' }
+    { id: 'grey',  label: 'Grey Wall',  detail: 'Rideaux gris',  tone: '#4a4a4a' },
+    { id: 'white', label: 'White Wall', detail: 'Mur blanc',     tone: '#d6d4d6' }
   ],
 
   /* ── 05 — MOBILIER ──
@@ -145,7 +146,7 @@ window.ROOMCAST_STUDIO = {
        Le rideau noir absorbe la lumière, le gris la renvoie : la photo de chaque rideau fait la différence. */
     tube: { hem: 0.82, rise: 0.12, width: 0.45, floor: 0.025, bounce: 0.006,
             /* reflet propre au tissu : le velours noir absorbe mais garde un léger reflet coloré */
-            sheen: { black: 0.16, grey: 0 } },
+            sheen: { black: 0.16, grey: 0, white: 0 } },
     /* Lumière renvoyée par la pièce (murs, plafond), en part de celle des sources :
        toutes les sources éteintes → pièce entièrement noire */
     ambient: 0.22
@@ -207,7 +208,16 @@ window.ROOMCAST_STUDIO = {
     'face/grey/fauteuil-blanc': { base: 'face/grey__vide', layers: ['fauteuil-blanc'] },
     'face/black/fauteuil-blanc': { base: 'face/grey__vide', layers: ['rideau-noir', 'fauteuil-blanc'] },
     'face/grey/fauteuil-taupe': { base: 'face/grey__vide', layers: ['fauteuil-taupe'] },
-    'face/black/fauteuil-taupe': { base: 'face/grey__vide', layers: ['rideau-noir', 'fauteuil-taupe'] }
+    'face/black/fauteuil-taupe': { base: 'face/grey__vide', layers: ['rideau-noir', 'fauteuil-taupe'] },
+    // White Wall : une seule pièce pour les sept configurations, celle du visuel validé White Desk + Graphite Chair ;
+    // seul le mobilier change (fichiers exacts, sans perte, avec leur masque d'éclairage)
+    'face/white/vide': { src: 'face/white__vide.webp', matte: 'face/white__vide__matte.png' },
+    'face/white/table': { src: 'face/white__table.webp', matte: 'face/white__table__matte.png' },
+    'face/white/table-chaise-grise': { src: 'face/white__table-chaise-grise.webp', matte: 'face/white__table-chaise-grise__matte.png' },
+    'face/white/table-transparente-1': { src: 'face/white__table-transparente-1.webp', matte: 'face/white__table-transparente-1__matte.png' },
+    'face/white/table-transparente-2': { src: 'face/white__table-transparente-2.webp', matte: 'face/white__table-transparente-2__matte.png' },
+    'face/white/fauteuil-blanc': { src: 'face/white__fauteuil-blanc.webp', matte: 'face/white__fauteuil-blanc__matte.png' },
+    'face/white/fauteuil-taupe': { src: 'face/white__fauteuil-taupe.webp', matte: 'face/white__fauteuil-taupe__matte.png' }
   },
 
   /* ── CALQUES DE MOBILIER ──

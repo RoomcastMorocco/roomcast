@@ -118,7 +118,8 @@
   });
   if (!ANGLES.length) ANGLES = [CAT.angles[0]];
   function photoExists(angle, wall, photo) { return !!CAT.photos[angle + '/' + wall + '/' + photo]; }
-  function photoFile(angle, wall, photo) { return angle + '/' + wall + '__' + photo; }
+  // Photo livrée telle quelle (meta.src : fichier exact, jamais recompressé) ou visuel standard décliné en largeurs
+  function photoFile(angle, wall, photo) { var m = CAT.photos[angle + '/' + wall + '/' + photo]; return m && m.src ? m.src : angle + '/' + wall + '__' + photo; }
   function setupDef(s) { return byId(CAT.setups, s.setup) || CAT.setups[0]; }
   function seatDef(s) { var d = setupDef(s); return d.seats ? (byId(d.seats, s.seatBy[d.id]) || d.seats[0]) : null; }
   function visualKnown(wall, photo) {
@@ -493,7 +494,7 @@
     return im;
   }
   function setImg(im, file) {
-    var src = file ? CAT.imageBase + file + '-' + (CAT.imageWidths || [1280])[0] + '.avif' : '';
+    var src = file ? CAT.imageBase + file + (/\.\w+$/.test(file) ? '' : '-' + (CAT.imageWidths || [1280])[0] + '.avif') : '';
     if (im._file === file) return;
     im._file = file; im.style.visibility = file ? '' : 'hidden';
     if (file) im.src = src; else im.removeAttribute('src');
@@ -1383,6 +1384,16 @@
   function ensureImages() {
     var s = cur(), v = visualFor(s);
     if (!v.file) { if (current.key !== 'ph:' + s.wall) swap('ph:' + s.wall, 0, { base: placeholder(s.wall) }); return Promise.resolve(); }
+    if (v.meta && v.meta.src) {
+      // photo complète fournie : affichée à sa taille d'origine ; son masque d'éclairage
+      // (rouge = mur, vert = mobilier) guide le tube RGB et les ombres comme pour les calques
+      if (current.key === v.meta.src) return Promise.resolve();
+      var tk = ++loadToken;
+      return Promise.all([loadOne(CAT.imageBase + v.meta.src),
+        v.meta.matte ? loadOne(CAT.imageBase + v.meta.matte).catch(function () { return null; }) : Promise.resolve(null)])
+        .then(function (r) { if (tk === loadToken) swap(v.meta.src, Infinity, { base: r[0], matte: r[1] }); },
+          function () { if (tk !== loadToken) return; swap('ph:' + s.wall, 0, { base: placeholder(s.wall) }); pending.hidden = false; });
+    }
     var width = pickWidth(neededWidth()), passes = !!(v.meta && v.meta.passes);
     var key = v.file + (passes ? '+passes' : '');
     if (current.key === key && current.width >= width) return Promise.resolve();
@@ -1607,6 +1618,7 @@
       var p = k.split('/');
       if (p[0] !== a) return;
       var stem = CAT.imageBase + photoFile(p[0], p[1], p[2]);
+      if (CAT.photos[k].src) { loadOne(stem).catch(function () {}); return; }   // photo fournie : fichier unique
       if (CAT.photos[k].passes) ['__off-', '__L-', '__R-'].forEach(function (x) { loadImage(stem + x + width).catch(function () {}); });
       else if (CAT.photos[k].layers) CAT.photos[k].layers.forEach(function (id) {
         layerJobs(p[0], id, width).forEach(function (j) { j.catch(function () {}); });

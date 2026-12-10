@@ -13,8 +13,8 @@ window.ROOMCAST_TARIFS = {
     { heures: 8, label: 'Journée complète — 8 h' }
   ],
   formules: {
-    audio: { label: 'Audio Only',    prix: { 1: 200, 2: 400, 4: 600,  8: 1000 } },
-    av:    { label: 'Audio & Video', prix: { 1: 300, 2: 600, 4: 1000, 8: 1500 } }
+    audio: { label: 'Audio Session', prix: { 1: 200, 2: 400, 4: 600,  8: 1000 } },
+    av:    { label: 'Creator Session', prix: { 1: 300, 2: 600, 4: 1000, 8: 1500 } }
   }
 };
 
