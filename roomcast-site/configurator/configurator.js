@@ -176,8 +176,8 @@
     if (isFinite(r.saturation)) l.saturation = clamp(Math.round(r.saturation), 0, 100);
     return l;
   }
-  /* Décor (Choose My Decor) : accessoires détourés posés au sol dans la photo.
-     Position mémorisée relativement au sol visible du visuel : u (gauche → droite), d (mur du fond → premier plan) */
+  /* Décor (Choose My Decor) : accessoires détourés posés dans la photo, au fond du décor,
+     à gauche ou à droite (side 'L' / 'R') ; un seul accessoire par côté */
   var DEC = CAT.decor || { items: [] }, FLOORS = CAT.floors || {};
   function decorDef(id) { return byId(DEC.items, id); }
   function cleanDecor(raw) {
@@ -185,8 +185,11 @@
     (Array.isArray(raw) ? raw : []).forEach(function (o) {
       if (!o || !decorDef(o.id) || seen[o.id]) return;
       seen[o.id] = 1;
-      out.push({ id: o.id, u: isFinite(o.u) ? clamp(+o.u, 0, 1) : 0.5, d: isFinite(o.d) ? clamp(+o.d, 0, 1) : 0.2, on: o.on !== false });
+      var side = o.side === 'L' || o.side === 'R' ? o.side : (isFinite(o.u) ? (+o.u < 0.5 ? 'L' : 'R') : decorDef(o.id).side || 'L');
+      out.push({ id: o.id, side: side, on: o.on !== false });
     });
+    out = out.slice(0, 2);
+    if (out.length === 2 && out[0].side === out[1].side) out[1].side = out[0].side === 'L' ? 'R' : 'L';
     return out;
   }
   function baseSetup() {
@@ -614,8 +617,7 @@
   var specEl = h('div', { class: 'rcfg-spec', 'aria-hidden': 'true' });
   var caption = h('p', { class: 'rcfg-caption', text: 'Simulation indicative' });
   var glowCv = h('canvas', { class: 'rcfg-glow', 'aria-hidden': 'true' });
-  var decorLayer = h('div', { class: 'rcfg-decor-layer' });
-  var frame = h('div', { class: 'rcfg-frame' }, [canvas, glowCv, fade, decorLayer, pending, tag, caption, specEl, gesture, h('div', { class: 'rcfg-tools' }, [stageReset])]);
+  var frame = h('div', { class: 'rcfg-frame' }, [canvas, glowCv, fade, pending, tag, caption, specEl, gesture, h('div', { class: 'rcfg-tools' }, [stageReset])]);
   var live = h('div', { class: 'rcfg-sr', 'aria-live': 'polite' });
   var stage = h('div', { class: 'rcfg-stage', role: 'img' }, [frame, live]);
 
@@ -712,8 +714,7 @@
     b._id = def.id; decorCards.appendChild(b); return b;
   });
   var decorCtl = h('div', { class: 'rcfg-decor-ctl' });
-  var decorHint = h('p', { class: 'rcfg-note', text: 'Glissez un lampadaire dans l’aperçu pour le placer.' });
-  var decorSec = section(DEC.title || 'Choose My Decor', [decorCards, decorCtl, decorHint]);
+  var decorSec = section(DEC.title || 'Choose My Decor', [decorCards, decorCtl]);
   if (DEC.items.length) panes.setup.appendChild(decorSec);
   var simLbl = h('span', {}), simNote = h('p', { class: 'rcfg-note' });
   var simBtn = h('button', { class: 'rcfg-addseat rcfg-sim-open', type: 'button', onclick: function () { openSim(); } },
@@ -888,15 +889,33 @@
     clearTimeout(sessionTimer);
     sessionTimer = setTimeout(function () { if (currentStep === 'session') go('audio'); }, 220);
   }
+  var LKEYS = ['on', 'intensity', 'kelvin', 'hue', 'saturation'];
+  // « Les deux » : réglage commun. Si les deux Amaran diffèrent, le premier réglage fait dans « Les deux »
+  // les aligne sur le projecteur de référence (affiché), puis l'applique aux deux : l'affichage reste exact.
   function setLight(k, v) {
-    var s = cur(), ids = fx === 'both' ? AMA.map(function (f) { return f.id; }) : [fx];
-    ids.forEach(function (id) {
-      var l = s.lights[id]; l[k] = v;
+    var s = cur();
+    if (fx === 'both') {
+      var ref = fxLight();
+      if (k === 'on') v = !AMA.every(function (f) { return s.lights[f.id].on; }); // mixte ou éteints → tout allumer
+      AMA.forEach(function (f) {
+        var l = s.lights[f.id];
+        if (k !== 'on') LKEYS.forEach(function (x) { l[x] = ref[x]; });
+        l[k] = v;
+        if (k !== 'on') l.on = true;
+      });
+    } else {
+      var l = s.lights[fx]; l[k] = v;
       if (k !== 'on' && !l.on) l.on = true;
-    });
+    }
     change();
   }
-  function fxLight() { return cur().lights[fx === 'both' ? AMA[0].id : fx]; }
+  // projecteur de référence affiché : en « Les deux », le premier allumé (sinon le gauche)
+  function fxLight() {
+    var s = cur();
+    if (fx !== 'both') return s.lights[fx];
+    var on = AMA.filter(function (f) { return s.lights[f.id].on; })[0];
+    return s.lights[(on || AMA[0]).id];
+  }
   var lastOn = null;
   function toggleAllLights() {
     var s = cur();
@@ -1018,16 +1037,25 @@
     var s = cur(), dl = s.decor || (s.decor = []), i = -1;
     dl.forEach(function (o, k) { if (o.id === id) i = k; });
     if (i >= 0) dl.splice(i, 1);
-    else { var st = (DEC.start || {})[id] || { u: 0.5, d: 0.2 }; dl.push({ id: id, u: st.u, d: st.d, on: true }); }
+    else if (dl.length < 2) {
+      // côté préféré de l'accessoire ; s'il est occupé, le côté opposé
+      var want = decorDef(id).side || 'L', taken = dl.some(function (o) { return o.side === want; });
+      dl.push({ id: id, side: taken ? (want === 'L' ? 'R' : 'L') : want, on: true });
+    }
+    change();
+  }
+  // changer de côté : l'autre accessoire éventuel passe du côté libéré
+  function switchSide(id) {
+    var dl = cur().decor || [], o = dl.filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    var to = o.side === 'L' ? 'R' : 'L';
+    dl.forEach(function (x) { if (x !== o && x.side === to) x.side = o.side; });
+    o.side = to;
     change();
   }
   function decorText(s) {
-    var F = floorOf(visualFor(s));
-    return (s.decor || []).map(function (o) {
-      var t = [o.on ? 'allumé' : 'éteint', o.u < 0.4 ? 'à gauche' : o.u > 0.6 ? 'à droite' : 'au centre',
-        o.d < 0.34 ? 'près du mur du fond' : o.d < 0.67 ? 'à mi-profondeur' : 'au premier plan'];
-      if (F) { var p = floorPoint(F, clamp(o.u, 0.03, 0.97), clamp(o.d, 0.06, 0.92)); t.push('pied à ' + Math.round(p.x * 100) + ' % × ' + Math.round(p.y * 100) + ' % du visuel'); }
-      return decorDef(o.id).label + ' (' + t.join(', ') + ')';
+    return (s.decor || []).slice().sort(function (a, b) { return a.side === 'L' ? -1 : 1; }).map(function (o) {
+      return decorDef(o.id).label + ' (' + (o.side === 'L' ? 'au fond à gauche' : 'au fond à droite') + ', ' + (o.on ? 'allumé' : 'éteint') + ')';
     }).join(' ; ');
   }
   function floorOf(v) { // v = visualFor(s)
@@ -1039,10 +1067,6 @@
   function floorPoint(F, u, d) {
     var l = F.back[0] + (F.front[0] - F.back[0]) * d, r = F.back[1] + (F.front[1] - F.back[1]) * d;
     return { x: l + (r - l) * u, y: F.wall + (1 - F.wall) * d };
-  }
-  function floorPos(F, x, y) {
-    var d = clamp((y - F.wall) / (1 - F.wall), 0, 1), l = F.back[0] + (F.front[0] - F.back[0]) * d, r = F.back[1] + (F.front[1] - F.back[1]) * d;
-    return { u: clamp((x - l) / (r - l), 0, 1), d: d };
   }
   function cmAt(F, y) { return F.sWall * (y - F.wall + F.depth) / F.depth; } // fraction de hauteur d'image par cm
   var spriteImg = {}, spriteReq = {}, silCache = {};
@@ -1087,7 +1111,7 @@
     return (imgs._furn = res);
   }
   function decorGeo(F, o, def, im, W, H) {
-    var p = floorPoint(F, clamp(o.u, 0.03, 0.97), clamp(o.d, 0.06, 0.92));
+    var sp = F.spot || [0.1, 0.08], p = floorPoint(F, o.side === 'L' ? sp[0] : 1 - sp[0], sp[1]);
     var hPx = def.heightCm * cmAt(F, p.y) * H, wPx = im.naturalWidth * hPx / im.naturalHeight;
     var mirror = !!(def.faceCenter && p.x < 0.5), fx = mirror ? 1 - def.foot[0] : def.foot[0];
     return { def: def, o: o, im: im, mirror: mirror, x: p.x * W - fx * wPx, y: p.y * H - def.foot[1] * hPx, w: wPx, h: hPx, fx: p.x * W, fy: p.y * H, W: W, H: H, F: F };
@@ -1098,6 +1122,27 @@
     else g.drawImage(im, G.x, G.y, G.w, G.h);
     g.restore();
   }
+  // ombre douce : silhouette noire réduite puis floutée par échantillonnage (identique dans tous les navigateurs)
+  var softCache = {};
+  function softShadow(G) {
+    var k = G.def.id + (G.mirror ? ':m' : '');
+    if (softCache[k]) return softCache[k];
+    var sil = silhouette(G.def, G.im), sc = 0.25, pad = Math.max(6, Math.round(sil.width * sc * 0.14));
+    var tw = Math.round(sil.width * sc) + 2 * pad, th = Math.round(sil.height * sc) + 2 * pad;
+    function cv() { var c = document.createElement('canvas'); c.width = tw; c.height = th; return c; }
+    var a = cv(), ag = a.getContext('2d');
+    ag.save(); if (G.mirror) { ag.translate(tw, 0); ag.scale(-1, 1); }
+    ag.drawImage(sil, pad, pad, tw - 2 * pad, th - 2 * pad); ag.restore();
+    ag.globalCompositeOperation = 'source-in'; ag.fillStyle = '#000'; ag.fillRect(0, 0, tw, th);
+    function blur(src, r) {
+      var d = cv(), dg = d.getContext('2d'), n = 16;
+      dg.globalAlpha = 0.13;
+      for (var q = 0; q < n; q++) { var an = q / n * Math.PI * 2, rr = r * (q % 2 ? 1 : 0.5); dg.drawImage(src, Math.cos(an) * rr, Math.sin(an) * rr); }
+      return d;
+    }
+    var out = blur(blur(a, pad * 0.8), pad * 0.35);
+    return (softCache[k] = { cv: out, pad: pad, sc: sc, sw: sil.width });
+  }
   var decorComp = { sig: null, out: null, geo: [], base: null, matte: null };
   function withDecor(imgs, s) {
     var dl = isAV() ? (s.decor || []) : [], F = floorOf(visualFor(s));
@@ -1107,7 +1152,7 @@
     var W = imgs.base.naturalWidth || imgs.base.width, H = imgs.base.naturalHeight || imgs.base.height;
     var geo = list.map(function (x) { return decorGeo(F, x.o, x.def, x.im, W, H); }).sort(function (a, b) { return a.fy - b.fy; });
     decorComp.geo = geo;
-    var sig = current.key + '|' + W + '|' + geo.map(function (G) { return G.def.id + ':' + G.o.u.toFixed(4) + ':' + G.o.d.toFixed(4); }).join(',');
+    var sig = current.key + '|' + W + '|' + geo.map(function (G) { return G.def.id + ':' + G.o.side; }).join(',');
     if (decorComp.sig === sig && decorComp.src === imgs) return decorComp.out;
     var fu = furnitureOf(imgs, W, H);
     var c = decorComp.base || (decorComp.base = document.createElement('canvas')), m = decorComp.matte || (decorComp.matte = document.createElement('canvas'));
@@ -1123,6 +1168,11 @@
       var sh = g.createRadialGradient(0, 0, 0, 0, 0, rx);
       sh.addColorStop(0, 'rgba(0,0,0,0.55)'); sh.addColorStop(0.55, 'rgba(0,0,0,0.28)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = sh; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
+      // ombre portée sur le mur du fond : les Amaran, à l'avant, la repoussent vers l'extérieur du décor
+      var soft = softShadow(G), u = G.w / soft.sw, pp = soft.pad / soft.sc * u, out = G.fx < W / 2 ? -1 : 1;
+      g.save(); g.globalAlpha = 0.2;
+      g.drawImage(soft.cv, G.x - pp + out * G.h * 0.035, G.y - pp - G.h * 0.012, soft.cv.width / soft.sc * u, soft.cv.height / soft.sc * u);
+      g.restore();
       drawSprite(g, G.im, G);
       mg.globalCompositeOperation = 'lighter'; drawSprite(mg, silhouette(G.def, G.im), G); mg.globalCompositeOperation = 'source-over';
       // derrière un meuble (sa ligne de contact au sol est plus proche de la caméra) : le meuble passe devant
@@ -1171,50 +1221,6 @@
         blob(g, a[0], a[1], Hs * 0.075, Hs * 0.06, [[0, 'rgba(255,248,232,0.85)'], [1, rgba(col, 0)]]);                       // réflecteur
       }
     });
-    // poignées de déplacement (boutons transparents posés sur chaque accessoire)
-    var fs = frameSize(), sig = decorComp.geo.map(function (G) { return G.def.id; }).join('|');
-    if (decorLayer._sig !== sig) {
-      decorLayer._sig = sig; decorLayer.innerHTML = '';
-      decorComp.geo.forEach(function (G) { decorLayer.appendChild(decorHandle(G.def.id)); });
-    }
-    decorComp.geo.forEach(function (G, i) {
-      var hd = decorLayer.children[i], x = ((G.x / G.W) - (v.cx - v.w / 2)) / v.w * fs.w, y = ((G.y / G.H) - (v.cy - v.h / 2)) / v.h * fs.h;
-      hd.style.left = x + 'px'; hd.style.top = y + 'px';
-      hd.style.width = (G.w / G.W / v.w * fs.w) + 'px'; hd.style.height = (G.h / G.H / v.h * fs.h) + 'px';
-    });
-  }
-  var decorDrag = null;
-  function decorHandle(id) {
-    var def = decorDef(id);
-    var b = h('button', { type: 'button', class: 'rcfg-decor-h', 'aria-label': def.label + ' : glisser pour déplacer (flèches du clavier)' });
-    function item() { return (cur().decor || []).filter(function (o) { return o.id === id; })[0]; }
-    function moveTo(e) {
-      var o = item(), s = cur(), F = floorOf(visualFor(s)); if (!o || !F) return;
-      var v = viewFor(s), r = frame.getBoundingClientRect();
-      var x = (v.cx - v.w / 2) + (e.clientX - r.left + decorDrag.dx) / r.width * v.w, y = (v.cy - v.h / 2) + (e.clientY - r.top + decorDrag.dy) / r.height * v.h;
-      y = Math.min(y, v.cy + v.h / 2 - 0.015); // le pied reste dans le cadre visible
-      var p = floorPos(F, x, y); o.u = clamp(p.u, 0.03, 0.97); o.d = clamp(p.d, 0.06, 0.92);
-      scheduleRender();
-    }
-    b.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      var G = decorComp.geo.filter(function (x) { return x.def.id === id; })[0]; if (!G) return;
-      e.preventDefault(); e.stopPropagation();
-      var s = cur(), v = viewFor(s), r = frame.getBoundingClientRect();
-      var fx = ((G.fx / G.W) - (v.cx - v.w / 2)) / v.w * r.width + r.left, fy = ((G.fy / G.H) - (v.cy - v.h / 2)) / v.h * r.height + r.top;
-      decorDrag = { id: id, pid: e.pointerId, dx: fx - e.clientX, dy: fy - e.clientY };
-      try { b.setPointerCapture(e.pointerId); } catch (err) {}
-      root.classList.add('is-moving');
-    });
-    b.addEventListener('pointermove', function (e) { if (decorDrag && decorDrag.pid === e.pointerId) moveTo(e); });
-    function end(e) { if (!decorDrag || decorDrag.pid !== e.pointerId) return; decorDrag = null; root.classList.remove('is-moving'); change(); }
-    b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
-    b.addEventListener('keydown', function (e) {
-      var d = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.03], ArrowDown: [0, 0.03] }[e.key], o = item();
-      if (!d || !o) return;
-      e.preventDefault(); o.u = clamp(o.u + d[0], 0.03, 0.97); o.d = clamp(o.d + d[1], 0.06, 0.92); change();
-    });
-    return b;
   }
   function book() {
     state.touched = true; saveNow(); updateBooking();
@@ -1334,20 +1340,22 @@
     simDrop.hidden = !sp;
     var dl = s.decor || [];
     decorBtns.forEach(function (b) { b.setAttribute('aria-pressed', dl.some(function (o) { return o.id === b._id; }) ? 'true' : 'false'); });
-    var ctlSig = dl.map(function (o) { return o.id + (o.on ? '1' : '0'); }).join('|');
+    var ctlSig = dl.map(function (o) { return o.id + o.side + (o.on ? '1' : '0'); }).join('|');
     if (decorCtl._sig !== ctlSig) {
       decorCtl._sig = ctlSig; decorCtl.innerHTML = '';
       dl.forEach(function (o) {
         var def = decorDef(o.id);
         decorCtl.appendChild(h('div', { class: 'rcfg-decor-row' }, [
           h('span', { class: 'rcfg-decor-name', text: def.label }),
+          h('span', { class: 'rcfg-decor-side', role: 'group', 'aria-label': 'Côté' }, ['L', 'R'].map(function (sd) {
+            return h('button', { type: 'button', 'aria-pressed': o.side === sd ? 'true' : 'false', onclick: function () { if (o.side !== sd) switchSide(o.id); } }, [sd === 'L' ? 'Gauche' : 'Droite']);
+          })),
           h('button', { type: 'button', class: 'rcfg-decor-on', 'aria-pressed': o.on ? 'true' : 'false', onclick: function () { o.on = !o.on; change(); } },
             [h('span', { class: 'rcfg-decor-dot' }), o.on ? 'Allumé' : 'Éteint']),
           h('button', { type: 'button', class: 'rcfg-link rcfg-decor-x', onclick: function () { toggleDecor(o.id); } }, [icon('reset'), 'Retirer'])
         ]));
       });
     }
-    decorHint.hidden = !dl.length;
     var add = addSeatDef(s), dbl = isDouble(s);
     var addMissing = add ? !photoExists(a, s.wall, add.photo) : false;
     addSeatBtn.hidden = !add || (CAT.hideMissing && addMissing && !dbl);
@@ -1362,23 +1370,30 @@
       fxBtns[f.id].setAttribute('aria-pressed', f.id === fx ? 'true' : 'false');
       var on = f.id === 'both' ? AMA.some(function (x) { return s.lights[x.id].on; }) : s.lights[f.id].on;
       fxBtns[f.id]._led.classList.toggle('on', on);
-      fxBtns[f.id]._led.style.background = f.id === 'both' ? '' : (on ? tintCss(s.lights[f.id]) : '');
+      fxBtns[f.id]._led.style.background = !on ? '' : f.id === 'both'
+        ? 'linear-gradient(90deg,' + AMA.map(function (x) { return s.lights[x.id].on ? tintCss(s.lights[x.id]) : '#333'; }).join(' 50%,') + ' 50%)'
+        : tintCss(s.lights[f.id]);
     });
     var lit = anyLightOn(s);
     allOffLbl.textContent = lit ? 'Tout éteindre' : 'Tout rallumer';
     allOffBtn.setAttribute('aria-pressed', lit ? 'false' : 'true');
-    var l = fxLight();
-    swOn.setAttribute('aria-checked', l.on ? 'true' : 'false');
-    fxName.textContent = fx === 'both' ? 'Les deux projecteurs' : byId(FIX, fx).label;
-    swOn.setAttribute('aria-label', fxName.textContent + (l.on ? ' : allumé' : ' : éteint'));
+    var l = fxLight(), both = fx === 'both';
+    var nOn = AMA.filter(function (x) { return s.lights[x.id].on; }).length;
+    var swState = both ? (nOn === AMA.length ? 'true' : nOn ? 'mixed' : 'false') : (l.on ? 'true' : 'false');
+    swOn.setAttribute('aria-checked', swState);
+    fxName.textContent = both ? 'Les deux projecteurs' + (nOn === 1 ? ' · un seul allumé' : '') : byId(FIX, fx).label;
+    swOn.setAttribute('aria-label', fxName.textContent + (swState === 'true' ? ' : allumés' : swState === 'mixed' ? ' : un seul allumé' : ' : éteint'));
     lightsBox.classList.toggle('rcfg-off', !l.on);
-    [[sInt, l.intensity], [sKel, l.kelvin], [sSat, l.saturation]].forEach(function (p) {
+    // en « Les deux », une valeur qui diffère entre les deux projecteurs (allumés) est signalée « Différents »
+    var onIds = AMA.filter(function (x) { return s.lights[x.id].on; });
+    function differs(k) { return both && onIds.length > 1 && onIds.some(function (x) { return s.lights[x.id][k] !== s.lights[onIds[0].id][k]; }); }
+    [[sInt, l.intensity, 'intensity'], [sKel, l.kelvin, 'kelvin'], [sSat, l.saturation, 'saturation']].forEach(function (p) {
       if (+p[0].input.value !== p[1]) p[0].input.value = p[1];
-      p[0].val.textContent = fmt(p[1]) + p[0].unit;
+      p[0].val.textContent = differs(p[2]) ? 'Différents' : fmt(p[1]) + p[0].unit;
     });
     var hc = 'hsl(' + l.hue + ',100%,50%)';
     sSat.input.style.setProperty('--hue-color', hc);
-    hueVal.textContent = l.saturation > 0 ? l.hue + '°' : 'Blanc';
+    hueVal.textContent = differs('hue') || differs('saturation') ? 'Différentes' : l.saturation > 0 ? l.hue + '°' : 'Blanc';
     modeSeg.set(l.saturation > 0 ? 'rgb' : 'white');
     wheel.setAttribute('aria-valuenow', l.hue);
     wheel.setAttribute('aria-valuetext', l.hue + ' degrés');
