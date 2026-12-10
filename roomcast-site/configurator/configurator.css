@@ -492,7 +492,10 @@
 .rcfg-fxon { margin-top: 12px; }
 
 /* ROOMCAST Space Simulator : ouverture depuis l'étape Setup, en plein écran au-dessus du site */
-.rcfg-sim-open { border-style: solid; border-color: var(--rule); }
+.rcfg-sim-open { border-style: solid; border-color: rgba(255,255,255,0.35); background: rgba(255,255,255,0.04); padding: 12px 14px; font-size: 13px; }
+.rcfg-sim-open:hover { border-color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.08); }
+.rcfg-sim-sec .rcfg-sec-t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rcfg-sim-tag { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 0.5px solid rgba(255,255,255,0.3); opacity: 0.8; font-weight: 500; }
 .rcfg-sim-drop { margin: 8px 0 0 2px; }
 .rcfg-sim-drop[hidden] { display: none; }
 html.rcfg-sim-on, html.rcfg-sim-on body { overflow: hidden; }
@@ -519,6 +522,9 @@ html.rcfg-sim-on, html.rcfg-sim-on body { overflow: hidden; }
 .rcfg-decor-side button { font: inherit; font-size: 12px; color: inherit; background: transparent; border: 0; border-radius: 999px; padding: 3px 9px; cursor: pointer; opacity: 0.6; }
 .rcfg-decor-side button[aria-pressed="true"] { background: rgba(255,255,255,0.14); opacity: 1; }
 .rcfg-decor-row { flex-wrap: wrap; }
+.rcfg-decor-h { order: 10; flex-basis: 100%; padding: 2px 0 6px; }
+.rcfg-decor-h .rcfg-range { width: 100%; }
+.rcfg-decor-dirrow { margin-top: 8px; }
 @media (max-width: 520px) { .rcfg-decor-name { flex-basis: 100%; font-weight: 500; } .rcfg-decor-row { row-gap: 6px; padding: 4px 0; } }
 .rcfg-decor-on {
   display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12px; color: inherit;

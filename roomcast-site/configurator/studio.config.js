@@ -93,17 +93,23 @@ window.ROOMCAST_STUDIO = {
      Accessoires détourés (fond transparent) posés dans la photo du setup choisi, sans photo
      par combinaison : le client les ajoute un par un, au fond du décor à gauche ou à droite
      (un seul par côté), change de côté, les allume ou les retire.
-     file : détourage ; heightCm : hauteur réelle ; foot : point posé au sol (fractions de l'image) ;
+     file : détourage ; heightCm : hauteur réelle du détourage ; range : hauteur réglable (cm) ;
+     stretch : partie réglable du pied (fractions de la hauteur du détourage), seule à varier ; foot : point posé au sol (fractions de l'image) ;
      faceCenter : tourné vers le centre de la pièce (miroir) ; light : rendu une fois allumé.
      Évolutif : une plante ou une table d'appoint s'ajouteraient ici (light absent). */
   decor: {
     title: 'Choose My Decor',
     items: [
       { id: 'skurup', label: 'Black Floor Lamp', detail: 'IKEA SKURUP · noir', file: 'decor/skurup.webp', thumb: 'decor/skurup-vignette.webp',
-        side: 'L', heightCm: 126, foot: [0.63, 0.968], base: 0.73, faceCenter: true,
-        light: { kind: 'uplight', at: [0.15, 0.12], color: [255, 205, 150] } },
+        side: 'L', heightCm: 126, range: [118, 187], stretch: [0.2825, 0.8104], foot: [0.63, 0.968], base: 0.73, faceCenter: true,
+        light: { kind: 'spot', at: [0.1335, 0.0967], color: [255, 205, 150] },
+        /* tête orientable : articulation (pixels du détourage), contour de la tête, inclinaison photographiée
+           (tilt0, degrés au-dessus de l'horizontale), limites (à confirmer), directions (raccourci horizontal) */
+        head: { pivot: [272, 222], tilt0: 21, tilt: [-30, 90], pad: [70, 120, 10],
+          poly: [[0, 0], [262, 0], [262, 172], [249, 190], [262, 207], [274, 213], [277, 232], [256, 236], [0, 282]],
+          dirs: { mur: { label: 'Mur', sx: 0.5 }, centre: { label: 'Centre', sx: 1 }, mobilier: { label: 'Mobilier', sx: 0.78 } } } },
       { id: 'lauters', label: 'Wood Floor Lamp', detail: 'IKEA LAUTERS · frêne et blanc', file: 'decor/lauters.webp', thumb: 'decor/lauters-vignette.webp',
-        side: 'R', heightCm: 147, foot: [0.553, 0.965], base: 0.95,
+        side: 'R', heightCm: 147, range: [119, 151], stretch: [0.2029, 0.44], foot: [0.553, 0.965], base: 0.95,
         light: { kind: 'shade', box: [0.17, 0.0, 0.935, 0.205], color: [255, 214, 168] } }
     ],
   },

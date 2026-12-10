@@ -186,7 +186,10 @@
       if (!o || !decorDef(o.id) || seen[o.id]) return;
       seen[o.id] = 1;
       var side = o.side === 'L' || o.side === 'R' ? o.side : (isFinite(o.u) ? (+o.u < 0.5 ? 'L' : 'R') : decorDef(o.id).side || 'L');
-      out.push({ id: o.id, side: side, on: o.on !== false });
+      var def = decorDef(o.id), rg = def.range || [def.heightCm, def.heightCm];
+      var it = { id: o.id, side: side, on: o.on !== false, h: isFinite(o.h) ? clamp(Math.round(+o.h), rg[0], rg[1]) : def.heightCm };
+      if (def.head) { var hp = headPose(def, o); it.tilt = hp.tilt; it.dir = hp.dir; }
+      out.push(it);
     });
     out = out.slice(0, 2);
     if (out.length === 2 && out[0].side === out[1].side) out[1].side = out[0].side === 'L' ? 'R' : 'L';
@@ -717,11 +720,13 @@
   var decorSec = section(DEC.title || 'Choose My Decor', [decorCards, decorCtl]);
   if (DEC.items.length) panes.setup.appendChild(decorSec);
   var simLbl = h('span', {}), simNote = h('p', { class: 'rcfg-note' });
-  var simBtn = h('button', { class: 'rcfg-addseat rcfg-sim-open', type: 'button', onclick: function () { openSim(); } },
+  var simBtn = h('button', { class: 'rcfg-addseat rcfg-sim-open', type: 'button', onclick: function () { openSim('setup'); } },
     [h('span', { class: 'rcfg-addseat-ico' }, [icon('next')]), simLbl, h('span', { class: 'rcfg-addseat-d', text: 'Sans supplément' })]);
   var simDrop = h('button', { class: 'rcfg-link rcfg-sim-drop', type: 'button', onclick: function () { dropSpace(); change(); } },
     [icon('reset'), 'Retirer l’aménagement']);
-  panes.setup.appendChild(section('Space Simulator', [simBtn, simNote, simDrop]));
+  var simSec = section('Space Simulator', [simBtn, simNote, simDrop], 'rcfg-sim-sec');
+  simSec.firstChild.appendChild(h('span', { class: 'rcfg-sim-tag', text: 'Personnalisation avancée' }));
+  panes.setup.appendChild(simSec);
 
   // ── 06 Lumières
   var fx = FIX[0].id; // 'L', 'R' ou 'both'
@@ -1006,15 +1011,16 @@
     return true;
   }
   var simLayer = null;
-  function openSim() {
+  var simBack = null;
+  function openSim(from) {
     if (!simLayer) {
+      simBack = h('button', { type: 'button', class: 'rcfg-sim-close', onclick: closeSim });
       simLayer = h('div', { class: 'rcfg-sim', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'ROOMCAST Space Simulator' }, [
-        h('div', { class: 'rcfg-sim-bar' }, [
-          h('button', { type: 'button', class: 'rcfg-sim-close', onclick: closeSim }, ['← Retour au configurateur'])
-        ])
+        h('div', { class: 'rcfg-sim-bar' }, [simBack])
       ]);
       document.body.appendChild(simLayer);
     }
+    simBack.textContent = from === 'site' ? '← Retour au site' : '← Retour au configurateur';
     // le simulateur garde son état tant que la page est ouverte ; sinon il reprend l'aménagement enregistré
     if (!simLayer.querySelector('iframe')) simLayer.appendChild(h('iframe', {
       src: 'simulateur/?embed=1&wall=' + cur().wall + (state.space ? '&reprendre=1' : ''),
@@ -1040,11 +1046,14 @@
     else if (dl.length < 2) {
       // côté préféré de l'accessoire ; s'il est occupé, le côté opposé
       var want = decorDef(id).side || 'L', taken = dl.some(function (o) { return o.side === want; });
-      dl.push({ id: id, side: taken ? (want === 'L' ? 'R' : 'L') : want, on: true });
+      var nd = decorDef(id), it = { id: id, side: taken ? (want === 'L' ? 'R' : 'L') : want, on: true, h: nd.heightCm };
+      if (nd.head) { it.tilt = nd.head.tilt0; it.dir = 'centre'; }
+      dl.push(it);
     }
     change();
   }
   // changer de côté : l'autre accessoire éventuel passe du côté libéré
+  function tiltText(t) { return t === 0 ? 'horizontale' : Math.abs(t) + '° vers le ' + (t > 0 ? 'haut' : 'bas'); }
   function switchSide(id) {
     var dl = cur().decor || [], o = dl.filter(function (x) { return x.id === id; })[0];
     if (!o) return;
@@ -1077,11 +1086,88 @@
     }
     return spriteImg[def.id] || null;
   }
+  var variants = {}, variantOrder = [];
+  // Variante du détourage pour un réglage donné :
+  //  - hauteur : seule la partie réglable du pied (stretch) est étirée ou raccourcie ;
+  //  - tête orientable (def.head) : la tête pivote autour de son articulation (tilt), et se tourne
+  //    vers le mur, le centre du décor ou le mobilier (raccourci horizontal) ; le pied ne bouge pas.
+  function headPose(def, o) {
+    var H = def.head; if (!H) return null;
+    var tilt = isFinite(o && o.tilt) ? clamp(Math.round(o.tilt), H.tilt[0], H.tilt[1]) : H.tilt0;
+    var dir = o && H.dirs[o.dir] ? o.dir : 'centre';
+    return { tilt: tilt, dir: dir };
+  }
+  function lampVariant(def, im, o) {
+    var rg = def.range, h0 = def.heightCm, hcm = o && o.h;
+    hcm = rg ? clamp(Math.round(hcm || h0), rg[0], rg[1]) : h0;
+    var pose = headPose(def, o), H = def.head;
+    var plain = !pose || (pose.tilt === H.tilt0 && pose.dir === 'centre');
+    if ((!def.stretch || hcm === h0) && plain) return { def: def, im: im };
+    var key = def.id + '@' + hcm + (pose ? '/' + pose.tilt + pose.dir : '');
+    if (variants[key]) return variants[key];
+    var Ws = im.naturalWidth, Hs = im.naturalHeight, ppc = Hs / h0;
+    var a = def.stretch ? Math.round(def.stretch[0] * Hs) : Hs, b = def.stretch ? Math.round(def.stretch[1] * Hs) : Hs;
+    var mid = def.stretch ? Math.max(4, b - a + Math.round((hcm - h0) * ppc)) : 0, nH = a + mid + (Hs - b);
+    var pad = H ? H.pad : [0, 0, 0], pL = pad[0], pT = pad[1], pR = pad[2];
+    var CW = Ws + pL + pR, CH = nH + pT;
+    var c = document.createElement('canvas'); c.width = CW; c.height = CH;
+    var g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    g.drawImage(im, 0, 0, Ws, a, pL, pT, Ws, a);                  // tête ou abat-jour : proportions réelles
+    if (mid) g.drawImage(im, 0, a, Ws, b - a, pL, pT + a, Ws, mid); // partie réglable du pied
+    if (Hs > b) g.drawImage(im, 0, b, Ws, Hs - b, pL, pT + a + mid, Ws, Hs - b); // socle : posé au sol
+    var tf = null;
+    if (pose) {
+      // tête isolée (polygone autour de la coupelle, du col et du support jusqu'à l'articulation)
+      var hc = document.createElement('canvas'); hc.width = CW; hc.height = CH;
+      var hg = hc.getContext('2d');
+      function poly(ctx) { ctx.beginPath(); H.poly.forEach(function (pt, k) { ctx[k ? 'lineTo' : 'moveTo'](pt[0] + pL, pt[1] + pT); }); ctx.closePath(); }
+      poly(hg); hg.clip(); hg.drawImage(c, 0, 0);
+      if (pose.dir === 'mur') { // tournée vers le mur : on voit l'arrière de la coupelle, le réflecteur est caché
+        var id = hg.getImageData(0, 0, CW, CH), px = id.data;
+        for (var q = 0; q < px.length; q += 4) {
+          var lum = (px[q] + px[q + 1] + px[q + 2]) / 3;
+          if (px[q + 3] && lum > 110) { var t = Math.min(1, (lum - 110) / 90); px[q] = px[q] * (1 - t) + 38 * t; px[q + 1] = px[q + 1] * (1 - t) + 38 * t; px[q + 2] = px[q + 2] * (1 - t) + 40 * t; }
+        }
+        hg.putImageData(id, 0, 0);
+      }
+      g.save(); g.globalCompositeOperation = 'destination-out'; poly(g); g.fill(); g.restore();
+      var px0 = H.pivot[0] + pL, py0 = H.pivot[1] + pT, d = (pose.tilt - H.tilt0) * Math.PI / 180, sx = H.dirs[pose.dir].sx;
+      g.save(); g.translate(px0, py0); g.scale(sx, 1); g.rotate(d); g.translate(-px0, -py0); g.drawImage(hc, 0, 0); g.restore();
+      tf = function (x, y) { // point de la tête (pixels du détourage d'origine) → pixels de la variante
+        var dx = x + pL - px0, dy = y + pT - py0;
+        return [px0 + sx * (Math.cos(d) * dx - Math.sin(d) * dy), py0 + Math.sin(d) * dx + Math.cos(d) * dy];
+      };
+    }
+    var dd = {};
+    for (var p in def) dd[p] = def[p];
+    dd._key = key;
+    dd.heightCm = hcm * CH / nH;  // le canevas inclut la marge prévue pour la tête
+    dd.lampFrac = nH / CH;
+    dd.foot = [(def.foot[0] * Ws + pL) / CW, (def.foot[1] * Hs + (nH - Hs) + pT) / CH];
+    dd.base = (def.base || 0.6) * Ws / CW;
+    if (def.light) {
+      var L = {}; for (var q2 in def.light) L[q2] = def.light[q2];
+      if (L.at) {
+        var at = tf ? tf(L.at[0] * Ws, L.at[1] * Hs) : [L.at[0] * Ws + pL, L.at[1] * Hs + pT];
+        L.at = [at[0] / CW, at[1] / CH];
+      }
+      if (L.box) { var k = Hs / CH; L.box = [(L.box[0] * Ws + pL) / CW, (L.box[1] * Hs + pT) / CH, (L.box[2] * Ws + pL) / CW, (L.box[3] * Hs + pT) / CH]; }
+      if (pose) { L.tilt = pose.tilt; L.dir = pose.dir; }
+      dd.light = L;
+    }
+    variants[key] = { def: dd, im: c };
+    variantOrder.push(key);
+    while (variantOrder.length > 8) { // pendant les réglages : seules les dernières variantes restent en mémoire
+      var old = variantOrder.shift(); delete variants[old]; delete silCache[old]; delete softCache[old]; delete softCache[old + ':m'];
+    }
+    return variants[key];
+  }
   function silhouette(def, im) { // détourage en bleu dans le masque d'éclairage : masque le tube RGB, sans ombre portée floue
-    if (silCache[def.id]) return silCache[def.id];
-    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    var sk = def._key || def.id;
+    if (silCache[sk]) return silCache[sk];
+    var c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
     var g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#00f'; g.fillRect(0, 0, c.width, c.height);
-    return (silCache[def.id] = c);
+    return (silCache[sk] = c);
   }
   // Mobilier de la photo (vert du masque) : calque seul et ligne de contact au sol par colonne,
   // pour qu'un accessoire placé derrière un meuble soit masqué par lui
@@ -1112,7 +1198,8 @@
   }
   function decorGeo(F, o, def, im, W, H) {
     var sp = F.spot || [0.1, 0.08], p = floorPoint(F, o.side === 'L' ? sp[0] : 1 - sp[0], sp[1]);
-    var hPx = def.heightCm * cmAt(F, p.y) * H, wPx = im.naturalWidth * hPx / im.naturalHeight;
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    var hPx = def.heightCm * cmAt(F, p.y) * H, wPx = iw * hPx / ih;
     var mirror = !!(def.faceCenter && p.x < 0.5), fx = mirror ? 1 - def.foot[0] : def.foot[0];
     return { def: def, o: o, im: im, mirror: mirror, x: p.x * W - fx * wPx, y: p.y * H - def.foot[1] * hPx, w: wPx, h: hPx, fx: p.x * W, fy: p.y * H, W: W, H: H, F: F };
   }
@@ -1125,7 +1212,7 @@
   // ombre douce : silhouette noire réduite puis floutée par échantillonnage (identique dans tous les navigateurs)
   var softCache = {};
   function softShadow(G) {
-    var k = G.def.id + (G.mirror ? ':m' : '');
+    var k = (G.def._key || G.def.id) + (G.mirror ? ':m' : '');
     if (softCache[k]) return softCache[k];
     var sil = silhouette(G.def, G.im), sc = 0.25, pad = Math.max(6, Math.round(sil.width * sc * 0.14));
     var tw = Math.round(sil.width * sc) + 2 * pad, th = Math.round(sil.height * sc) + 2 * pad;
@@ -1146,13 +1233,15 @@
   var decorComp = { sig: null, out: null, geo: [], base: null, matte: null };
   function withDecor(imgs, s) {
     var dl = isAV() ? (s.decor || []) : [], F = floorOf(visualFor(s));
-    var list = dl.map(function (o) { var def = decorDef(o.id); return def && { o: o, def: def, im: decorSprite(def) }; })
-      .filter(function (x) { return x && x.im; });
+    var list = dl.map(function (o) {
+      var def = decorDef(o.id), im = def && decorSprite(def); if (!im) return null;
+      var vv = lampVariant(def, im, o); return { o: o, def: vv.def, im: vv.im };
+    }).filter(Boolean);
     if (!list.length || !F || !imgs || !imgs.base || current.key.indexOf('ph:') === 0) { decorComp.geo = []; return imgs; }
     var W = imgs.base.naturalWidth || imgs.base.width, H = imgs.base.naturalHeight || imgs.base.height;
     var geo = list.map(function (x) { return decorGeo(F, x.o, x.def, x.im, W, H); }).sort(function (a, b) { return a.fy - b.fy; });
     decorComp.geo = geo;
-    var sig = current.key + '|' + W + '|' + geo.map(function (G) { return G.def.id + ':' + G.o.side; }).join(',');
+    var sig = current.key + '|' + W + '|' + geo.map(function (G) { return (G.def._key || G.def.id) + ':' + G.o.side; }).join(',');
     if (decorComp.sig === sig && decorComp.src === imgs) return decorComp.out;
     var fu = furnitureOf(imgs, W, H);
     var c = decorComp.base || (decorComp.base = document.createElement('canvas')), m = decorComp.matte || (decorComp.matte = document.createElement('canvas'));
@@ -1214,11 +1303,23 @@
         blob(g, c[0], c[1], sw * 0.56, sh * 0.62, [[0, 'rgba(255,246,228,0.62)'], [0.75, rgba(col, 0.42)], [1, rgba(col, 0)]]); // abat-jour diffusant
         var f = S(G.fx, G.fy);
         blob(g, f[0], f[1], sw * 1.5, sw * 0.32, [[0, rgba(col, 0.16)], [1, rgba(col, 0)]]);                                   // lumière au sol
-      } else if (L.kind === 'uplight') {
-        var ax = G.mirror ? 1 - L.at[0] : L.at[0], a = S(G.x + ax * G.w, G.y + L.at[1] * G.h), dir = G.mirror ? 1 : -1;
-        blob(g, a[0] + dir * Hs * 0.16, a[1] - Hs * 0.5, Hs * 0.62, Hs * 0.78, [[0, rgba(col, 0.42)], [0.5, rgba(col, 0.17)], [1, rgba(col, 0)]]); // lumière indirecte (mur, plafond)
-        blob(g, a[0] + dir * Hs * 0.1, a[1] - Hs * 0.3, Hs * 1.25, Hs * 1.1, [[0, rgba(col, 0.1)], [1, rgba(col, 0)]]);      // rebond diffus
-        blob(g, a[0], a[1], Hs * 0.075, Hs * 0.06, [[0, 'rgba(255,248,232,0.85)'], [1, rgba(col, 0)]]);                       // réflecteur
+      } else if (L.kind === 'spot') {
+        var Hl = Hs * (G.def.lampFrac || 1), dx = G.mirror ? 1 : -1;      // vers le centre du décor
+        var ax = G.mirror ? 1 - L.at[0] : L.at[0], a = S(G.x + ax * G.w, G.y + L.at[1] * G.h);
+        var tt = (isFinite(L.tilt) ? L.tilt : (G.def.head ? G.def.head.tilt0 : 20)) * Math.PI / 180, md = L.dir || 'centre';
+        var ux = dx * Math.cos(tt), uy = -Math.sin(tt);
+        if (md === 'mur') {
+          // lumière renvoyée par le mur du fond, tout près de la tête
+          blob(g, a[0] - dx * Hl * 0.04, a[1] + uy * Hl * 0.32, Hl * 0.5, Hl * 0.58, [[0, rgba(col, 0.46)], [0.45, rgba(col, 0.2)], [1, rgba(col, 0)]]);
+          blob(g, a[0], a[1] + uy * Hl * 0.2, Hl * 1.05, Hl * 0.95, [[0, rgba(col, 0.1)], [1, rgba(col, 0)]]);
+          blob(g, a[0], a[1], Hl * 0.05, Hl * 0.05, [[0, rgba(col, 0.55)], [1, rgba(col, 0)]]);
+        } else {
+          var far = md === 'mobilier' ? 0.95 : 0.75, wide = md === 'mobilier' ? 1.15 : 1;
+          if (md === 'mobilier') { ux *= 0.75; uy = uy * 0.8 + 0.12; } // tournée vers l'avant, sur le mobilier
+          blob(g, a[0] + ux * Hl * 0.32, a[1] + uy * Hl * 0.32, Hl * 0.34 * wide, Hl * 0.26 * wide, [[0, rgba(col, 0.26)], [1, rgba(col, 0)]]);          // faisceau
+          blob(g, a[0] + ux * Hl * far, a[1] + uy * Hl * far, Hl * 0.62 * wide, Hl * 0.55 * wide, [[0, rgba(col, 0.2)], [0.5, rgba(col, 0.08)], [1, rgba(col, 0)]]); // zone éclairée
+          blob(g, a[0], a[1], Hl * (md === 'mobilier' ? 0.1 : 0.075), Hl * 0.07, [[0, 'rgba(255,248,232,0.9)'], [1, rgba(col, 0)]]); // réflecteur
+        }
       }
     });
   }
@@ -1340,7 +1441,7 @@
     simDrop.hidden = !sp;
     var dl = s.decor || [];
     decorBtns.forEach(function (b) { b.setAttribute('aria-pressed', dl.some(function (o) { return o.id === b._id; }) ? 'true' : 'false'); });
-    var ctlSig = dl.map(function (o) { return o.id + o.side + (o.on ? '1' : '0'); }).join('|');
+    var ctlSig = dl.map(function (o) { return o.id + o.side + (o.on ? '1' : '0') + (o.dir || ''); }).join('|');
     if (decorCtl._sig !== ctlSig) {
       decorCtl._sig = ctlSig; decorCtl.innerHTML = '';
       dl.forEach(function (o) {
@@ -1352,6 +1453,26 @@
           })),
           h('button', { type: 'button', class: 'rcfg-decor-on', 'aria-pressed': o.on ? 'true' : 'false', onclick: function () { o.on = !o.on; change(); } },
             [h('span', { class: 'rcfg-decor-dot' }), o.on ? 'Allumé' : 'Éteint']),
+          def.head ? (function () {
+            var H = def.head, val = h('span', { class: 'rcfg-val', text: tiltText(o.tilt) });
+            var inp = h('input', { class: 'rcfg-range', type: 'range', min: H.tilt[0], max: H.tilt[1], step: 1, value: o.tilt,
+              'aria-label': 'Tilt ' + def.label,
+              oninput: function () { o.tilt = +inp.value; val.textContent = tiltText(o.tilt); change(); } });
+            var seg = h('span', { class: 'rcfg-decor-side rcfg-decor-dir', role: 'group', 'aria-label': 'Direction' }, Object.keys(H.dirs).map(function (dk) {
+              return h('button', { type: 'button', 'aria-pressed': o.dir === dk ? 'true' : 'false', onclick: function () { o.dir = dk; change(); } }, [H.dirs[dk].label]);
+            }));
+            return h('div', { class: 'rcfg-decor-h' }, [
+              h('div', { class: 'rcfg-row' }, [h('span', { class: 'rcfg-row-lbl', text: 'Tilt' }), val]), inp,
+              h('div', { class: 'rcfg-row rcfg-decor-dirrow' }, [h('span', { class: 'rcfg-row-lbl', text: 'Direction' }), seg])
+            ]);
+          })() : null,
+          def.range ? (function () {
+            var val = h('span', { class: 'rcfg-val', text: o.h + ' cm' });
+            var inp = h('input', { class: 'rcfg-range', type: 'range', min: def.range[0], max: def.range[1], step: 1, value: o.h,
+              'aria-label': 'Hauteur ' + def.label,
+              oninput: function () { o.h = +inp.value; val.textContent = o.h + ' cm'; change(); } });
+            return h('div', { class: 'rcfg-decor-h' }, [h('div', { class: 'rcfg-row' }, [h('span', { class: 'rcfg-row-lbl', text: 'Hauteur' }), val]), inp]);
+          })() : null,
           h('button', { type: 'button', class: 'rcfg-link rcfg-decor-x', onclick: function () { toggleDecor(o.id); } }, [icon('reset'), 'Retirer'])
         ]));
       });
@@ -1941,6 +2062,7 @@
       return o;
     },
     refreshSlots: function () { refreshSlots(); },
+    openSimulator: function () { openSim('site'); }, // accès libre depuis l'accueil, sans réservation
     configure: configure,
     state: function () { return JSON.parse(JSON.stringify(state)); },
     describe: describe,
