@@ -44,9 +44,12 @@ window.ROOMCAST_STUDIO = {
     console: 'L’ensemble du dispositif audio est connecté à une console RØDECaster Pro II.',
     mics: {
       counts: [1, 2, 3],
+      /* Le client choisit le modèle de chaque micro (dans la limite du stock) ; il apparaît dans la photo.
+         file : détourage du visuel officiel, vu de dos (orienté vers la personne), suspendu à son support ;
+         pxcm : pixels par cm ; top : point d'attache au support ; body : centre du corps du micro (pixels). */
       models: [
-        { id: 'sm7b',   label: 'Shure SM7B',  stock: 1 },
-        { id: 'podmic', label: 'RØDE PodMic', stock: 2 }
+        { id: 'sm7b',   label: 'Shure SM7B',  stock: 1, file: 'audio/sm7b.webp', pxcm: 25.65, top: [171.5, 2], body: [178, 268] },
+        { id: 'podmic', label: 'RØDE PodMic', stock: 2, file: 'audio/podmic.webp', pxcm: 28.05, top: [154.7, 1.2], body: [153.6, 233.4] }
       ]
     },
     /* requires.setups : mobiliers compatibles (absent = toujours compatible).
@@ -56,6 +59,71 @@ window.ROOMCAST_STUDIO = {
       { id: 'arm',   label: 'RØDE PSA1+',  short: 'Bras articulé', detail: 'Fixé à la table', stock: null,
         requires: { setups: ['desk', 'desk-grise', 'desk-transparente', 'desk-duo'] } }
     ],
+    /* Supports dans la photo, en pièces détourées (repères en pixels de chaque pièce, pxcm : pixels par cm).
+       boom : pied K&M 27105 (hauteur 90 à 160 cm, perche de 80,5 cm, rotule à 45 cm de l'extrémité) ;
+       arm : RØDE PSA1+ (deux segments de 41 cm articulés, pince sur le bureau ou une table d'appoint). */
+    rigs: {
+      boom: { pxcm: 4.61, height: [90, 160], tip: 45,
+        base: { file: 'audio/km-base.webp', floor: [109, 74] },
+        mast: { file: 'audio/km-mast.webp', top: 4, bottom: 536, s: [14, 158], x: 18, gapTop: 3.9, gapFoot: 6.9 },
+        boom: { file: 'audio/km-boom.webp', pivot: [188, 122], tip: [6, 8] } },
+      arm: { pxcm: 10.95, seg: 41,
+        lower: { file: 'audio/psa-lower.webp', a: [33.5, 420.5], b: [117.5, -21] },
+        upper: { file: 'audio/psa-upper.webp', a: [247, 1.5], b: [32, 291.5] },
+        elbow: { file: 'audio/psa-elbow.webp', c: [37.5, 39.5] },
+        tip:   { file: 'audio/psa-tip.webp', c: [79, 34.5], mount: [41, 109.5] },
+        base:  { file: 'audio/psa-base.webp', pivot: [38, 40.5], desk: [58, 150] } }
+    },
+    /* Places des micros dans chaque photo, pour 1, 2 ou 3 micros, de gauche à droite.
+       u : position dans l'emprise du mobilier (0 = bord gauche, 1 = bord droit), back : cm derrière son bord avant ;
+       ou fu / d : point du sol (espace vide) ; ou x / y : point du sol sous la bouche (fractions de l'image).
+       h : hauteur de la bouche (cm) ; side : côté du support par défaut ;
+       clear : écart (cm) jusqu'au sol libre à gauche et à droite (null = pied posé devant l'assise) ;
+       tbl : côtés où une table d'appoint est à portée du bras articulé ; desk : pince sur le bureau
+       (hauteur, avance du bord arrière, écart latéral) ; occ : hauteur du mobilier qui masque le bas d'un pied placé derrière.
+       Les micros au-delà du nombre de places sont tenus debout. */
+    voices: {
+      'vide': {
+        1: [{ fu: 0.5, d: 0.3, h: 158, side: 'R', clear: [32, 32] }],
+        2: [{ fu: 0.38, d: 0.3, h: 158, side: 'L', clear: [32, 32] }, { fu: 0.62, d: 0.3, h: 158, side: 'R', clear: [32, 32] }],
+        3: [{ fu: 0.29, d: 0.3, h: 158, side: 'L', clear: [30, 30] }, { fu: 0.5, d: 0.3, h: 158, side: 'R', clear: [null, null] },
+            { fu: 0.71, d: 0.3, h: 158, side: 'R', clear: [30, 30] }]
+      },
+      'fauteuil-blanc': 'fauteuil',
+      'fauteuil-taupe': 'fauteuil',
+      'fauteuil': {
+        all: { occ: 62 },
+        1: [{ u: 0.5, back: 48, h: 112, side: 'R', clear: [55, 55], tbl: 'LR' }],
+        2: [{ u: 0.5, back: 48, h: 112, side: 'L', clear: [55, 55], tbl: 'L' }, { u: 1.8, back: 15, h: 158, side: 'R', clear: [30, 30] }],
+        3: [{ u: -0.8, back: 15, h: 158, side: 'L', clear: [30, 30] }, { u: 0.5, back: 48, h: 112, side: 'R', clear: [null, null] },
+            { u: 1.8, back: 15, h: 158, side: 'R', clear: [30, 30] }]
+      },
+      'canape-gris': {
+        all: { occ: 70, back: 45, h: 108 },
+        1: [{ u: 0.5, side: 'R', clear: [null, null] }],
+        2: [{ u: 0.2, side: 'L', clear: [null, null], tbl: 'L' }, { u: 0.8, side: 'R', clear: [null, null], tbl: 'R' }],
+        3: [{ u: 0.2, side: 'L', clear: [null, null], tbl: 'L' }, { u: 0.5, side: 'R', clear: [null, null] },
+            { u: 0.8, side: 'R', clear: [null, null], tbl: 'R' }]
+      },
+      'lit-gris': {
+        all: { occ: 55, h: 122 },
+        1: [{ x: 0.38, y: 0.66, side: 'L', clear: [58, null], tbl: 'L' }],
+        2: [{ x: 0.38, y: 0.66, side: 'L', clear: [58, null], tbl: 'L' }, { x: 0.62, y: 0.66, side: 'R', clear: [null, 58], tbl: 'R' }]
+      },
+      'table': 'bureau', 'table-chaise-grise': 'bureau', 'table-transparente-1': 'bureau',
+      'table-transparente-2': {
+        all: { occ: 76, back: 90, h: 115, desk: { h: 75, fwd: 15, lat: 30 } },
+        1: [{ u: 0.33, side: 'L', clear: [40, 40] }],
+        2: [{ u: 0.33, side: 'L', clear: [40, 40] }, { u: 0.71, side: 'R', clear: [40, 40] }],
+        3: [{ u: 0.33, side: 'L', clear: [40, 40] }, { u: 0.71, side: 'R', clear: [40, 40] }, { u: 1.25, back: 30, h: 158, side: 'R', clear: [30, 30] }]
+      },
+      'bureau': {
+        all: { occ: 76, back: 90, h: 115, desk: { h: 75, fwd: 15, lat: 30 } },
+        1: [{ u: 0.5, side: 'R', clear: [40, 40] }],
+        2: [{ u: 0.3, side: 'L', clear: [40, 40] }, { u: 0.7, side: 'R', clear: [40, 40] }],
+        3: [{ u: 0.18, side: 'L', clear: [26, 26] }, { u: 0.5, side: 'R', clear: [26, 26] }, { u: 0.82, side: 'R', clear: [26, 26] }]
+      }
+    },
     phones: {
       counts: [0, 1, 2],
       models: [

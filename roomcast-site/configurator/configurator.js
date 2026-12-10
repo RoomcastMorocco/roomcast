@@ -202,7 +202,7 @@
       wall: CAT.walls[0].id, setup: CAT.setups[0].id, seatBy: {}, double: {},
       angle: ANGLES[0].id, aspect: '16:9', zoom: 1, cx: 0.5, cy: 0.5, lights: lightsDefault(),
       mics: counts(AUD.mics)[0], micsAuto: true, stand: AUD.stands[0].id,
-      phones: counts(AUD.phones)[0], decor: []
+      phones: counts(AUD.phones)[0], decor: [], micCfg: cleanMicCfg()
     };
   }
   // Applique des réglages (mémorisés ou du catalogue) en ne gardant que les valeurs valides
@@ -229,6 +229,7 @@
     else if (counts(AUD.mics).indexOf(raw.mics) >= 0) d.micsAuto = false;
     if (d.micsAuto) d.mics = suggestedMics(d);
     if (byId(AUD.stands, raw.stand)) d.stand = raw.stand;
+    if (raw.micCfg) d.micCfg = cleanMicCfg(raw.micCfg);
     if (raw.decor) d.decor = cleanDecor(raw.decor);
     return d;
   }
@@ -286,7 +287,7 @@
   function eff(s) {
     if (isAV()) return s;
     return { wall: STD.wall, setup: STD.setup, seatBy: {}, double: {}, angle: ANGLES[0].id, aspect: '16:9', zoom: 1, cx: 0.5, cy: 0.5,
-      lights: s.lights, mics: s.mics, micsAuto: s.micsAuto, stand: s.stand, phones: s.phones };
+      lights: s.lights, mics: s.mics, micsAuto: s.micsAuto, stand: s.stand, phones: s.phones, micCfg: s.micCfg };
   }
   function isAV() { return !state || state.session === 'av'; } // pendant le chargement, réglages de décor
   function angleOf(s) { return isAV() && byId(ANGLES, s.angle) ? s.angle : ANGLES[0].id; }
@@ -674,15 +675,22 @@
   var micSeg = Seg('Nombre de microphones', counts(AUD.mics).map(function (n) { return { id: n, label: String(n), aria: n + ' microphone' + (n > 1 ? 's' : '') }; }),
     function (n) { var s = cur(); s.mics = n; s.micsAuto = false; change(); });
   var micNote = h('p', { class: 'rcfg-note' });
-  var standSeg = Seg('Support de microphone', AUD.stands.map(function (st) { return { id: st.id, label: st.short || st.label }; }),
-    function (id) { cur().stand = id; change(); });
-  var standNote = h('p', { class: 'rcfg-note' });
-  var standSec = section('Mic stand', [standSeg.el, standNote]);
+  // chaque micro : modèle, support et côté du support, visibles aussitôt dans la photo
+  var micList = h('div', { class: 'rcfg-mics' });
+  var micRows = [0, 1, 2].map(function (i) {
+    var n = i + 1;
+    var model = Seg('Modèle du micro ' + n, AUD.mics.models.map(function (m) { return { id: m.id, label: m.label }; }), function (id) { pickMicModel(i, id); });
+    var stand = Seg('Support du micro ' + n, AUD.stands.map(function (st) { return { id: st.id, label: st.short || st.label }; }), function (id) { setMic(i, 'st', id); });
+    var side = Seg('Côté du support du micro ' + n, [{ id: 'L', label: 'À gauche' }, { id: 'R', label: 'À droite' }], function (id) { setMic(i, 'side', id); });
+    var note = h('p', { class: 'rcfg-note' });
+    var el = h('div', { class: 'rcfg-mic' }, [h('div', { class: 'rcfg-mic-t', text: 'Micro ' + n }), model.el, stand.el, side.el, note]);
+    micList.appendChild(el);
+    return { el: el, model: model, stand: stand, side: side, note: note };
+  });
   var phoneSeg = Seg('Nombre de casques', counts(AUD.phones).map(function (n) { return { id: n, label: String(n), aria: n + ' casque' + (n > 1 ? 's' : '') }; }),
     function (n) { cur().phones = n; change(); });
   var phoneNote = h('p', { class: 'rcfg-note' });
-  panes.audio.appendChild(section('Microphones', [micSeg.el, micNote]));
-  panes.audio.appendChild(standSec);
+  panes.audio.appendChild(section('Microphones', [micSeg.el, micNote, micList]));
   panes.audio.appendChild(section('Headphones', [phoneSeg.el, phoneNote]));
   panes.audio.appendChild(h('p', { class: 'rcfg-hint', text: AUD.console }));
 
@@ -1273,6 +1281,210 @@
     var out = blur(blur(a, pad * 0.8), pad * 0.35);
     return (softCache[k] = { cv: out, pad: pad, sc: sc, sw: sil.width });
   }
+  /* ══════════════ Micros et supports dans la photo ══════════════
+     Détourages des visuels officiels (Shure SM7B, RØDE PodMic, RØDE PSA1+, pied K&M 27105) assemblés devant
+     les places du setup : chaque micro, vu de dos (tourné vers la personne), est suspendu à son support ;
+     le pied règle sa hauteur et oriente sa perche, le bras articulé plie ses deux segments. */
+  var RIGS = AUD.rigs || {}, MICS_AT = AUD.voices || {};
+  var pieceImg = {}, pieceReq = {}, blueCache = {};
+  function piece(file) {
+    if (!pieceImg[file] && !pieceReq[file]) {
+      pieceReq[file] = 1;
+      loadOne(CAT.imageBase + file).then(function (im) { pieceImg[file] = im; scheduleRender(); }, function () { pieceReq[file] = 0; });
+    }
+    return pieceImg[file] || null;
+  }
+  function blueOf(file, im) { // pièce en bleu pour le masque d'éclairage
+    if (blueCache[file]) return blueCache[file];
+    var c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#00f'; g.fillRect(0, 0, c.width, c.height);
+    return (blueCache[file] = c);
+  }
+  function photoName(v) { return v && v.file ? v.file.replace(/^.*__/, '').replace(/\.\w+$/, '') : ''; }
+  // places des micros pour le nombre choisi, de gauche à droite (null : photo sans repères)
+  function micSpots(s) {
+    var P = MICS_AT[photoName(visualFor(s))];
+    if (typeof P === 'string') P = MICS_AT[P];
+    var L = P && (P[s.mics] || P[String(s.mics)]);
+    if (!L) return null;
+    return L.map(function (v) { var o = {}, k; for (k in P.all || {}) o[k] = P.all[k]; for (k in v) o[k] = v[k]; return o; });
+  }
+  // modèles attribués : choix du client tant que le stock le permet, sinon premier modèle encore disponible
+  function micModels(s) {
+    var cfg = s.micCfg || [], left = {}, out = [], i;
+    AUD.mics.models.forEach(function (m) { left[m.id] = stockOf(m); });
+    for (i = 0; i < s.mics; i++) {
+      var want = cfg[i] && cfg[i].m;
+      if (!want || !(left[want] > 0)) want = null; else left[want]--;
+      out.push(want);
+    }
+    return out.map(function (m) {
+      if (m) return m;
+      var f = AUD.mics.models.filter(function (x) { return left[x.id] > 0; })[0] || AUD.mics.models[0];
+      left[f.id]--; return f.id;
+    });
+  }
+  function mixOf(ids) { var o = {}; ids.forEach(function (id) { o[id] = (o[id] || 0) + 1; }); return o; }
+  function tableOn(s, side) {
+    return isAV() && (s.decor || []).some(function (o) { var d = decorDef(o.id); return d && d.group === 'table' && o.side === side; });
+  }
+  // micro par micro : modèle, support et côté effectifs (le bras articulé se fixe au bureau,
+  // ou à une table d'appoint placée du côté du support et à portée de la place)
+  function micPlan(s) {
+    var models = micModels(s), spots = micSpots(s) || [], cfg = s.micCfg || [], used = {};
+    return models.map(function (m, i) {
+      var v = spots[i] || { side: 'R' }, c = cfg[i] || {}, side = c.side || v.side || 'R';
+      var onDesk = !!v.desk, armOK = !state.space && (onDesk || ((v.tbl || '').indexOf(side) >= 0 && tableOn(s, side) && !used[side]));
+      var st = c.st || s.stand || AUD.stands[0].id;
+      if (st === 'arm' && !armOK) st = 'floor';
+      if (st === 'arm' && !onDesk) used[side] = 1;
+      return { m: m, st: st, side: side, armOK: armOK, onDesk: onDesk, v: spots[i] || null };
+    });
+  }
+  function cleanMicCfg(raw) {
+    var out = [];
+    for (var i = 0; i < 3; i++) {
+      var r = (Array.isArray(raw) && raw[i]) || {};
+      out.push({ m: byId(AUD.mics.models, r.m) ? r.m : null, st: byId(AUD.stands, r.st) ? r.st : null, side: r.side === 'L' || r.side === 'R' ? r.side : null });
+    }
+    return out;
+  }
+  // choix d'un modèle : si le stock est dépassé, l'autre micro de ce modèle passe au modèle libre
+  function pickMicModel(i, id) {
+    var s = cur(), cfg = s.micCfg || (s.micCfg = cleanMicCfg()), ms = micModels(s), used;
+    ms[i] = id; used = mixOf(ms);
+    for (var j = ms.length - 1; j >= 0 && used[id] > stockOf(byId(AUD.mics.models, id)); j--) {
+      if (j === i || ms[j] !== id) continue;
+      var alt = AUD.mics.models.filter(function (x) { return x.id !== id && (used[x.id] || 0) < stockOf(x); })[0];
+      if (alt) { ms[j] = alt.id; used[id]--; used[alt.id] = (used[alt.id] || 0) + 1; }
+    }
+    ms.forEach(function (m, k) { cfg[k].m = m; });
+    change();
+  }
+  function setMic(i, k, v) { var s = cur(); (s.micCfg || (s.micCfg = cleanMicCfg()))[i][k] = v; change(); }
+
+  // ── Géométrie : repère local de la place (cm) → pixels de la photo
+  function spotPoint(F, v, W, H, fu, span) {
+    var x, y;
+    if (v.x != null) { x = v.x * W; y = v.y * H; }
+    else if (v.u != null && span) {
+      x = span.x0 + v.u * (span.x1 - span.x0);
+      var xi = clamp(Math.round(x), 0, W - 1), yf = fu.front && fu.front[xi] >= 0 ? fu.front[xi] : Math.max(span.y0, span.y1);
+      y = yf - (v.back || 0) * SIN_VIEW * cmAt(F, yf / H) * H;
+    } else { var p = floorPoint(F, v.fu != null ? v.fu : 0.5, v.d != null ? v.d : 0.3); x = p.x * W; y = p.y * H; }
+    return { x: x, y: y, k: cmAt(F, y / H) * H };
+  }
+  function pj(P, lat, fwd, up) { return [P.x + lat * P.k, P.y + fwd * SIN_VIEW * P.k - up * P.k]; }
+  // pièce posée par un repère (échelle uniforme, miroir éventuel autour du repère)
+  function placeAt(at, pt, sc, mirror) { return { mode: 'at', at: at, pt: pt, sc: sc, mirror: !!mirror }; }
+  // pièce allongée entre deux repères a→A, b→B ; épaisseur à l'échelle k ; reflect : retournée (miroir)
+  function placeSeg(a, b, A, B, k, reflect) {
+    var ux = b[0] - a[0], uy = b[1] - a[1], ls = Math.hypot(ux, uy), Ux = B[0] - A[0], Uy = B[1] - A[1], lt = Math.hypot(Ux, Uy) || 1e-6;
+    ux /= ls; uy /= ls; Ux /= lt; Uy /= lt;
+    var s1 = lt / ls, s2 = reflect ? -k : k;
+    var m11 = Ux * s1 * ux + Uy * s2 * uy, m12 = Ux * s1 * uy - Uy * s2 * ux, m21 = Uy * s1 * ux - Ux * s2 * uy, m22 = Uy * s1 * uy + Ux * s2 * ux;
+    return { mode: 'm', m: [m11, m21, m12, m22, A[0] - (m11 * a[0] + m12 * a[1]), A[1] - (m21 * a[0] + m22 * a[1])] };
+  }
+  function drawPiece(g, im, pl) {
+    g.save();
+    if (pl.mode === 'm') { g.transform.apply(g, pl.m); g.drawImage(im, 0, 0); }
+    else {
+      var w = (im.naturalWidth || im.width) * pl.sc, h = (im.naturalHeight || im.height) * pl.sc;
+      if (pl.mirror) { g.translate(pl.at[0], pl.at[1]); g.scale(-1, 1); g.drawImage(im, -pl.pt[0] * pl.sc, -pl.pt[1] * pl.sc, w, h); }
+      else g.drawImage(im, pl.at[0] - pl.pt[0] * pl.sc, pl.at[1] - pl.pt[1] * pl.sc, w, h);
+    }
+    g.restore();
+  }
+  // mât du pied : seule la partie coulissante s'allonge
+  function drawMast(g, im, R, x, yTop, yBot, sc) {
+    var M = R.mast, a = M.s[0], b = M.s[1], h0 = M.top, hz = M.bottom, iw = im.naturalWidth || im.width;
+    var top = (a - h0) * sc, bot = (hz - b) * sc, mid = Math.max(0, yBot - yTop - top - bot), w = iw * sc, x0 = x - M.x * sc;
+    g.drawImage(im, 0, h0, iw, a - h0, x0, yTop, w, top);
+    if (mid > 0.5) g.drawImage(im, 0, a, iw, b - a, x0, yTop + top, w, mid);
+    g.drawImage(im, 0, b, iw, hz - b, x0, yTop + top + mid, w, bot);
+  }
+  // Assemblage d'un micro et de son support → liste de pièces à dessiner (ordre d'affichage)
+  function micRig(F, p, W, H, fu, span, geo) {
+    var v = p.v, mm = byId(AUD.mics.models, p.m); if (!v || !mm) return null;
+    var P = spotPoint(F, v, W, H, fu, span), sg = p.side === 'L' ? -1 : 1, k = P.k;
+    var mic = piece(mm.file); if (!mic) return null;
+    // micro : 14 cm devant la bouche, 5 cm plus bas, légèrement décalé côté support
+    var M3 = [sg * 7, 14, v.h - 5], dTop = [(mm.top[0] - mm.body[0]) / mm.pxcm, (mm.body[1] - mm.top[1]) / mm.pxcm];
+    var T3 = [M3[0] + dTop[0], M3[1], M3[2] + dTop[1] + 0.6], T = pj(P, T3[0], T3[1], T3[2]);
+    var ops = [], fy, occ = null, shadow = null;
+    if (p.st === 'arm') {
+      var A = RIGS.arm, C, kc;
+      if (v.desk) { kc = k; C = pj(P, sg * v.desk.lat, v.desk.fwd, v.desk.h); fy = P.y; occ = { y: C[1] + 1, h: 14 * kc, x: C[0] }; }
+      else {
+        var G = geo.filter(function (x) { return x.def.group === 'table' && x.o.side === p.side; })[0];
+        if (!G) return null;
+        kc = cmAt(F, G.fy / H) * H; C = [G.fx - sg * 12 * kc, G.fy - 50 * kc]; fy = G.fy + 0.5;
+      }
+      var sc = kc / A.pxcm, imB = piece(A.base.file), imL = piece(A.lower.file), imU = piece(A.upper.file), imE = piece(A.elbow.file), imT = piece(A.tip.file);
+      if (!imB || !imL || !imU || !imE || !imT) return null;
+      var B = [C[0] + (A.base.pivot[0] - A.base.desk[0]) * sc, C[1] + (A.base.pivot[1] - A.base.desk[1]) * sc];
+      var mx = (A.tip.mount[0] - A.tip.c[0]) * sc * (sg < 0 ? -1 : 1), J = [T[0] - mx, T[1] - (A.tip.mount[1] - A.tip.c[1]) * sc];
+      var dx = J[0] - B[0], dy = J[1] - B[1], D = Math.hypot(dx, dy), L = A.seg * kc * 0.92;
+      if (D > 2 * L * 0.985) L = D / (2 * 0.985);
+      var hh = Math.sqrt(Math.max(0, L * L - D * D / 4)), nx = -dy / D, ny = dx / D, mid = [(B[0] + J[0]) / 2, (B[1] + J[1]) / 2];
+      var E1 = [mid[0] + nx * hh, mid[1] + ny * hh], E2 = [mid[0] - nx * hh, mid[1] - ny * hh], E = E1[1] < E2[1] ? E1 : E2; // coude vers le haut
+      ops.push([A.lower.file, imL, placeSeg(A.lower.a, A.lower.b, B, E, sc, false)]);
+      ops.push([A.base.file, imB, placeAt(C, A.base.desk, sc, false)]);
+      ops.push(['occ']);
+      ops.push([A.upper.file, imU, placeSeg(A.upper.a, A.upper.b, E, J, sc, false)]);
+      ops.push([A.elbow.file, imE, placeAt(E, A.elbow.c, sc, sg < 0)]);
+      ops.push([A.tip.file, imT, placeAt(J, A.tip.c, sc, sg < 0)]);
+      shadow = { x: C[0], y: C[1] + 1, rx: 6 * kc, a: 0.35 };
+    } else {
+      var R = RIGS.boom, cl = v.clear ? v.clear[p.side === 'L' ? 0 : 1] : null;
+      var bl = cl == null ? sg * 18 : sg * cl, bf = cl == null ? 56 : 8;
+      var hx = bl - T3[0], hz = bf - T3[1], dh = Math.hypot(hx, hz), lim = R.tip - 2;
+      if (dh > lim) { bl = T3[0] + hx * lim / dh; bf = T3[1] + hz * lim / dh; dh = lim; }
+      var hp = clamp(T3[2] - Math.sqrt(R.tip * R.tip - dh * dh), R.height[0], R.height[1]);
+      var Pv = pj(P, bl, bf, hp), Fl = pj(P, bl, bf, 0), ks = k / R.pxcm;
+      var imBa = piece(R.base.file), imMa = piece(R.mast.file), imBo = piece(R.boom.file);
+      if (!imBa || !imMa || !imBo) return null;
+      fy = Fl[1];
+      ops.push(['mast', imMa, { x: Pv[0], yTop: Pv[1] + R.mast.gapTop * k, yBot: Fl[1] - R.mast.gapFoot * k, sc: ks }]);
+      ops.push([R.base.file, imBa, placeAt(Fl, R.base.floor, ks, sg < 0)]);
+      ops.push([R.boom.file, imBo, placeSeg(R.boom.pivot, R.boom.tip, Pv, T, ks, T[0] > Pv[0])]);
+      if (v.occ && fu.front) { // derrière le mobilier : le bas du pied est masqué par lui
+        var xi = clamp(Math.round(Fl[0]), 0, W - 1);
+        if (fu.front[xi] > Fl[1] + 1) occ = { y: Fl[1] - v.occ * k, h: v.occ * k + 30 * k * 0.3, x: Fl[0], all: true };
+      }
+      shadow = { x: Fl[0], y: Fl[1], rx: 30 * k, a: 0.5 };
+    }
+    var bc = M3, Mi = pj(P, bc[0], bc[1], bc[2]);
+    ops.push([mm.file, mic, placeAt(Mi, mm.body, k / mm.pxcm, false)]);
+    return { fy: fy, ops: ops, occ: occ, shadow: shadow, key: [p.m, p.st, p.side, Math.round(P.x), Math.round(P.y), Math.round(T[0]), Math.round(T[1]), Math.round(fy)].join(':') };
+  }
+  function drawRig(g, mg, R, fu) {
+    if (R.shadow) {
+      var S = R.shadow;
+      g.save(); g.translate(S.x, S.y); g.scale(1, 0.2);
+      var sh = g.createRadialGradient(0, 0, 0, 0, 0, S.rx);
+      sh.addColorStop(0, 'rgba(0,0,0,' + S.a + ')'); sh.addColorStop(0.6, 'rgba(0,0,0,' + S.a * 0.45 + ')'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = sh; g.beginPath(); g.arc(0, 0, S.rx, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    R.ops.forEach(function (op) {
+      if (op[0] === 'occ') { occlude(g, R, fu); return; }
+      if (op[0] === 'mast') {
+        drawMast(g, op[1], RIGS.boom, op[2].x, op[2].yTop, op[2].yBot, op[2].sc);
+        mg.globalCompositeOperation = 'lighter'; drawMast(mg, blueOf('mast', op[1]), RIGS.boom, op[2].x, op[2].yTop, op[2].yBot, op[2].sc); mg.globalCompositeOperation = 'source-over';
+        return;
+      }
+      drawPiece(g, op[1], op[2]);
+      mg.globalCompositeOperation = 'lighter'; drawPiece(mg, blueOf(op[0], op[1]), op[2]); mg.globalCompositeOperation = 'source-over';
+      if (R.occ && R.occ.all && op[0] === RIGS.boom.base.file) occlude(g, R, fu);
+    });
+  }
+  // mobilier devant le support (bureau sous la pince, assise devant le bas du pied)
+  function occlude(g, R, fu) {
+    if (!R.occ || !fu.fg) return;
+    var o = R.occ, w = o.all ? 60 * (R.shadow ? R.shadow.rx / 30 : 1) : o.h * 4;
+    g.save(); g.beginPath(); g.rect(o.x - w, o.y, 2 * w, o.h); g.clip(); g.drawImage(fu.fg, 0, 0); g.restore();
+  }
+
   var decorComp = { sig: null, out: null, geo: [], base: null, matte: null };
   function withDecor(imgs, s) {
     var dl = isAV() ? (s.decor || []) : [], F = floorOf(visualFor(s));
@@ -1280,7 +1492,8 @@
       var def = decorDef(o.id), im = def && decorSprite(def); if (!im) return null;
       var vv = lampVariant(def, im, o); return { o: o, def: vv.def, im: vv.im };
     }).filter(Boolean);
-    if (!list.length || !F || !imgs || !imgs.base || current.key.indexOf('ph:') === 0) { decorComp.geo = []; return imgs; }
+    var plan = state.space ? [] : micPlan(s);
+    if ((!list.length && !plan.length) || !F || !imgs || !imgs.base || current.key.indexOf('ph:') === 0) { decorComp.geo = []; return imgs; }
     var W = imgs.base.naturalWidth || imgs.base.width, H = imgs.base.naturalHeight || imgs.base.height;
     var fu = furnitureOf(imgs, W, H), span = furnitureSpan(fu, W);
     // au fond : lampadaire contre l'angle, puis plantes vers le centre
@@ -1293,7 +1506,9 @@
       return decorGeo(F, x.o, x.def, x.im, W, H, slot, span);
     }).sort(function (a, b) { return a.fy - b.fy; });
     decorComp.geo = geo;
-    var sig = current.key + '|' + W + '|' + geo.map(function (G) { return (G.def._key || G.def.id) + ':' + G.o.side; }).join(',');
+    var rigs = plan.map(function (p) { return micRig(F, p, W, H, fu, span, geo); }).filter(Boolean);
+    var sig = current.key + '|' + W + '|' + geo.map(function (G) { return (G.def._key || G.def.id) + ':' + G.o.side; }).join(',') +
+      '|' + rigs.map(function (R) { return R.key; }).join(',');
     if (decorComp.sig === sig && decorComp.src === imgs) return decorComp.out;
     var c = decorComp.base || (decorComp.base = document.createElement('canvas')), m = decorComp.matte || (decorComp.matte = document.createElement('canvas'));
     if (c.width !== W || c.height !== H) { c.width = m.width = W; c.height = m.height = H; }
@@ -1301,7 +1516,9 @@
     g.globalCompositeOperation = 'source-over'; g.drawImage(imgs.base, 0, 0, W, H);
     mg.globalCompositeOperation = 'source-over'; mg.fillStyle = '#000'; mg.fillRect(0, 0, W, H);
     if (imgs.matte) mg.drawImage(imgs.matte, 0, 0, W, H);
-    geo.forEach(function (G) {
+    // accessoires et micros, du fond vers l'avant
+    geo.concat(rigs).sort(function (a, b) { return a.fy - b.fy; }).forEach(function (G) {
+      if (G.ops) { drawRig(g, mg, G, fu); return; }
       var rx = G.w * (G.def.base || 0.6) * 0.56, ry = Math.max(2, rx * 0.2);
       // ombre de contact au sol, douce, sous le socle
       g.save(); g.translate(G.fx, G.fy); g.scale(1, ry / rx);
@@ -1459,12 +1676,20 @@
       state.session, setSession);
 
     // Audio
-    var st = standOf(s), standChoice = standsFor(s).length > 1;
+    var plan = micPlan(s);
     micSeg.set(s.mics, function (n) { return n <= maxMicsOf(s); });
-    micNote.textContent = mixLabel(AUD.mics, autoMix(AUD.mics, s.mics)) + (standChoice ? '' : ' · ' + standText(st));
-    standSec.hidden = !standChoice;
-    standSeg.set(st.id);
-    standNote.textContent = st.label + ' · ' + st.detail;
+    micNote.textContent = mixLabel(AUD.mics, mixOf(plan.map(function (p) { return p.m; })));
+    micRows.forEach(function (r, i) {
+      var p = plan[i]; r.el.hidden = !p;
+      if (!p) return;
+      var std = byId(AUD.stands, p.st);
+      r.model.set(p.m);
+      r.stand.set(p.st, function (id) { return id !== 'arm' || p.armOK; });
+      r.stand.el.hidden = r.side.el.hidden = !!state.space; // aménagement du Space Simulator : supports fixés par le plan
+      r.side.set(p.side);
+      r.note.textContent = state.space ? '' : std.label + ' · ' + (p.st === 'arm' ? (p.onDesk ? 'fixé au bureau' : 'fixé à la table d’appoint') : std.detail) +
+        ', ' + (p.side === 'L' ? 'à gauche' : 'à droite') + (p.armOK ? '' : ' · Bras articulé : sur un bureau, ou sur une table d’appoint placée de ce côté');
+    });
     phoneSeg.set(s.phones);
     phoneNote.textContent = s.phones ? mixLabel(AUD.phones, autoMix(AUD.phones, s.phones)) : 'Sans casque';
 
@@ -1642,7 +1867,10 @@
   }
   function describeAudio(s) {
     var n = s.mics, p = s.phones;
-    return n + ' micro' + (n > 1 ? 's' : '') + ' (' + mixLabel(AUD.mics, autoMix(AUD.mics, n)) + ') sur ' + standText(standOf(s)) +
+    var mics = micPlan(s).map(function (q) {
+      return byId(AUD.mics.models, q.m).label + ' sur ' + standText(byId(AUD.stands, q.st)) + ', à ' + (q.side === 'L' ? 'gauche' : 'droite');
+    });
+    return n + ' micro' + (n > 1 ? 's' : '') + ' : ' + mics.join(' ; ') +
       ' · ' + (p ? p + ' casque' + (p > 1 ? 's' : '') + ' (' + mixLabel(AUD.phones, autoMix(AUD.phones, p)) + ')' : 'sans casque');
   }
   // Récapitulatif structuré : lignes générales + une entrée par décor
@@ -1687,7 +1915,7 @@
   function spaceRecap() {
     var sp = state.space, s = cur(), n = s.mics, p = s.phones, rows = sp.rows.slice();
     if (sp.warnings.length) rows.push(['À vérifier', sp.warnings.join(' ; ')]);
-    rows.push(['Audio', n + ' micro' + (n > 1 ? 's' : '') + ' (' + mixLabel(AUD.mics, autoMix(AUD.mics, n)) + ') · ' +
+    rows.push(['Audio', n + ' micro' + (n > 1 ? 's' : '') + ' (' + mixLabel(AUD.mics, mixOf(micModels(s))) + ') · ' +
       (p ? p + ' casque' + (p > 1 ? 's' : '') + ' (' + mixLabel(AUD.phones, autoMix(AUD.phones, p)) + ')' : 'sans casque')]);
     return { title: 'Décor', main: wallLabel(sp.wall) + ' · Space Simulator (aménagement personnalisé)', rows: rows };
   }
