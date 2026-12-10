@@ -176,10 +176,11 @@
     if (isFinite(r.saturation)) l.saturation = clamp(Math.round(r.saturation), 0, 100);
     return l;
   }
-  /* Décor (Choose My Decor) : accessoires détourés posés dans la photo, au fond du décor,
-     à gauche ou à droite (side 'L' / 'R') ; un seul accessoire par côté */
+  /* Accessoires (Choose My Accessories) : détourages posés dans la photo, à gauche ou à droite
+     (side 'L' / 'R') ; deux accessoires d'un même groupe ne sont jamais du même côté */
   var DEC = CAT.decor || { items: [] }, FLOORS = CAT.floors || {};
   function decorDef(id) { return byId(DEC.items, id); }
+  function sameGroup(a, b) { return (decorDef(a.id).group || a.id) === (decorDef(b.id).group || b.id); }
   function cleanDecor(raw) {
     var out = [], seen = {};
     (Array.isArray(raw) ? raw : []).forEach(function (o) {
@@ -191,8 +192,9 @@
       if (def.head) { var hp = headPose(def, o); it.tilt = hp.tilt; it.dir = hp.dir; }
       out.push(it);
     });
-    out = out.slice(0, 2);
-    if (out.length === 2 && out[0].side === out[1].side) out[1].side = out[0].side === 'L' ? 'R' : 'L';
+    out.forEach(function (o, i) { // un seul accessoire de chaque groupe par côté
+      out.slice(0, i).forEach(function (p) { if (sameGroup(p, o) && p.side === o.side) o.side = o.side === 'L' ? 'R' : 'L'; });
+    });
     return out;
   }
   function baseSetup() {
@@ -708,7 +710,7 @@
   furnGroups.forEach(function (g) {
     panes.setup.appendChild(section(g.def.title, g.def.id === 'seat' ? [g.opt.el, addSeatBtn] : [g.opt.el]));
   });
-  var decorCards = h('div', { class: 'rcfg-opts cols-2 furn rcfg-decor-opts', role: 'group', 'aria-label': DEC.title || 'Choose My Decor' });
+  var decorCards = h('div', { class: 'rcfg-opts rcfg-decor-opts', role: 'group', 'aria-label': DEC.title || 'Choose My Accessories' });
   var decorBtns = DEC.items.map(function (def) {
     var b = h('button', { class: 'rcfg-opt has-pic', type: 'button', 'aria-pressed': 'false', onclick: function () { toggleDecor(def.id); } }, [
       h('span', { class: 'rcfg-opt-pic' }, [h('img', { src: CAT.imageBase + def.thumb, alt: '', decoding: 'async', draggable: 'false' })]),
@@ -717,7 +719,7 @@
     b._id = def.id; decorCards.appendChild(b); return b;
   });
   var decorCtl = h('div', { class: 'rcfg-decor-ctl' });
-  var decorSec = section(DEC.title || 'Choose My Decor', [decorCards, decorCtl]);
+  var decorSec = section(DEC.title || 'Choose My Accessories', [decorCards, decorCtl]);
   if (DEC.items.length) panes.setup.appendChild(decorSec);
   var simLbl = h('span', {}), simNote = h('p', { class: 'rcfg-note' });
   var simBtn = h('button', { class: 'rcfg-addseat rcfg-sim-open', type: 'button', onclick: function () { openSim('setup'); } },
@@ -1043,28 +1045,30 @@
     var s = cur(), dl = s.decor || (s.decor = []), i = -1;
     dl.forEach(function (o, k) { if (o.id === id) i = k; });
     if (i >= 0) dl.splice(i, 1);
-    else if (dl.length < 2) {
-      // côté préféré de l'accessoire ; s'il est occupé, le côté opposé
-      var want = decorDef(id).side || 'L', taken = dl.some(function (o) { return o.side === want; });
-      var nd = decorDef(id), it = { id: id, side: taken ? (want === 'L' ? 'R' : 'L') : want, on: true, h: nd.heightCm };
+    else {
+      // côté préféré de l'accessoire ; s'il est pris par un accessoire du même groupe, le côté opposé
+      var want = decorDef(id).side || 'L', taken = dl.some(function (o) { return o.side === want && sameGroup(o, { id: id }); });
+      var nd = decorDef(id), it = { id: id, side: taken ? (want === 'L' ? 'R' : 'L') : want, on: !!nd.light, h: nd.heightCm };
       if (nd.head) { it.tilt = nd.head.tilt0; it.dir = 'centre'; }
       dl.push(it);
     }
     change();
   }
-  // changer de côté : l'autre accessoire éventuel passe du côté libéré
+  // changer de côté : l'accessoire du même groupe éventuel passe du côté libéré
   function tiltText(t) { return t === 0 ? 'horizontale' : Math.abs(t) + '° vers le ' + (t > 0 ? 'haut' : 'bas'); }
   function switchSide(id) {
     var dl = cur().decor || [], o = dl.filter(function (x) { return x.id === id; })[0];
     if (!o) return;
     var to = o.side === 'L' ? 'R' : 'L';
-    dl.forEach(function (x) { if (x !== o && x.side === to) x.side = o.side; });
+    dl.forEach(function (x) { if (x !== o && x.side === to && sameGroup(x, o)) x.side = o.side; });
     o.side = to;
     change();
   }
   function decorText(s) {
     return (s.decor || []).slice().sort(function (a, b) { return a.side === 'L' ? -1 : 1; }).map(function (o) {
-      return decorDef(o.id).label + ' (' + (o.side === 'L' ? 'au fond à gauche' : 'au fond à droite') + ', ' + (o.on ? 'allumé' : 'éteint') + ')';
+      var def = decorDef(o.id), cote = o.side === 'L' ? 'gauche' : 'droite';
+      if (def.place === 'seat') return def.label + ' (à ' + cote + ' de l’assise)';
+      return def.label + ' (au fond à ' + cote + (def.light ? ', ' + (o.on ? 'allumé' : 'éteint') : '') + ')';
     }).join(' ; ');
   }
   function floorOf(v) { // v = visualFor(s)
@@ -1196,8 +1200,47 @@
     }
     return (imgs._furn = res);
   }
-  function decorGeo(F, o, def, im, W, H) {
-    var sp = F.spot || [0.1, 0.08], p = floorPoint(F, o.side === 'L' ? sp[0] : 1 - sp[0], sp[1]);
+  // emprise du mobilier (masque) : bords gauche et droit, et ligne de contact au sol de chaque bord
+  function furnitureSpan(fu, W) {
+    if (!fu.front) return null;
+    var x0 = -1, x1 = -1, x, minW = Math.max(4, W * 0.02);
+    for (x = 0; x < W;) {
+      if (fu.front[x] < 0) { x++; continue; }
+      var a = x; while (x < W && fu.front[x] >= 0) x++;
+      if (x - a < minW) continue;
+      if (x0 < 0) x0 = a; x1 = x - 1;
+    }
+    return x0 < 0 ? null : { x0: x0, x1: x1, y0: fu.front[x0], y1: fu.front[x1] };
+  }
+  // u (0 → 1 de gauche à droite) d'un point de l'image à la profondeur de la ligne y
+  function floorU(F, x, y) {
+    var d = (y - F.wall) / (1 - F.wall), l = F.back[0] + (F.front[0] - F.back[0]) * d, r = F.back[1] + (F.front[1] - F.back[1]) * d;
+    return (x - l) / (r - l);
+  }
+  var SIN_VIEW = Math.sin(12 * Math.PI / 180); // légère plongée des photos du studio
+  function decorPoint(F, o, def, H, W, slot, span) {
+    var sp = F.spot || [0.1, 0.08];
+    if (def.place === 'seat') {
+      if (Array.isArray(F.table)) return floorPoint(F, o.side === 'L' ? F.table[0] : 1 - F.table[0], F.table[1]);
+      if (span) {
+        var yE = (o.side === 'L' ? span.y0 : span.y1) / H, px = cmAt(F, yE) * H, half = 15 * px, gap = 6 * px;
+        if (F.table === 'front') { // devant l'accoudoir, juste en avant du meuble
+          var xf = o.side === 'L' ? span.x0 + gap + half : span.x1 - gap - half;
+          return { x: xf / W, y: yE + 10 * SIN_VIEW * cmAt(F, yE) };
+        }
+        // à côté de l'assise, à mi-profondeur, à 6 cm de son bord
+        var x = o.side === 'L' ? span.x0 - gap - half : span.x1 + gap + half;
+        x = clamp(x, W * 0.03 + half, W * 0.97 - half);
+        return { x: x / W, y: yE - 32 * SIN_VIEW * cmAt(F, yE) };
+      }
+      return floorPoint(F, o.side === 'L' ? 0.3 : 0.7, 0.35);
+    }
+    // au fond : le premier contre l'angle ; le suivant plus près du mur latéral et un peu en avant
+    var u = slot ? sp[0] * 0.5 : sp[0];
+    return floorPoint(F, o.side === 'L' ? u : 1 - u, sp[1] + slot * 0.09);
+  }
+  function decorGeo(F, o, def, im, W, H, slot, span) {
+    var p = decorPoint(F, o, def, H, W, slot || 0, span);
     var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
     var hPx = def.heightCm * cmAt(F, p.y) * H, wPx = iw * hPx / ih;
     var mirror = !!(def.faceCenter && p.x < 0.5), fx = mirror ? 1 - def.foot[0] : def.foot[0];
@@ -1239,11 +1282,19 @@
     }).filter(Boolean);
     if (!list.length || !F || !imgs || !imgs.base || current.key.indexOf('ph:') === 0) { decorComp.geo = []; return imgs; }
     var W = imgs.base.naturalWidth || imgs.base.width, H = imgs.base.naturalHeight || imgs.base.height;
-    var geo = list.map(function (x) { return decorGeo(F, x.o, x.def, x.im, W, H); }).sort(function (a, b) { return a.fy - b.fy; });
+    var fu = furnitureOf(imgs, W, H), span = furnitureSpan(fu, W);
+    // au fond : lampadaire contre l'angle, puis plantes vers le centre
+    var rank = { lamp: 0, plant: 1 };
+    var geo = list.map(function (x) {
+      var slot = 0;
+      if (x.def.place !== 'seat') list.forEach(function (y) {
+        if (y !== x && y.def.place !== 'seat' && y.o.side === x.o.side && ((rank[y.def.group] || 0) < (rank[x.def.group] || 0) || ((rank[y.def.group] || 0) === (rank[x.def.group] || 0) && dl.indexOf(y.o) < dl.indexOf(x.o)))) slot++;
+      });
+      return decorGeo(F, x.o, x.def, x.im, W, H, slot, span);
+    }).sort(function (a, b) { return a.fy - b.fy; });
     decorComp.geo = geo;
     var sig = current.key + '|' + W + '|' + geo.map(function (G) { return (G.def._key || G.def.id) + ':' + G.o.side; }).join(',');
     if (decorComp.sig === sig && decorComp.src === imgs) return decorComp.out;
-    var fu = furnitureOf(imgs, W, H);
     var c = decorComp.base || (decorComp.base = document.createElement('canvas')), m = decorComp.matte || (decorComp.matte = document.createElement('canvas'));
     if (c.width !== W || c.height !== H) { c.width = m.width = W; c.height = m.height = H; }
     var g = c.getContext('2d'), mg = m.getContext('2d');
@@ -1258,10 +1309,12 @@
       sh.addColorStop(0, 'rgba(0,0,0,0.55)'); sh.addColorStop(0.55, 'rgba(0,0,0,0.28)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = sh; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
       // ombre portée sur le mur du fond : les Amaran, à l'avant, la repoussent vers l'extérieur du décor
-      var soft = softShadow(G), u = G.w / soft.sw, pp = soft.pad / soft.sc * u, out = G.fx < W / 2 ? -1 : 1;
-      g.save(); g.globalAlpha = 0.2;
-      g.drawImage(soft.cv, G.x - pp + out * G.h * 0.035, G.y - pp - G.h * 0.012, soft.cv.width / soft.sc * u, soft.cv.height / soft.sc * u);
-      g.restore();
+      if (G.def.place !== 'seat') { // loin du mur, une table d'appoint n'y projette pas d'ombre
+        var soft = softShadow(G), u = G.w / soft.sw, pp = soft.pad / soft.sc * u, out = G.fx < W / 2 ? -1 : 1;
+        g.save(); g.globalAlpha = 0.2;
+        g.drawImage(soft.cv, G.x - pp + out * G.h * 0.035, G.y - pp - G.h * 0.012, soft.cv.width / soft.sc * u, soft.cv.height / soft.sc * u);
+        g.restore();
+      }
       drawSprite(g, G.im, G);
       mg.globalCompositeOperation = 'lighter'; drawSprite(mg, silhouette(G.def, G.im), G); mg.globalCompositeOperation = 'source-over';
       // derrière un meuble (sa ligne de contact au sol est plus proche de la caméra) : le meuble passe devant
@@ -1451,8 +1504,8 @@
           h('span', { class: 'rcfg-decor-side', role: 'group', 'aria-label': 'Côté' }, ['L', 'R'].map(function (sd) {
             return h('button', { type: 'button', 'aria-pressed': o.side === sd ? 'true' : 'false', onclick: function () { if (o.side !== sd) switchSide(o.id); } }, [sd === 'L' ? 'Gauche' : 'Droite']);
           })),
-          h('button', { type: 'button', class: 'rcfg-decor-on', 'aria-pressed': o.on ? 'true' : 'false', onclick: function () { o.on = !o.on; change(); } },
-            [h('span', { class: 'rcfg-decor-dot' }), o.on ? 'Allumé' : 'Éteint']),
+          def.light ? h('button', { type: 'button', class: 'rcfg-decor-on', 'aria-pressed': o.on ? 'true' : 'false', onclick: function () { o.on = !o.on; change(); } },
+            [h('span', { class: 'rcfg-decor-dot' }), o.on ? 'Allumé' : 'Éteint']) : null,
           def.head ? (function () {
             var H = def.head, val = h('span', { class: 'rcfg-val', text: tiltText(o.tilt) });
             var inp = h('input', { class: 'rcfg-range', type: 'range', min: H.tilt[0], max: H.tilt[1], step: 1, value: o.tilt,

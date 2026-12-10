@@ -89,19 +89,24 @@ window.ROOMCAST_STUDIO = {
      photo : nom du visuel ; places : personnes assises (sert au nombre
      de micros proposé) ; addSeat : visuel avec une assise de plus,
      proposé seulement quand ce visuel existe. Aucune marque de mobilier. */
-  /* ── DÉCOR (Choose My Decor) ──
+  /* ── ACCESSOIRES (Choose My Accessories) ──
      Accessoires détourés (fond transparent) posés dans la photo du setup choisi, sans photo
-     par combinaison : le client les ajoute un par un, au fond du décor à gauche ou à droite
-     (un seul par côté), change de côté, les allume ou les retire.
+     par combinaison : le client les ajoute un par un, à gauche ou à droite, change de côté,
+     règle, allume (lampadaires) ou retire chacun d'eux.
+     group : deux accessoires d'un même groupe ne sont jamais du même côté ;
+     place : 'back' = au fond du décor (lampadaires d'abord, contre l'angle, puis plantes vers le centre),
+             'seat' = à côté de l'assise (repérée dans le masque du mobilier), sans ombre sur le mur.
+     Plantes et tables d'appoint : visuels de synthèse provisoires (formes et dimensions du Space Simulator),
+     à remplacer par les photos des objets réels.
      file : détourage ; heightCm : hauteur réelle du détourage ; range : hauteur réglable (cm) ;
      stretch : partie réglable du pied (fractions de la hauteur du détourage), seule à varier ; foot : point posé au sol (fractions de l'image) ;
      faceCenter : tourné vers le centre de la pièce (miroir) ; light : rendu une fois allumé.
-     Évolutif : une plante ou une table d'appoint s'ajouteraient ici (light absent). */
+     */
   decor: {
-    title: 'Choose My Decor',
+    title: 'Choose My Accessories',
     items: [
       { id: 'skurup', label: 'Black Floor Lamp', detail: 'IKEA SKURUP · noir', file: 'decor/skurup.webp', thumb: 'decor/skurup-vignette.webp',
-        side: 'L', heightCm: 126, range: [118, 187], stretch: [0.2825, 0.8104], foot: [0.63, 0.968], base: 0.73, faceCenter: true,
+        group: 'lamp', place: 'back', side: 'L', heightCm: 126, range: [118, 187], stretch: [0.2825, 0.8104], foot: [0.63, 0.968], base: 0.73, faceCenter: true,
         light: { kind: 'spot', at: [0.1335, 0.0967], color: [255, 205, 150] },
         /* tête orientable : articulation (pixels du détourage), contour de la tête, inclinaison photographiée
            (tilt0, degrés au-dessus de l'horizontale), limites (à confirmer), directions (raccourci horizontal) */
@@ -109,19 +114,29 @@ window.ROOMCAST_STUDIO = {
           poly: [[0, 0], [262, 0], [262, 172], [249, 190], [262, 207], [274, 213], [277, 232], [256, 236], [0, 282]],
           dirs: { mur: { label: 'Mur', sx: 0.5 }, centre: { label: 'Centre', sx: 1 }, mobilier: { label: 'Mobilier', sx: 0.78 } } } },
       { id: 'lauters', label: 'Wood Floor Lamp', detail: 'IKEA LAUTERS · frêne et blanc', file: 'decor/lauters.webp', thumb: 'decor/lauters-vignette.webp',
-        side: 'R', heightCm: 147, range: [119, 151], stretch: [0.2029, 0.44], foot: [0.553, 0.965], base: 0.95,
-        light: { kind: 'shade', box: [0.17, 0.0, 0.935, 0.205], color: [255, 214, 168] } }
+        group: 'lamp', place: 'back', side: 'R', heightCm: 147, range: [119, 151], stretch: [0.2029, 0.44], foot: [0.553, 0.965], base: 0.95,
+        light: { kind: 'shade', box: [0.17, 0.0, 0.935, 0.205], color: [255, 214, 168] } },
+      { id: 'plante-150', label: 'Plant 150 cm', detail: 'Cache-pot noir', file: 'decor/plante-150.webp', thumb: 'decor/plante-150-vignette.webp',
+        group: 'plant', place: 'back', side: 'R', heightCm: 152.2, foot: [0.504, 0.9795], base: 0.7207 },
+      { id: 'plante-170', label: 'Plant 170 cm', detail: 'Cache-pot noir', file: 'decor/plante-170.webp', thumb: 'decor/plante-170-vignette.webp',
+        group: 'plant', place: 'back', side: 'L', heightCm: 171.8, foot: [0.502, 0.9819], base: 0.7179 },
+      { id: 'table-noire', label: 'Black Side Table', detail: 'Ø 30 cm · H. 50 cm', file: 'decor/table-noire.webp', thumb: 'decor/table-noire-vignette.webp',
+        group: 'table', place: 'seat', side: 'L', heightCm: 54.8, foot: [0.5, 0.9517], base: 0.8667 },
+      { id: 'table-blanche', label: 'White Side Table', detail: 'Ø 30 cm · H. 50 cm', file: 'decor/table-blanche.webp', thumb: 'decor/table-blanche-vignette.webp',
+        group: 'table', place: 'seat', side: 'R', heightCm: 54.8, foot: [0.5, 0.9517], base: 0.8667 }
     ],
   },
   /* Sol visible de chaque cadrage (fractions de l'image) : ligne du mur du fond (wall), bords du sol
      au mur (back) et en bas de l'image (front), échelle en hauteur d'image par cm au mur (sWall),
      distance au point de fuite (depth) : la taille des accessoires suit la profondeur ;
-     spot : emplacement des accessoires au fond du décor [u gauche (droite = 1 − u), profondeur]. */
+     spot : emplacement des accessoires au fond du décor [u gauche (droite = 1 − u), profondeur] ;
+     table : tables d'appoint quand le meuble occupe toute la largeur de la photo ('front' : devant l'accoudoir,
+     [u, profondeur] : emplacement fixe, ici à côté de la tête de lit). */
   floors: {
     room: { wall: 0.8378, back: [0.0775, 0.924], front: [0, 1], sWall: 0.004189, depth: 1.144, spot: [0.1, 0.06] },
     roomWhite: { wall: 0.8191, back: [0.0807, 0.9199], front: [0, 1], sWall: 0.004011, depth: 1.0957, spot: [0.1, 0.06] },
-    sofa: { wall: 0.6463, back: [0.0595, 0.9437], front: [0, 1], sWall: 0.003171, depth: 0.8642, spot: [0.08, 0.06] },
-    bed: { wall: 0.6279, back: [0.0687, 0.9246], front: [0, 1], sWall: 0.003076, depth: 0.8399, spot: [0.08, 0.06] }
+    sofa: { wall: 0.6463, back: [0.0595, 0.9437], front: [0, 1], sWall: 0.003171, depth: 0.8642, spot: [0.08, 0.06], table: 'front' },
+    bed: { wall: 0.6279, back: [0.0687, 0.9246], front: [0, 1], sWall: 0.003076, depth: 0.8399, spot: [0.08, 0.06], table: [0.15, 0.03] }
   },
 
   setupGroups: [
