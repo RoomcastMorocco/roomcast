@@ -178,13 +178,22 @@ body {
 }
 
 /* ── SECTIONS ── */
-.sec { padding: 112px 48px; border-bottom: 0.5px solid var(--rule); scroll-margin-top: 70px; }
+.sec { padding: 80px 48px; border-bottom: 0.5px solid var(--rule); scroll-margin-top: 70px; }
 .eye { font-size: 10px; letter-spacing: 0.25em; color: var(--ink3); text-transform: uppercase; margin-bottom: 18px; font-weight: 500; }
 .sec h2 {
   font-family: 'Inter', Arial, sans-serif; font-size: 42px; font-weight: 700;
   color: var(--ink); line-height: 1.1; margin-bottom: 14px; max-width: 640px; letter-spacing: -0.02em;
 }
-.sec-sub { font-size: 16px; color: var(--ink2); line-height: 1.7; max-width: 520px; margin-bottom: 56px; }
+.sec-sub { font-size: 16px; color: var(--ink2); line-height: 1.7; max-width: 520px; margin-bottom: 40px; }
+.anchor { position: relative; top: -70px; display: block; height: 0; }
+.sim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 32px; }
+.sim-card { padding: 32px; background: var(--bg2); border: 1px solid var(--rule); border-radius: var(--radius); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.sim-name { font-family: 'Inter', Arial, sans-serif; font-size: 18px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+.sim-desc { font-size: 14px; color: var(--ink2); line-height: 1.65; flex: 1; }
+.pc-desc { font-size: 13px; color: var(--ink2); line-height: 1.6; margin: 4px 0 22px; }
+.pc-feats { margin-bottom: 22px; }
+.steps.steps-3 { grid-template-columns: repeat(3, 1fr); }
+h2.philo { margin-bottom: 0; }
 
 /* ── EXPERIENCE LIST ── */
 .exp-list { margin-top: 56px; border-top: 0.5px solid var(--rule); }
@@ -490,7 +499,9 @@ body {
   .social { padding: 20px 24px; }
   .sec { padding: 48px 24px; }
   .svc-grid { grid-template-columns: 1fr; }
-  .steps { grid-template-columns: 1fr; }
+  .steps, .steps.steps-3 { grid-template-columns: 1fr; }
+  .sim-grid { grid-template-columns: 1fr; }
+  .sim-card { padding: 24px 22px; }
   .price-grid { grid-template-columns: 1fr; }
   .pc.rec { transform: none; }
   .pc { padding: 28px 22px 24px; }
@@ -535,6 +546,7 @@ body {
   <a href="#services">Formules &amp; tarifs</a>
   <a href="#faq">FAQ</a>
   <a href="#" onclick="openContact(); return false;">Contact</a>
+  <a href="#" onclick="openBooking(); return false;">Réserver une session</a>
 </nav>
 
 <!-- HERO -->
@@ -545,20 +557,18 @@ body {
       <h1>Décors minimalistes.<br>Un espace modulable.<br><em>Sur mesure.</em></h1>
     </div>
     <div>
-      <p class="hero-desc">Un espace dédié à vos podcasts, interviews et contenus audio et vidéo, pour donner vie à vos idées en toute liberté.</p>
+      <p class="hero-desc">Un espace dédié à vos podcasts, interviews et contenus audio et vidéo.</p>
       <div class="hero-btns">
-        <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Choisir mon décor</a>
-        <a href="#tarifs" class="btn-line">Nos formules</a>
-        <a href="#experience" class="btn-line">Nos équipements</a>
-        <a href="simulateur/" class="btn-line" onclick="if (window.RoomcastConfigurator && RoomcastConfigurator.openSimulator) { RoomcastConfigurator.openSimulator(); return false; }">Créer mon espace</a>
+        <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Configure My Wall</a>
+        <a href="simulateur/" class="btn-line" onclick="if (window.RoomcastConfigurator &amp;&amp; RoomcastConfigurator.openSimulator) { RoomcastConfigurator.openSimulator(); return false; }">Configure My Space</a>
       </div>
     </div>
   </div>
   <div class="badges">
-    <div class="badge-i"><div class="badge-v">20 m²</div><div class="badge-l">Espace privatif</div></div>
-    <div class="badge-i"><div class="badge-v">Audio pro</div><div class="badge-l">Équipement professionnel</div></div>
-    <div class="badge-i"><div class="badge-v">Lumière pro</div><div class="badge-l">Éclairage personnalisable</div></div>
-    <div class="badge-i"><div class="badge-v">Sur mesure</div><div class="badge-l">Personnalisation du décor</div></div>
+    <div class="badge-i"><div class="badge-v">20 m²</div></div>
+    <div class="badge-i"><div class="badge-v">Audio pro</div></div>
+    <div class="badge-i"><div class="badge-v">Lumière pro</div></div>
+    <div class="badge-i"><div class="badge-v">Sur mesure</div></div>
   </div>
 </section>
 
@@ -623,28 +633,53 @@ body {
   </div>
 </section>
 
-<!-- NOS FORMULES -->
+<!-- SIMULATEURS -->
+<section class="sec sims" id="simulateurs">
+  <div class="eye">Simulateurs</div>
+  <h2>Préparez votre session, avant de réserver.</h2>
+  <div class="sim-grid">
+    <div class="sim-card">
+      <div class="sim-name">Wall Simulator</div>
+      <div class="sim-desc">Composez votre décor avec un rendu photographique : fond, mobilier, accessoires, micros, lumière et cadrage.</div>
+      <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Configure My Wall</a>
+    </div>
+    <div class="sim-card">
+      <div class="sim-name">Space Simulator</div>
+      <div class="sim-desc">Aménagez l’ensemble du studio en vue de dessus ou en vue caméra : mobilier, équipements et éclairage.</div>
+      <a href="simulateur/" class="btn-line" onclick="if (window.RoomcastConfigurator &amp;&amp; RoomcastConfigurator.openSimulator) { RoomcastConfigurator.openSimulator(); return false; }">Configure My Space</a>
+    </div>
+  </div>
+</section>
+
+<!-- FORMULES & TARIFS -->
 <section class="sec" id="services" style="background:var(--bg2);">
-  <div class="eye">Nos formules</div>
+  <span id="tarifs" class="anchor"></span>
+  <div class="eye">Formules &amp; tarifs</div>
   <h2>Deux formules. Un espace.</h2>
-  <p class="sec-sub">Choisissez la formule adaptée à vos besoins.</p>
-  <div class="svc-grid">
-    <div class="svc">
-      <div class="svc-name">Audio Session</div>
-      <div class="svc-desc">Un espace privatif équipé pour enregistrer vos contenus audio en toute autonomie.</div>
-      <ul class="svc-feats">
+  <p class="sec-sub">Nos tarifs varient selon la formule et la durée de votre session.</p>
+  <div class="price-grid">
+    <div class="pc">
+      <div class="pc-head"><svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><div class="pc-name">Audio Session</div></div>
+      <p class="pc-desc">Un espace privatif équipé pour enregistrer vos contenus audio en toute autonomie.</p>
+      <div class="pc-val" data-tarif-depuis="audio"></div>
+      <div class="pc-unit">pour 1 heure</div>
+      <ul class="pc-rates" data-tarif="audio"></ul>
+      <ul class="pc-feats">
         <li>Studio privatisé</li>
         <li>Équipement audio professionnel</li>
         <li>Traitement et isolation acoustique</li>
         <li>Configuration standard</li>
         <li>Assistance technique au démarrage</li>
       </ul>
-      <a href="#tarifs" class="svc-link">Voir les tarifs →</a>
+      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace('audio')">Choisir cette formule</button>
     </div>
-    <div class="svc hot">
-      <div class="svc-name">Creator Session</div>
-      <div class="svc-desc">Un espace privatif équipé et configurable pour créer vos contenus en toute liberté, avec votre propre matériel ou celui mis à votre disposition.</div>
-      <ul class="svc-feats">
+    <div class="pc">
+      <div class="pc-head"><svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg><div class="pc-name">Creator Session</div></div>
+      <p class="pc-desc">Un espace privatif équipé et configurable pour créer vos contenus en toute liberté, avec votre propre matériel ou celui mis à votre disposition.</p>
+      <div class="pc-val" data-tarif-depuis="av"></div>
+      <div class="pc-unit">pour 1 heure</div>
+      <ul class="pc-rates" data-tarif="av"></ul>
+      <ul class="pc-feats">
         <li>Studio privatisé</li>
         <li>Équipement audio professionnel</li>
         <li>DJI Osmo Pocket 3 (4K) mise à disposition</li>
@@ -653,96 +688,7 @@ body {
         <li>Assistance technique au démarrage</li>
         <li>Votre propre matériel vidéo, vos accessoires et vos éléments de décoration sont les bienvenus</li>
       </ul>
-      <a href="#tarifs" class="svc-link">Voir les tarifs →</a>
-    </div>
-    <div class="svc">
-      <span class="svc-tag">Personnalisation</span>
-      <div class="svc-name">Configure Your Room</div>
-      <div class="svc-desc">Composez votre environnement selon vos envies et vos besoins.</div>
-      <ul class="svc-feats">
-        <li>Choix du fond</li>
-        <li>Choix du mobilier</li>
-        <li>Configuration solo ou duo</li>
-        <li>Personnalisation de l’éclairage</li>
-        <li>Possibilité d’apporter votre propre matériel</li>
-      </ul>
-      <a href="#studio-configurator" class="svc-link" onclick="if (window.configureSpace) { configureSpace('av'); return false; }">Configurer mon espace →</a>
-    </div>
-    <div class="svc">
-      <span class="svc-tag">Flexibilité</span>
-      <div class="svc-name">Book Your Time</div>
-      <div class="svc-desc">Une heure ou une journée entière, organisez vos sessions à votre rythme.</div>
-      <ul class="svc-feats">
-        <li>Session d’une heure</li>
-        <li>Session de deux heures</li>
-        <li>Demi-journée</li>
-        <li>Journée complète</li>
-        <li>Sessions régulières sur demande</li>
-      </ul>
-      <a href="#tarifs" class="svc-link">Voir les tarifs →</a>
-    </div>
-  </div>
-</section>
-
-<!-- COMMENT CA MARCHE -->
-<section class="sec" style="background:var(--bg);">
-  <div class="eye">Comment ça marche</div>
-  <h2>De la réservation à l’enregistrement, en 5 étapes.</h2>
-  <p class="sec-sub">Vous choisissez, vous configurez, vous créez.</p>
-  <div class="steps-wrap">
-    <div class="steps-line"></div>
-    <div class="steps">
-      <div class="step">
-        <div class="step-circle">1</div>
-        <div class="step-t">Formule</div>
-        <div class="step-d">Choisissez entre Audio Session et Creator Session.</div>
-      </div>
-      <div class="step">
-        <div class="step-circle">2</div>
-        <div class="step-t">Configuration</div>
-        <div class="step-d">Configurez votre session selon la formule sélectionnée.</div>
-      </div>
-      <div class="step">
-        <div class="step-circle">3</div>
-        <div class="step-t">Réservation</div>
-        <div class="step-d">Choisissez votre durée et transmettez votre demande de réservation.</div>
-      </div>
-      <div class="step">
-        <div class="step-circle">4</div>
-        <div class="step-t">Enregistrement</div>
-        <div class="step-d">Profitez de votre espace privatif et créez vos contenus en toute autonomie.</div>
-      </div>
-      <div class="step">
-        <div class="step-circle">5</div>
-        <div class="step-t">Récupération</div>
-        <div class="step-d">Récupérez vos enregistrements à la fin de votre session.</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-<!-- TARIFS -->
-<section class="sec" id="tarifs" style="padding-bottom:0;">
-  <div class="eye">Tarifs</div>
-  <h2>Des tarifs accessibles.</h2>
-  <p class="sec-sub">Nos tarifs varient selon la formule et la durée de votre session.</p>
-  <div class="price-grid">
-    <div class="pc">
-      <div class="pc-head"><svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><div class="pc-name">Audio Session</div></div>
-      <div class="pc-sub">Espace équipé, configuration standard.</div>
-      <div class="pc-val" data-tarif-depuis="audio"></div>
-      <div class="pc-unit">pour 1 heure</div>
-      <ul class="pc-rates" data-tarif="audio"></ul>
-      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace('audio')">Configurer mon espace</button>
-    </div>
-    <div class="pc">
-      <div class="pc-head"><svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg><div class="pc-name">Creator Session</div></div>
-      <div class="pc-sub">Espace entièrement configurable, sans supplément lié au choix du décor.</div>
-      <div class="pc-val" data-tarif-depuis="av"></div>
-      <div class="pc-unit">pour 1 heure</div>
-      <ul class="pc-rates" data-tarif="av"></ul>
-      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace('av')">Configurer mon espace</button>
+      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace('av')">Choisir cette formule</button>
     </div>
   </div>
   <div class="options-row">
@@ -752,24 +698,24 @@ body {
   </div>
 </section>
 
+<!-- COMMENT CA MARCHE -->
+<section class="sec" style="background:var(--bg);">
+  <div class="eye">Comment ça marche</div>
+  <h2>Choisissez. Configurez. Réservez.</h2>
+  <div class="steps-wrap">
+    <div class="steps-line"></div>
+    <div class="steps steps-3">
+      <div class="step"><div class="step-circle">1</div><div class="step-t">Choisissez</div><div class="step-d">Audio Session ou Creator Session.</div></div>
+      <div class="step"><div class="step-circle">2</div><div class="step-t">Configurez</div><div class="step-d">Votre décor avec Configure My Wall, votre studio avec Configure My Space.</div></div>
+      <div class="step"><div class="step-circle">3</div><div class="step-t">Réservez</div><div class="step-d">Votre durée, votre date et votre créneau.</div></div>
+    </div>
+  </div>
+</section>
+
 <!-- NOTRE PHILOSOPHIE -->
 <section class="sec">
   <div class="eye">Notre philosophie</div>
-  <h2>Rendre la production de contenu accessible à tous.</h2>
-  <div class="testi-card" id="testiCard" onmouseenter="pauseTesti()" onmouseleave="resumeTesti()">
-    <div class="testi-fade" id="testiFade">
-      <p class="testi-quote" id="testiQuote"></p>
-      <div class="testi-name" id="testiName"></div>
-      <div class="testi-role" id="testiRole"></div>
-    </div>
-    <div class="testi-foot">
-      <div class="testi-dots" id="testiDots"></div>
-      <div class="testi-nav">
-        <button onclick="prevTesti()" aria-label="Précédent">&#8249;</button>
-        <button onclick="nextTesti()" aria-label="Suivant">&#8250;</button>
-      </div>
-    </div>
-  </div>
+  <h2 class="philo">Rendre la production de contenu accessible à tous.</h2>
 </section>
 
 <!-- FAQ -->
@@ -791,7 +737,7 @@ body {
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Comment fonctionne la personnalisation ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Avec la formule Creator Session, vous choisissez dans le configurateur votre fond (Black Wall, Grey Wall ou White Wall), votre mobilier, votre ambiance lumineuse et votre cadrage. La personnalisation est incluse dans le tarif. Vous pouvez préparer plusieurs décors : les changements se font pendant votre temps de réservation, sans supplément. L’aperçu est indicatif de l’ambiance réelle.</div>
+      <div class="faq-a">Avec la formule Creator Session, vous choisissez dans le Wall Simulator (Configure My Wall) votre fond (Black Wall, Grey Wall ou White Wall), votre mobilier, votre ambiance lumineuse et votre cadrage. La personnalisation est incluse dans le tarif. Vous pouvez préparer plusieurs décors : les changements se font pendant votre temps de réservation, sans supplément. L’aperçu est indicatif de l’ambiance réelle.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Quel matériel est disponible ?<span class="faq-icon">+</span></button>
@@ -803,7 +749,7 @@ body {
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Comment réserver ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Choisissez votre formule, configurez votre espace et votre durée dans le configurateur, puis indiquez la date et le créneau souhaités avec vos coordonnées. Notre équipe vous confirme ensuite votre réservation. Vos enregistrements sont à récupérer à la fin de votre session.</div>
+      <div class="faq-a">Choisissez votre formule, configurez votre décor dans le Wall Simulator (Configure My Wall) et choisissez votre durée, puis indiquez la date et le créneau souhaités avec vos coordonnées. Notre équipe vous confirme ensuite votre réservation. Vos enregistrements sont à récupérer à la fin de votre session.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Comment se passe le règlement ?<span class="faq-icon">+</span></button>
@@ -815,9 +761,10 @@ body {
 <!-- CTA FINAL -->
 <section class="cta-final" id="contact">
   <h2>Et si votre prochain contenu commençait ici ?</h2>
-  <p>Choisissez votre formule, configurez votre espace et réservez votre prochaine session.</p>
+  <p>Choisissez votre formule, configurez votre décor et réservez votre prochaine session.</p>
   <div class="cta-btns">
-    <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Configurer mon espace</a>
+    <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Configure My Wall</a>
+    <a href="simulateur/" class="btn-line" onclick="if (window.RoomcastConfigurator &amp;&amp; RoomcastConfigurator.openSimulator) { RoomcastConfigurator.openSimulator(); return false; }">Configure My Space</a>
   </div>
 </section>
 
@@ -831,9 +778,9 @@ body {
     <div>
       <h4>Entreprise</h4>
       <a href="#">Accueil</a>
-      <a href="#experience">Studio</a>
-      <a href="#services">Nos formules</a>
-      <a href="#tarifs">Tarifs</a>
+      <a href="#experience">Nos équipements</a>
+      <a href="#services">Formules &amp; tarifs</a>
+      <a href="#simulateurs">Simulateurs</a>
     </div>
     <div>
       <h4>Bureau</h4>

@@ -33,14 +33,20 @@ window.ROOMCAST_STUDIO = (function (RC) {
 
   /* ── PARCOURS ──
      Étapes dans l'ordre ; sessions = types de session qui affichent l'étape. */
+  // Parcours en trois étapes ; Setup regroupe des rubriques repliables (seules celles de la formule s'affichent)
   steps: [
     { id: 'session', tab: 'Session', title: 'Choose my session' },
-    { id: 'audio',   tab: 'Audio',   title: 'Choose my audio' },
-    { id: 'camera',  tab: 'Camera',  title: 'Choose my camera',  sessions: ['av'] },
-    { id: 'setup',   tab: 'Setup',   title: 'Configure your room', sessions: ['av'] },
-    { id: 'lights',  tab: 'Lights',  title: 'Choose my lights',  sessions: ['av'] },
-    { id: 'framing', tab: 'Framing', title: 'Angle & framing',   sessions: ['av'] },
-    { id: 'time',    tab: 'Time',    title: 'Choose my time' }
+    { id: 'setup',   tab: 'Setup',   title: 'Configure my setup' },
+    { id: 'time',    tab: 'Booking', title: 'Booking' }
+  ],
+  setupFolds: [
+    { id: 'wall',        title: 'Choose My Wall',        sessions: ['av'] },
+    { id: 'furniture',   title: 'Choose My Furniture',   sessions: ['av'] },
+    { id: 'accessories', title: 'Choose My Accessories', sessions: ['av'] },
+    { id: 'audio',       title: 'Choose My Mic' },
+    { id: 'camera',      title: 'Choose My Camera',      sessions: ['av'] },
+    { id: 'lights',      title: 'Choose My Lights',      sessions: ['av'] },
+    { id: 'framing',     title: 'Choose My Framing',     sessions: ['av'] }
   ],
 
   /* ── 01 — SESSION ── */
@@ -69,7 +75,7 @@ window.ROOMCAST_STUDIO = (function (RC) {
        stock: null = pas de limite connue. */
     stands: [
       rc('floor'),
-      rc('arm', { requires: { setups: ['desk', 'desk-grise', 'desk-transparente', 'desk-duo'] } })
+      rc('arm') // avec toute assise : bureau, ou table d'appoint ajoutée à portée de la place
     ],
     /* Supports dans la photo, en pièces détourées (repères en pixels de chaque pièce, pxcm : pixels par cm).
        boom : pied K&M 27105 (hauteur 90 à 160 cm, perche de 80,5 cm, rotule à 45 cm de l'extrémité) ;
@@ -384,11 +390,14 @@ window.ROOMCAST_STUDIO = (function (RC) {
     // rideau noir : couleur (« __color », compressée) découpée par un masque sans perte (« __mask », PNG),
     // pour que murs, panneaux et tapis restent identiques au pixel près entre les deux fonds
     'rideau-noir': { file: 'rideau__noir', masked: true },
-    'table': {}, 'chaise-grise': {},
-    'chaise-transparente-1': { add: true }, 'chaises-transparentes-2': { add: true },
-    'fauteuil-blanc': {}, 'fauteuil-taupe': {},
+    // item : meuble du catalogue (Wall Simulator : sélection, déplacement, stock) ; photo : décor dont il reprend les places des micros
+    'table': { item: 'white-desk' }, 'chaise-grise': { item: 'graphite-chair', places: 1, chair: true },
+    'chaise-transparente-1': { add: true, item: 'ice-chair', places: 1, chair: true },
+    'chaises-transparentes-2': { add: true, item: 'ice-chair', n: 2, places: 2, chair: true },
+    'fauteuil-blanc': { item: 'ivory-seat', places: 1, photo: 'fauteuil-blanc' }, 'fauteuil-taupe': { item: 'taupe-sofa', places: 1, photo: 'fauteuil-taupe' },
     // canapés 2 places : même échelle et même profondeur que les fauteuils (6,24 px/cm à 1600 px), ombre de contact incluse
-    'taupe-duo': {}, 'black-sofa': {}, 'graphite-sofa': {}
+    'taupe-duo': { item: 'taupe-duo', places: 2, photo: 'taupe-duo' }, 'black-sofa': { item: 'black-sofa', places: 2, photo: 'black-sofa' },
+    'graphite-sofa': { item: 'graphite-sofa', places: 2, photo: 'graphite-sofa' }
   }
 };
 })(window.ROOMCAST_CATALOGUE);
