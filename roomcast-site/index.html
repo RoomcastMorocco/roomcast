@@ -190,8 +190,6 @@ body {
 .sim-card { padding: 32px; background: var(--bg2); border: 1px solid var(--rule); border-radius: var(--radius); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .sim-name { font-family: 'Inter', Arial, sans-serif; font-size: 18px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
 .sim-desc { font-size: 14px; color: var(--ink2); line-height: 1.65; flex: 1; }
-.pc-desc { font-size: 13px; color: var(--ink2); line-height: 1.6; margin: 4px 0 22px; }
-.pc-feats { margin-bottom: 22px; }
 .steps.steps-3 { grid-template-columns: repeat(3, 1fr); }
 h2.philo { margin-bottom: 0; }
 
@@ -252,39 +250,17 @@ h2.philo { margin-bottom: 0; }
 .step-d { font-size: 12px; color: var(--ink2); line-height: 1.65; }
 
 /* ── PRICING ── */
-.price-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
-.pc-rates { list-style: none; border-top: 0.5px solid var(--rule); padding: 14px 0 16px; margin-bottom: 20px; }
-.pc-rate { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; line-height: 2.3; color: var(--ink2); }
-.pc-rate + .pc-rate { border-top: 0.5px solid var(--rule); }
-.pc-rate span:last-child { color: var(--ink); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.price-grid .pc-name { margin-bottom: 22px; }
 .pc {
   position: relative; padding: 36px 32px 32px; background: var(--bg2); display: flex; flex-direction: column;
   border: 1px solid var(--rule); border-radius: var(--radius);
   box-shadow: var(--shadow); transition: transform 0.25s, box-shadow 0.25s;
 }
 .pc:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
-.pc.rec { background: #FFFFFF; border-color: #FFFFFF; transform: translateY(-6px); box-shadow: var(--shadow-lg); }
-.rec-badge {
-  position: absolute; top: -12px; left: 24px; background: #111; color: #fff;
-  font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 5px 12px; border-radius: 999px; display: inline-block;
-}
-.pc-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.pc-ico { width: 36px; height: 36px; padding: 8px; border: 1px solid var(--rule); border-radius: 50%; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .pc-name { font-family: 'Inter', Arial, sans-serif; font-size: 18px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
-.pc.rec .pc-name { color: #000; }
-.pc-sub { font-size: 13px; color: var(--ink2); line-height: 1.6; margin-bottom: 24px; min-height: 3.2em; }
-.pc.rec .pc-sub { color: rgba(0,0,0,0.55); }
 .pc-val { font-family: 'Inter', Arial, sans-serif; font-size: 34px; font-weight: 700; color: var(--ink); line-height: 1; letter-spacing: -0.02em; }
-.pc.rec .pc-val { color: #000; }
 .pc-unit { font-size: 12px; color: var(--ink2); margin-top: 6px; margin-bottom: 22px; }
-.pc.rec .pc-unit { color: rgba(0,0,0,0.5); }
-.pc-feats { list-style: none; border-top: 0.5px solid var(--rule); padding-top: 16px; }
-.pc.rec .pc-feats { border-top-color: rgba(0,0,0,0.12); }
-.pc-feats li { font-size: 12px; color: var(--ink2); line-height: 2; padding-left: 20px; position: relative; }
-.pc-feats li::before { content: '✓'; position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 700; color: var(--gold); }
-.pc.rec .pc-feats li { color: rgba(0,0,0,0.7); }
-.pc.rec .pc-feats li::before { color: rgba(0,0,0,0.45); }
 .pc-btn {
   width: 100%; margin-top: auto; padding: 13px 12px; background: transparent;
   border: 1px solid var(--rule); color: var(--ink); border-radius: 999px;
@@ -293,8 +269,6 @@ h2.philo { margin-bottom: 0; }
   transition: background 0.2s, color 0.2s, transform 0.15s;
 }
 .pc-btn:hover { background: var(--ink); color: var(--bg); transform: translateY(-2px); }
-.pc.rec .pc-btn { background: #000; color: #FFFFFF; border-color: transparent; }
-.pc.rec .pc-btn:hover { background: #1a1a1a; }
 
 /* ── OPTIONS ── */
 .options-row { display: flex; gap: 16px; margin-top: 20px; }
@@ -410,15 +384,6 @@ h2.philo { margin-bottom: 0; }
 .bk-sub { font-size: 14px; color: var(--ink2); text-align: center; max-width: 460px; margin: 0 auto 40px; line-height: 1.7; }
 .bk-error { display: none; text-align: center; font-size: 12px; color: #ff6b6b; margin-top: -16px; margin-bottom: 24px; }
 .bk-error.show { display: block; }
-.bk-pkg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-.bk-pkg { position: relative; padding: 20px 18px; background: var(--bg2); border: 1.5px solid var(--rule); border-radius: var(--radius-sm); cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
-.bk-pkg:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-.bk-pkg.selected { border-color: var(--ink); box-shadow: var(--shadow-lg); background: var(--bg2); }
-.bk-pkg input { position: absolute; opacity: 0; }
-.bk-pkg-name { font-family: 'Inter', Arial, sans-serif; font-size: 15px; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
-.bk-pkg-price { font-size: 12px; color: var(--ink2); }
-.bk-pkg-check { position: absolute; top: 14px; right: 14px; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--bg2); }
-.bk-pkg.selected .bk-pkg-check { background: var(--ink); border-color: var(--ink); }
 .bk-time-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 24px; }
 .bk-time-slot { padding: 11px 8px; text-align: center; background: var(--bg2); border: 1.5px solid var(--rule); border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; color: var(--ink); transition: border-color 0.2s, background 0.2s, transform 0.2s; }
 .bk-time-slot:hover { transform: translateY(-2px); }
@@ -452,7 +417,6 @@ h2.philo { margin-bottom: 0; }
 @media (max-width: 640px) {
   .bk-inner { padding: 8px 20px 36px; }
   .bk-step h2 { font-size: 22px; }
-  .bk-pkg-grid { grid-template-columns: 1fr; }
   .bk-time-grid { grid-template-columns: repeat(2, 1fr); }
   .bk-form-grid { grid-template-columns: 1fr; }
   .bk-field.full { grid-column: span 1; }
@@ -503,9 +467,16 @@ h2.philo { margin-bottom: 0; }
   .sim-grid { grid-template-columns: 1fr; }
   .sim-card { padding: 24px 22px; }
   .price-grid { grid-template-columns: 1fr; }
-  .pc.rec { transform: none; }
   .pc { padding: 28px 22px 24px; }
-  .pc-sub { min-height: 0; }
+}
+/* Tablette : trois cartes côte à côte, plus compactes */
+@media (min-width: 641px) and (max-width: 900px) {
+  .price-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .pc { padding: 24px 18px 20px; }
+  .pc-val { font-size: 28px; }
+  .pc-btn { padding: 12px 8px; letter-spacing: 0.04em; }
+}
+@media (max-width: 900px) {
   .options-row { flex-direction: column; }
   .footer { grid-template-columns: 1fr; padding: 36px 24px; }
   .footer-base { padding: 16px 24px; flex-direction: column; gap: 6px; text-align: center; }
@@ -534,7 +505,7 @@ h2.philo { margin-bottom: 0; }
     <a href="#" class="logo">ROOM<span class="logo-dot">·</span>CAST</a>
     <ul class="nav-links">
       <li><a href="#experience">Nos équipements</a></li>
-      <li><a href="#services">Formules &amp; tarifs</a></li>
+      <li><a href="#tarifs">Tarifs</a></li>
       <li><a href="#faq">FAQ</a></li>
       <li><a href="#" onclick="openContact(); return false;">Contact</a></li>
     </ul>
@@ -543,7 +514,7 @@ h2.philo { margin-bottom: 0; }
 </header>
 <nav class="mobile-nav">
   <a href="#experience">Nos équipements</a>
-  <a href="#services">Formules &amp; tarifs</a>
+  <a href="#tarifs">Tarifs</a>
   <a href="#faq">FAQ</a>
   <a href="#" onclick="openContact(); return false;">Contact</a>
   <a href="#" onclick="openBooking(); return false;">Réserver une session</a>
@@ -651,50 +622,35 @@ h2.philo { margin-bottom: 0; }
   </div>
 </section>
 
-<!-- FORMULES & TARIFS -->
-<section class="sec" id="services" style="background:var(--bg2);">
-  <span id="tarifs" class="anchor"></span>
-  <div class="eye">Formules &amp; tarifs</div>
-  <h2>Deux formules. Un espace.</h2>
-  <p class="sec-sub">Nos tarifs varient selon la formule et la durée de votre session.</p>
+<!-- TARIFS -->
+<section class="sec" id="tarifs">
+  <div class="eye">Tarifs</div>
+  <h2>Des tarifs accessibles.</h2>
+  <p class="sec-sub">Nos tarifs varient uniquement selon la durée de votre session.</p>
   <div class="price-grid">
     <div class="pc">
-      <div class="pc-head"><svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><div class="pc-name">Audio Session</div></div>
-      <p class="pc-desc">Un espace privatif équipé pour enregistrer vos contenus audio en toute autonomie.</p>
-      <div class="pc-val" data-tarif-depuis="audio"></div>
-      <div class="pc-unit">pour 1 heure</div>
-      <ul class="pc-rates" data-tarif="audio"></ul>
-      <ul class="pc-feats">
-        <li>Studio privatisé</li>
-        <li>Équipement audio professionnel</li>
-        <li>Traitement et isolation acoustique</li>
-        <li>Configuration standard</li>
-        <li>Assistance technique au démarrage</li>
-      </ul>
-      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace('audio')">Choisir cette formule</button>
+      <div class="pc-name" data-tarif-nom="1">Hourly Session</div>
+      <div class="pc-val" data-tarif-prix="1"></div>
+      <div class="pc-unit" data-tarif-label="1">1 heure</div>
+      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace(1)">Configurer mon espace</button>
     </div>
     <div class="pc">
-      <div class="pc-head"><svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg><div class="pc-name">Creator Session</div></div>
-      <p class="pc-desc">Un espace privatif équipé et configurable pour créer vos contenus en toute liberté, avec votre propre matériel ou celui mis à votre disposition.</p>
-      <div class="pc-val" data-tarif-depuis="av"></div>
-      <div class="pc-unit">pour 1 heure</div>
-      <ul class="pc-rates" data-tarif="av"></ul>
-      <ul class="pc-feats">
-        <li>Studio privatisé</li>
-        <li>Équipement audio professionnel</li>
-        <li>DJI Osmo Pocket 3 (4K) mise à disposition</li>
-        <li>Éclairage professionnel</li>
-        <li>Personnalisation du mobilier, du fond et de l’ambiance lumineuse</li>
-        <li>Assistance technique au démarrage</li>
-        <li>Votre propre matériel vidéo, vos accessoires et vos éléments de décoration sont les bienvenus</li>
-      </ul>
-      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace('av')">Choisir cette formule</button>
+      <div class="pc-name" data-tarif-nom="4">Half-Day Session</div>
+      <div class="pc-val" data-tarif-prix="4"></div>
+      <div class="pc-unit" data-tarif-label="4">4 heures</div>
+      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace(4)">Configurer mon espace</button>
+    </div>
+    <div class="pc">
+      <div class="pc-name" data-tarif-nom="8">Full-Day Session</div>
+      <div class="pc-val" data-tarif-prix="8"></div>
+      <div class="pc-unit" data-tarif-label="8">8 heures</div>
+      <button class="pc-btn" onclick="if (window.configureSpace) configureSpace(8)">Configurer mon espace</button>
     </div>
   </div>
   <div class="options-row">
-    <div class="opt"><span class="opt-name">Personnalisation du décor</span><span class="opt-price">Incluse en Creator Session</span></div>
-    <div class="opt"><span class="opt-name">Plusieurs décors par session</span><span class="opt-price">Sans supplément en Creator Session</span></div>
-    <div class="opt"><span class="opt-name">Votre matériel vidéo</span><span class="opt-price">Toujours bienvenu</span></div>
+    <div class="opt"><span class="opt-name">Personnalisation du décor</span><span class="opt-price">Incluse</span></div>
+    <div class="opt"><span class="opt-name">Plusieurs décors par session</span><span class="opt-price">Sans supplément</span></div>
+    <div class="opt"><span class="opt-name">Votre matériel vidéo</span><span class="opt-price">Pour compléter le tout</span></div>
   </div>
 </section>
 
@@ -705,9 +661,9 @@ h2.philo { margin-bottom: 0; }
   <div class="steps-wrap">
     <div class="steps-line"></div>
     <div class="steps steps-3">
-      <div class="step"><div class="step-circle">1</div><div class="step-t">Choisissez</div><div class="step-d">Audio Session ou Creator Session.</div></div>
+      <div class="step"><div class="step-circle">1</div><div class="step-t">Choisissez</div><div class="step-d">La durée de votre session.</div></div>
       <div class="step"><div class="step-circle">2</div><div class="step-t">Configurez</div><div class="step-d">Votre décor avec Configure My Wall, votre studio avec Configure My Space.</div></div>
-      <div class="step"><div class="step-circle">3</div><div class="step-t">Réservez</div><div class="step-d">Votre durée, votre date et votre créneau.</div></div>
+      <div class="step"><div class="step-circle">3</div><div class="step-t">Réservez</div><div class="step-d">Votre date et votre créneau.</div></div>
     </div>
   </div>
 </section>
@@ -728,16 +684,16 @@ h2.philo { margin-bottom: 0; }
       <div class="faq-a">Roomcast est un studio de création privatif situé à Rabat – Témara, au Maroc. Pendant votre session, l’espace vous est entièrement réservé.</div>
     </div>
     <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)">Quelle différence entre Audio Session et Creator Session ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Audio Session comprend le studio privatisé, l’équipement audio professionnel, le traitement acoustique et une configuration standard, sans personnalisation du décor. Creator Session ajoute des décors configurables et l’éclairage professionnel ; la DJI Osmo Pocket 3 peut également être mise à votre disposition. Dans les deux cas, vous créez vos contenus en autonomie : Roomcast met l’espace et l’équipement à votre disposition, sans prestation de captation, de réalisation ou de montage.</div>
+      <button class="faq-q" onclick="toggleFaq(this)">Que comprend une session ?<span class="faq-icon">+</span></button>
+      <div class="faq-a">Le studio privatisé, l’équipement audio professionnel, le traitement acoustique, l’éclairage professionnel et la personnalisation du décor ; la DJI Osmo Pocket 3 peut également être mise à votre disposition. Vous créez vos contenus en autonomie : Roomcast met l’espace et l’équipement à votre disposition, sans prestation de captation, de réalisation ou de montage.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Combien coûte une session ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Le tarif dépend de la formule et de la durée réservée : en Audio Session, <span data-tarif-prix="audio:1"></span> pour 1 heure, <span data-tarif-prix="audio:2"></span> pour 2 heures, <span data-tarif-prix="audio:4"></span> la demi-journée (4 h) et <span data-tarif-prix="audio:8"></span> la journée (8 h) ; en Creator Session, <span data-tarif-prix="av:1"></span>, <span data-tarif-prix="av:2"></span>, <span data-tarif-prix="av:4"></span> et <span data-tarif-prix="av:8"></span>. Aucun supplément selon le décor choisi.</div>
+      <div class="faq-a">Le tarif dépend uniquement de la durée réservée : <span data-tarif-prix="1"></span> pour 1 heure, <span data-tarif-prix="2"></span> pour 2 heures, <span data-tarif-prix="3"></span> pour 3 heures, <span data-tarif-prix="4"></span> la demi-journée (4 h) et <span data-tarif-prix="8"></span> la journée (8 h). Aucun supplément selon le décor choisi.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Comment fonctionne la personnalisation ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Avec la formule Creator Session, vous choisissez dans le Wall Simulator (Configure My Wall) votre fond (Black Wall, Grey Wall ou White Wall), votre mobilier, votre ambiance lumineuse et votre cadrage. La personnalisation est incluse dans le tarif. Vous pouvez préparer plusieurs décors : les changements se font pendant votre temps de réservation, sans supplément. L’aperçu est indicatif de l’ambiance réelle.</div>
+      <div class="faq-a">Vous choisissez dans le Wall Simulator (Configure My Wall) votre fond (Black Wall, Grey Wall ou White Wall), votre mobilier, votre ambiance lumineuse et votre cadrage. La personnalisation est incluse dans le tarif. Vous pouvez préparer plusieurs décors : les changements se font pendant votre temps de réservation, sans supplément. L’aperçu est indicatif de l’ambiance réelle.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Quel matériel est disponible ?<span class="faq-icon">+</span></button>
@@ -745,11 +701,11 @@ h2.philo { margin-bottom: 0; }
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Puis-je apporter ma propre caméra ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Oui. Avec la formule Creator Session, vous pouvez utiliser la DJI Osmo Pocket 3 mise à disposition ou apporter votre propre matériel vidéo, vos accessoires et vos éléments de décoration.</div>
+      <div class="faq-a">Oui. Vous pouvez utiliser la DJI Osmo Pocket 3 mise à disposition ou apporter votre propre matériel vidéo, vos accessoires et vos éléments de décoration.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Comment réserver ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Choisissez votre formule, configurez votre décor dans le Wall Simulator (Configure My Wall) et choisissez votre durée, puis indiquez la date et le créneau souhaités avec vos coordonnées. Notre équipe vous confirme ensuite votre réservation. Vos enregistrements sont à récupérer à la fin de votre session.</div>
+      <div class="faq-a">Choisissez votre durée, configurez votre décor dans le Wall Simulator (Configure My Wall), puis indiquez la date et le créneau souhaités avec vos coordonnées. Notre équipe vous confirme ensuite votre réservation. Vos enregistrements sont à récupérer à la fin de votre session.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Comment se passe le règlement ?<span class="faq-icon">+</span></button>
@@ -761,7 +717,7 @@ h2.philo { margin-bottom: 0; }
 <!-- CTA FINAL -->
 <section class="cta-final" id="contact">
   <h2>Et si votre prochain contenu commençait ici ?</h2>
-  <p>Choisissez votre formule, configurez votre décor et réservez votre prochaine session.</p>
+  <p>Choisissez votre durée, configurez votre décor et réservez votre prochaine session.</p>
   <div class="cta-btns">
     <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Configure My Wall</a>
     <a href="simulateur/" class="btn-line" onclick="if (window.RoomcastConfigurator &amp;&amp; RoomcastConfigurator.openSimulator) { RoomcastConfigurator.openSimulator(); return false; }">Configure My Space</a>
@@ -779,7 +735,7 @@ h2.philo { margin-bottom: 0; }
       <h4>Entreprise</h4>
       <a href="#">Accueil</a>
       <a href="#experience">Nos équipements</a>
-      <a href="#services">Formules &amp; tarifs</a>
+      <a href="#tarifs">Tarifs</a>
       <a href="#simulateurs">Simulateurs</a>
     </div>
     <div>
@@ -803,7 +759,7 @@ h2.philo { margin-bottom: 0; }
   <div class="bk-box">
     <button class="bk-close" onclick="closeBooking()" aria-label="Fermer">×</button>
     <div class="bk-progress" id="bkProgress">
-      <div class="bk-progress-step active" data-step="1"><div class="bk-progress-dot">1</div><span class="bk-progress-label">Formule</span></div>
+      <div class="bk-progress-step active" data-step="1"><div class="bk-progress-dot">1</div><span class="bk-progress-label">Session</span></div>
       <div class="bk-progress-line"></div>
       <div class="bk-progress-step" data-step="2"><div class="bk-progress-dot">2</div><span class="bk-progress-label">Date</span></div>
       <div class="bk-progress-line"></div>
@@ -814,23 +770,8 @@ h2.philo { margin-bottom: 0; }
     <div class="bk-inner" id="bkInner">
       <div class="bk-step active" id="bkStep1">
         <div class="bk-eye">Étape 1</div>
-        <h2>Choisissez votre formule.</h2>
-        <p class="bk-sub">Sélectionnez la formule qui correspond le mieux à votre projet.</p>
-        <div class="bk-pkg-grid" id="bkPkgGrid">
-          <label class="bk-pkg" data-name="Audio Session" data-session="audio">
-            <input type="radio" name="bkpkg" value="Audio Session">
-            <span class="bk-pkg-check"></span>
-            <div class="bk-pkg-name">Audio Session</div>
-            <div class="bk-pkg-price">Configuration standard</div>
-          </label>
-          <label class="bk-pkg" data-name="Creator Session" data-session="av">
-            <input type="radio" name="bkpkg" value="Creator Session">
-            <span class="bk-pkg-check"></span>
-            <div class="bk-pkg-name">Creator Session</div>
-            <div class="bk-pkg-price">Espace configurable</div>
-          </label>
-        </div>
-        <p class="bk-error" id="bkErrorStep1">Merci de choisir une formule pour continuer.</p>
+        <h2>Votre session.</h2>
+        <p class="bk-sub">Votre durée et votre configuration.</p>
         <div class="bk-btn-row">
           <button class="bk-btn-next" onclick="bkValidateStep1()">Continuer →</button>
         </div>
@@ -852,10 +793,11 @@ h2.philo { margin-bottom: 0; }
         <div class="bk-field" style="margin-top:24px;">
           <label for="bkDuree">Durée</label>
           <select id="bkDuree">
-            <option value="1">Session express — 1 h</option>
-            <option value="2" selected>Session standard — 2 h</option>
-            <option value="4">Demi-journée — 4 h</option>
-            <option value="8">Journée complète — 8 h</option>
+            <option value="1">Hourly Session · 1 heure</option>
+            <option value="2" selected>2 heures</option>
+            <option value="3">3 heures</option>
+            <option value="4">Half-Day Session · 4 heures</option>
+            <option value="8">Full-Day Session · 8 heures</option>
           </select>
         </div>
         <p class="bk-error" id="bkErrorStep2">Merci de choisir une date et un créneau horaire.</p>
@@ -866,7 +808,7 @@ h2.philo { margin-bottom: 0; }
       </div>
       <form id="reservationForm" name="reservation" method="POST" netlify data-netlify="true">
         <input type="hidden" name="form-name" value="reservation">
-        <input type="hidden" name="formule" id="bkHiddenFormule">
+        <input type="hidden" name="session" id="bkHiddenFormule">
         <input type="hidden" name="date" id="bkHiddenDate">
         <input type="hidden" name="creneau" id="bkHiddenCreneau">
         <input type="hidden" name="duree" id="bkHiddenDuree">
@@ -1040,15 +982,10 @@ window.addEventListener('scroll', () => {
 function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
 // ── BOOKING MODAL ──
-function openBooking(packageName) {
+function openBooking() {
   document.getElementById('bkOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
   bkResetFlow();
-  if (packageName) {
-    document.querySelectorAll('.bk-pkg').forEach(el => {
-      if (el.dataset.name === packageName) bkSelectPkg(el);
-    });
-  }
   bkGoToStep(1);
 }
 
@@ -1062,7 +999,6 @@ document.getElementById('bkOverlay').addEventListener('click', function(e) {
 });
 
 function bkResetFlow() {
-  document.querySelectorAll('.bk-pkg').forEach(el => el.classList.remove('selected', 'invalid'));
   document.querySelectorAll('.bk-time-slot').forEach(el => el.classList.remove('selected', 'is-busy'));
   window.__bkRef = null;
   const dateEl = document.getElementById('bkDate');
@@ -1075,16 +1011,6 @@ function bkResetFlow() {
   });
   document.querySelectorAll('.bk-error').forEach(e => e.classList.remove('show'));
 }
-
-function bkSelectPkg(el) {
-  document.querySelectorAll('.bk-pkg').forEach(p => p.classList.remove('selected'));
-  el.classList.add('selected');
-  el.querySelector('input').checked = true;
-}
-
-document.querySelectorAll('.bk-pkg').forEach(el => {
-  el.addEventListener('click', () => bkSelectPkg(el));
-});
 
 document.querySelectorAll('.bk-time-slot').forEach(el => {
   el.addEventListener('click', () => {
@@ -1107,20 +1033,13 @@ function bkGoToStep(n) {
   document.getElementById('bkInner').scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function bkValidateStep1() {
-  const sel = document.querySelector('.bk-pkg.selected');
-  if (!sel) { document.getElementById('bkErrorStep1').classList.add('show'); return; }
-  document.getElementById('bkErrorStep1').classList.remove('show');
-  bkGoToStep(2);
-}
+function bkValidateStep1() { bkGoToStep(2); }
 
 function bkValidateStep2() {
   const date = document.getElementById('bkDate').value;
   const time = document.querySelector('.bk-time-slot.selected');
   if (!date || !time) { document.getElementById('bkErrorStep2').classList.add('show'); return; }
   document.getElementById('bkErrorStep2').classList.remove('show');
-  const pkg = document.querySelector('.bk-pkg.selected');
-  document.getElementById('bkHiddenFormule').value = pkg ? pkg.dataset.name : '';
   document.getElementById('bkHiddenDate').value = date;
   document.getElementById('bkHiddenCreneau').value = time.dataset.time;
   bkGoToStep(3);
@@ -1134,12 +1053,11 @@ function bkValidateStep3() {
   bkGoToStep(4);
 }
 
-// Tarif selon la formule et la durée (grille unique : tarifs.js)
+// Tarif selon la durée uniquement (grille unique : tarifs.js)
 function bkComputeTotal() {
-  const selected = document.querySelector('.bk-pkg.selected');
   const hours = parseInt(document.getElementById('bkDuree').value, 10) || 2;
   const T = window.ROOMCAST_TARIFS;
-  const total = selected && T ? (T.prix(selected.dataset.session, hours) || 0) : 0;
+  const total = T ? (T.prix(hours) || 0) : 0;
   return { basePrice: total, extraHours: 0, extraCost: 0, hours, total };
 }
 
@@ -1150,7 +1068,6 @@ function bkFormatDH(amount) {
 function bkUpdateExtraHours() { }
 
 function bkUpdateSummary() {
-  const pkg = document.querySelector('.bk-pkg.selected');
   const date = document.getElementById('bkDate').value;
   const time = document.querySelector('.bk-time-slot.selected');
   const name = document.getElementById('bkFullName').value;
@@ -1158,7 +1075,6 @@ function bkUpdateSummary() {
   const { hours, total } = bkComputeTotal();
   const summary = document.getElementById('bkSummary');
   summary.innerHTML = `
-    <div class="bk-summary-row"><span>Formule</span><span>${pkg ? pkg.dataset.name : ''}</span></div>
     <div class="bk-summary-row"><span>Date</span><span>${date}</span></div>
     <div class="bk-summary-row"><span>Créneau</span><span>${time ? time.dataset.time : ''}</span></div>
     <div class="bk-summary-row"><span>Durée</span><span>${hours} h</span></div>

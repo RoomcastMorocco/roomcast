@@ -82,7 +82,7 @@ export function cleanRecap(raw, session) {
   return { global, setups };
 }
 
-/* ── Plan du ROOMCAST Space Simulator joint à une demande (Creator Session) ── */
+/* ── Plan du ROOMCAST Space Simulator joint à une demande ── */
 export function cleanLayout(raw, session) {
   if (session !== 'av' || typeof raw !== 'string' || raw.length > 20000) return null;
   try {
@@ -96,7 +96,7 @@ export function cleanLayout(raw, session) {
 export function validate(p, T) {
   const e = [];
   if (!p || typeof p !== 'object') return ['Requête invalide'];
-  if (!T.formules[p.session]) e.push('Formule inconnue');
+  if (!T.formules[p.session]) e.push('Session inconnue');
   if (T.prix(p.session, +p.hours) == null) e.push('Durée inconnue');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date || '') || isNaN(Date.parse(p.date))) e.push('Date invalide');
   else if (p.date < todayISO()) e.push('Date passée');
@@ -116,8 +116,8 @@ function sections(b, T, forTeam) {
   if (forTeam && b.organisation) head.push(['Organisation', b.organisation]);
   S.push({ title: forTeam ? 'Client' : 'Votre demande', rows: head });
   S.push({ title: 'Session', rows: [
-    ['Formule', b.sessionLabel], ['Date', dateLong(b.date)],
-    ['Horaires', b.time + ' – ' + fromMin(toMin(b.time) + b.hours * 60)], ['Durée', b.durationLabel]
+    ['Durée', b.durationLabel], ['Date', dateLong(b.date)],
+    ['Horaires', b.time + ' – ' + fromMin(toMin(b.time) + b.hours * 60)]
   ] });
   S.push({ title: 'Règlement', rows: [['Montant total', money(T, b.total)], ['Acompte (50 %)', money(T, b.deposit)], ['Solde restant', money(T, b.balance)]] });
   const g = b.recap.global.filter(([k]) => !['Formule', 'Durée'].includes(k));

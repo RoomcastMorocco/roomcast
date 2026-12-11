@@ -33,7 +33,7 @@ window.ROOMCAST_STUDIO = (function (RC) {
 
   /* ── PARCOURS ──
      Étapes dans l'ordre ; sessions = types de session qui affichent l'étape. */
-  // Parcours en trois étapes ; Setup regroupe des rubriques repliables (seules celles de la formule s'affichent)
+  // Parcours en trois étapes : Session (durée), Setup (rubriques repliables), Booking
   steps: [
     { id: 'session', tab: 'Session', title: 'Choose my session' },
     { id: 'setup',   tab: 'Setup',   title: 'Configure my setup' },
@@ -50,9 +50,9 @@ window.ROOMCAST_STUDIO = (function (RC) {
   ],
 
   /* ── 01 — SESSION ── */
+  // Une seule offre (identifiant interne conservé pour les réservations enregistrées)
   sessions: [
-    { id: 'audio', label: 'Audio Session',   detail: 'Espace équipé pour l’audio, configuration standard' },
-    { id: 'av',    label: 'Creator Session', detail: 'Espace entièrement configurable pour l’audio et la vidéo' }
+    { id: 'av', label: 'Session' }
   ],
 
   /* ── 02 — AUDIO ──
@@ -302,16 +302,14 @@ window.ROOMCAST_STUDIO = (function (RC) {
     { id: 'droite', label: 'Angle droit' }
   ],
 
-  /* ── 09 — DURÉE ── */
+  /* ── 09 — DURÉE ── remplacées au chargement par les durées de tarifs.js (source unique) */
   times: [
-    { hours: 1, label: '1 h', detail: 'Session express' },
-    { hours: 2, label: '2 h', detail: 'Session standard' },
-    { hours: 4, label: '4 h', detail: 'Demi-journée' },
-    { hours: 8, label: '8 h', detail: 'Journée complète' }
+    { hours: 1, label: '1 heure' }, { hours: 2, label: '2 heures' }, { hours: 3, label: '3 heures' },
+    { hours: 4, label: '4 heures' }, { hours: 8, label: '8 heures' }
   ],
 
   /* ── TARIFS ──
-     Les prix par formule et par durée viennent de tarifs.js (source unique).
+     Les prix, qui ne dépendent que de la durée, viennent de tarifs.js (source unique).
      Plusieurs décors : aucun supplément, les changements de décor se font
      pendant le temps réservé. */
 

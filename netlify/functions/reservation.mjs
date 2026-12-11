@@ -29,7 +29,7 @@ export default async (req) => {
     test: /^\s*test\b/i.test(nom),
     session: p.session, sessionLabel: T.formules[p.session].label,
     date: p.date, time: p.time, hours,
-    durationLabel: (T.durees.find((d) => d.heures === hours) || { label: hours + ' h' }).label,
+    durationLabel: T.libelle ? T.libelle(hours) : (T.durees.find((d) => d.heures === hours) || { label: hours + ' h' }).label,
     total, deposit, balance: total - deposit,
     nom, email: clip(p.email, 200), telephone: clip(p.telephone, 40), organisation: clip(p.organisation, 120), notes: clip(p.notes, 2000),
     recap: cleanRecap(p.recap, p.session),

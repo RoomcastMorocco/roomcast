@@ -471,11 +471,22 @@
 .rcfg-bk-row.price { margin-top: 8px; padding-top: 10px; border-top: 0.5px solid var(--rule); }
 .rcfg-bk-row.price span:last-child { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .rcfg-bk-duration {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 20px; padding: 12px 16px;
-  border: 0.5px solid var(--rule); border-radius: 12px; font-size: 13px; color: var(--ink);
+  display: flex; align-items: center; gap: 12px; margin: 14px 0; padding: 10px 12px;
+  background: var(--bg2); border: 1px solid var(--rule); border-radius: var(--radius-sm); font-size: 13px;
 }
-.rcfg-bk-duration-k { width: 100%; font-size: 11px; letter-spacing: 0.04em; color: var(--ink2); }
-.rcfg-bk-duration .rcfg-bk-edit { margin-left: auto; }
+.rcfg-bk-duration-k { font-size: 11px; letter-spacing: 0.04em; color: var(--ink2); }
+.rcfg-bk-duration select {
+  flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--rule); border-radius: var(--radius-sm);
+  background: var(--bg); color: var(--ink); font: inherit; outline: none;
+}
+.rcfg-bk-duration select:focus { border-color: rgba(255,255,255,0.4); }
+.rcfg-bk-total { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Session : choix de la durée, une ligne par durée */
+.rcfg-opts.rcfg-durations .rcfg-opt { min-height: 52px; padding: 10px 14px; }
+.rcfg-opts.rcfg-durations .rcfg-opt-lbl { font-size: 14px; }
+.rcfg-opts.rcfg-durations .rcfg-opt-price { font-size: 14px; }
+.rcfg-bookrecap .rcfg-bk { margin-top: 14px; }
 
 /* ── Version 3 : tarifs affichés, rubriques de mobilier, mode d'éclairage ── */
 .rcfg-link[hidden], .rcfg-strip[hidden] { display: none; }

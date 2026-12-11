@@ -88,7 +88,6 @@ summary { cursor: pointer; color: var(--ink2); font-size: 12px; }
   var API = '/.netlify/functions/admin', KEY = 'roomcast.admin';
   var $ = function (id) { return document.getElementById(id); };
   var pwd = sessionStorage.getItem(KEY) || '', data = [], filter = 'todo';
-  var FORMULE = { audio: 'Audio Session', av: 'Creator Session' }; // d'après l'identifiant, quel que soit le libellé enregistré
   var LABEL = { en_attente: 'En attente', confirmee: 'Confirmée', annulee: 'Annulée', expiree: 'Expirée' };
   var MAIL = { envoye: ['ok', 'envoyé'], a_relancer: ['wait', 'à relancer'], echec: ['bad', 'échec'] };
   var fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' DH'; };
@@ -165,7 +164,7 @@ summary { cursor: pointer; color: var(--ink2); font-size: 12px; }
       el('div', { class: 'grid' }, [
         kv('Client', b.nom + (b.organisation ? ' · ' + b.organisation : '')),
         kv('Contact', b.email + (b.telephone ? ' · ' + b.telephone : '')),
-        kv('Formule', (FORMULE[b.session] || b.sessionLabel) + ' · ' + b.durationLabel),
+        kv('Session', b.durationLabel + (b.session !== 'av' && b.sessionLabel ? ' · ' + b.sessionLabel : '')), // ancienne offre : libellé enregistré
         kv('Montant', fmt(b.total) + ' · acompte ' + fmt(b.deposit) + ' · solde ' + fmt(b.balance))
       ]),
       mails,
