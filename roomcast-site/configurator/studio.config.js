@@ -127,7 +127,7 @@ window.ROOMCAST_STUDIO = (function (RC) {
             { out: 40, back: 15, h: 158, side: 'L', clear: [30, 30] }]
       },
       'lit-gris': {
-        all: { occ: 55, h: 122 },
+        all: { occ: 55, occBand: true, h: 122 },
         1: [{ x: 0.38, y: 0.66, side: 'L', clear: [58, null], tbl: 'L' }],
         2: [{ x: 0.38, y: 0.66, side: 'L', clear: [58, null], tbl: 'L' }, { x: 0.62, y: 0.66, side: 'R', clear: [null, 58], tbl: 'R' }]
       },

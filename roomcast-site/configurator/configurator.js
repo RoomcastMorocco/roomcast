@@ -1567,9 +1567,10 @@
       ops.push(['mast', imMa, { x: Pv[0], yTop: Pv[1] + R.mast.gapTop * k, yBot: Fl[1] - R.mast.gapFoot * k, sc: ks }]);
       ops.push([R.base.file, imBa, placeAt(Fl, R.base.floor, ks, sg < 0)]);
       ops.push([R.boom.file, imBo, placeSeg(R.boom.pivot, R.boom.tip, Pv, T, ks, T[0] > Pv[0])]);
-      if (v.occ && fu.front) { // derrière le mobilier : le bas du pied est masqué par lui
-        var xi = clamp(Math.round(Fl[0]), 0, W - 1);
-        if (fu.front[xi] > Fl[1] + 1) occ = { y: Fl[1] - v.occ * k, h: v.occ * k + 30 * k * 0.3, x: Fl[0], all: true, late: !!v.desk };
+      if (v.occ && fu.front) { // pied derrière le mobilier : masqué par toute la silhouette du meuble (pas une hauteur fixe,
+        var xi = clamp(Math.round(Fl[0]), 0, W - 1); // qui ne suit pas la taille réelle du meuble photographié)
+        // occBand : meuble dont la partie haute est derrière le pied (tête de lit) → seul le bas (occ cm) le masque
+        if (fu.front[xi] > Fl[1] + 1) occ = { y: v.occBand ? Fl[1] - v.occ * k : 0, h: (v.occBand ? v.occ * k : Fl[1]) + 30 * k * 0.3, x: Fl[0], all: true };
       }
       shadow = { x: Fl[0], y: Fl[1], rx: 30 * k, a: 0.5 };
     }
@@ -1594,7 +1595,7 @@
       }
       drawPiece(g, op[1], op[2]);
       mg.globalCompositeOperation = 'lighter'; drawPiece(mg, blueOf(op[0], op[1]), op[2]); mg.globalCompositeOperation = 'source-over';
-      if (R.occ && R.occ.all && op[0] === (R.occ.late ? RIGS.boom.boom.file : RIGS.boom.base.file)) occlude(g, R, fu); // au bureau : après la perche
+      if (R.occ && R.occ.all && op[0] === RIGS.boom.base.file) occlude(g, R, fu);
     });
   }
   // mobilier devant le support (bureau sous la pince, assise devant le bas du pied)
