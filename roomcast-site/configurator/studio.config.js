@@ -136,7 +136,8 @@ window.ROOMCAST_STUDIO = (function (RC) {
         all: { occ: 76, back: 90, h: 115, desk: { h: 75, fwd: 25, lat: 30 } },
         1: [{ u: 0.33, side: 'L', clear: [40, 40] }],
         2: [{ u: 0.33, side: 'L', clear: [40, 40] }, { u: 0.71, side: 'R', clear: [40, 40] }],
-        3: [{ u: 0.33, side: 'L', clear: [40, 40] }, { u: 0.71, side: 'R', clear: [40, 40] }, { u: 1.25, back: 30, h: 158, side: 'R', clear: [30, 30] }]
+        3: [{ u: 0.33, side: 'L', clear: [40, 40] }, { u: 0.71, side: 'R', clear: [40, 40] },
+            { u: 0.52, back: 115, h: 158, side: 'R', clear: [22, 22] }] // 3e intervenant debout derrière, entre les deux chaises
       },
       'bureau': {
         all: { occ: 76, back: 90, h: 115, desk: { h: 75, fwd: 25, lat: 30 } },

@@ -1557,6 +1557,8 @@
       var bl = cl == null ? sg * 30 : sg * cl, bf = cl == null ? T3[1] + Math.sqrt(Math.max(0, Math.pow(R.tip - 2, 2) - Math.pow(sg * 30 - T3[0], 2))) : 8;
       var hx = bl - T3[0], hz = bf - T3[1], dh = Math.hypot(hx, hz), lim = R.tip - 2;
       if (dh > lim) { bl = T3[0] + hx * lim / dh; bf = T3[1] + hz * lim / dh; dh = lim; }
+      // au bureau : pied en retrait derrière l'intervenant, perche presque horizontale à hauteur de bouche (au-dessus du plateau)
+      if (v.desk && Math.abs(hx) < lim) { bf = T3[1] - Math.sqrt(lim * lim - hx * hx); dh = lim; }
       var hp = clamp(T3[2] - Math.sqrt(R.tip * R.tip - dh * dh), R.height[0], R.height[1]);
       var Pv = pj(P, bl, bf, hp), Fl = pj(P, bl, bf, 0), ks = k / R.pxcm;
       var imBa = piece(R.base.file), imMa = piece(R.mast.file), imBo = piece(R.boom.file);
@@ -1567,7 +1569,7 @@
       ops.push([R.boom.file, imBo, placeSeg(R.boom.pivot, R.boom.tip, Pv, T, ks, T[0] > Pv[0])]);
       if (v.occ && fu.front) { // derrière le mobilier : le bas du pied est masqué par lui
         var xi = clamp(Math.round(Fl[0]), 0, W - 1);
-        if (fu.front[xi] > Fl[1] + 1) occ = { y: Fl[1] - v.occ * k, h: v.occ * k + 30 * k * 0.3, x: Fl[0], all: true };
+        if (fu.front[xi] > Fl[1] + 1) occ = { y: Fl[1] - v.occ * k, h: v.occ * k + 30 * k * 0.3, x: Fl[0], all: true, late: !!v.desk };
       }
       shadow = { x: Fl[0], y: Fl[1], rx: 30 * k, a: 0.5 };
     }
@@ -1592,7 +1594,7 @@
       }
       drawPiece(g, op[1], op[2]);
       mg.globalCompositeOperation = 'lighter'; drawPiece(mg, blueOf(op[0], op[1]), op[2]); mg.globalCompositeOperation = 'source-over';
-      if (R.occ && R.occ.all && op[0] === RIGS.boom.base.file) occlude(g, R, fu);
+      if (R.occ && R.occ.all && op[0] === (R.occ.late ? RIGS.boom.boom.file : RIGS.boom.base.file)) occlude(g, R, fu); // au bureau : après la perche
     });
   }
   // mobilier devant le support (bureau sous la pince, assise devant le bas du pied)
