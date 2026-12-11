@@ -88,6 +88,7 @@ window.ROOMCAST_STUDIO = (function (RC) {
     },
     /* Places des micros dans chaque photo, pour 1, 2 ou 3 micros, de gauche à droite.
        u : position dans l'emprise du mobilier (0 = bord gauche, 1 = bord droit), back : cm derrière son bord avant ;
+       out : debout à côté du mobilier, à cette distance (cm) de son bord (négatif = à gauche) ;
        ou fu / d : point du sol (espace vide) ; ou x / y : point du sol sous la bouche (fractions de l'image).
        h : hauteur de la bouche (cm) ; side : côté du support par défaut ;
        clear : écart (cm) jusqu'au sol libre à gauche et à droite (null = pied posé devant l'assise) ;
@@ -106,9 +107,9 @@ window.ROOMCAST_STUDIO = (function (RC) {
       'fauteuil': {
         all: { occ: 62 },
         1: [{ u: 0.5, back: 48, h: 112, side: 'R', clear: [55, 55], tbl: 'LR' }],
-        2: [{ u: 0.5, back: 48, h: 112, side: 'L', clear: [55, 55], tbl: 'L' }, { u: 1.8, back: 15, h: 158, side: 'R', clear: [30, 30] }],
-        3: [{ u: -0.8, back: 15, h: 158, side: 'L', clear: [30, 30] }, { u: 0.5, back: 48, h: 112, side: 'R', clear: [null, null] },
-            { u: 1.8, back: 15, h: 158, side: 'R', clear: [30, 30] }]
+        2: [{ u: 0.5, back: 48, h: 112, side: 'L', clear: [55, 55], tbl: 'L' }, { out: 40, back: 15, h: 158, side: 'L', clear: [30, 30] }],
+        3: [{ out: -40, back: 15, h: 158, side: 'R', clear: [30, 30] }, { u: 0.5, back: 48, h: 112, side: 'R', clear: [null, null] },
+            { out: 40, back: 15, h: 158, side: 'L', clear: [30, 30] }]
       },
       'canape-gris': {
         all: { occ: 70, back: 45, h: 108 },
@@ -123,7 +124,7 @@ window.ROOMCAST_STUDIO = (function (RC) {
         1: [{ u: 0.5, side: 'R', clear: [null, null] }],
         2: [{ u: 0.3, side: 'L', clear: [null, null], tbl: 'L' }, { u: 0.7, side: 'R', clear: [null, null], tbl: 'R' }],
         3: [{ u: 0.3, side: 'L', clear: [null, null], tbl: 'L' }, { u: 0.7, side: 'R', clear: [null, null] },
-            { u: 1.3, back: 15, h: 158, side: 'R', clear: [30, 30] }]
+            { out: 40, back: 15, h: 158, side: 'L', clear: [30, 30] }]
       },
       'lit-gris': {
         all: { occ: 55, h: 122 },

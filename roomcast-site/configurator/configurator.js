@@ -1471,8 +1471,10 @@
   function spotPoint(F, v, W, H, fu, span) {
     var x, y;
     if (v.x != null) { x = v.x * W; y = v.y * H; }
-    else if (v.u != null && span) {
-      x = span.x0 + v.u * (span.x1 - span.x0);
+    else if ((v.u != null || v.out != null) && span) {
+      // out : personne debout à côté du mobilier, à cette distance (cm) de son bord (négatif = à gauche)
+      if (v.out != null) { var ey = v.out < 0 ? span.y0 : span.y1; x = (v.out < 0 ? span.x0 : span.x1) + v.out * cmAt(F, ey / H) * H; }
+      else x = span.x0 + v.u * (span.x1 - span.x0);
       var xi = clamp(Math.round(x), 0, W - 1), yf = fu.front && fu.front[xi] >= 0 ? fu.front[xi] : Math.max(span.y0, span.y1);
       y = yf - (v.back || 0) * SIN_VIEW * cmAt(F, yf / H) * H;
     } else { var p = floorPoint(F, v.fu != null ? v.fu : 0.5, v.d != null ? v.d : 0.3); x = p.x * W; y = p.y * H; }
@@ -1551,7 +1553,8 @@
       shadow = { x: C[0], y: C[1] + 1, rx: 6 * kc, a: 0.35 };
     } else {
       var R = RIGS.boom, cl = v.clear ? v.clear[p.side === 'L' ? 0 : 1] : null;
-      var bl = cl == null ? sg * 18 : sg * cl, bf = cl == null ? 56 : 8;
+      // devant l'assise : pied sur le côté extérieur de l'intervenant (hors de sa silhouette), perche à portée de la bouche
+      var bl = cl == null ? sg * 30 : sg * cl, bf = cl == null ? T3[1] + Math.sqrt(Math.max(0, Math.pow(R.tip - 2, 2) - Math.pow(sg * 30 - T3[0], 2))) : 8;
       var hx = bl - T3[0], hz = bf - T3[1], dh = Math.hypot(hx, hz), lim = R.tip - 2;
       if (dh > lim) { bl = T3[0] + hx * lim / dh; bf = T3[1] + hz * lim / dh; dh = lim; }
       var hp = clamp(T3[2] - Math.sqrt(R.tip * R.tip - dh * dh), R.height[0], R.height[1]);
