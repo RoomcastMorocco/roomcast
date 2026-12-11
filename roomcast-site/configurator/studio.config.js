@@ -58,11 +58,11 @@ window.ROOMCAST_STUDIO = (function (RC) {
     mics: {
       counts: [1, 2, 3],
       /* Le client choisit le modèle de chaque micro (dans la limite du stock) ; il apparaît dans la photo.
-         file : détourage du visuel officiel, vu de dos (orienté vers la personne), suspendu à son support ;
+         file : visuel ROOMCAST vu de dos (docs/visuels-a-generer.md) (orienté vers la personne), suspendu à son support ;
          pxcm : pixels par cm ; top : point d'attache au support ; body : centre du corps du micro (pixels). */
       models: [
-        rc('sm7b', { file: 'audio/sm7b.webp', pxcm: 25.65, top: [171.5, 2], body: [178, 268] }),
-        rc('podmic', { file: 'audio/podmic.webp', pxcm: 28.05, top: [154.7, 1.2], body: [153.6, 233.4] })
+        rc('sm7b', { file: 'audio/sm7b-dos.webp', pxcm: 23.50, top: [198.3, 2.7], body: [199.8, 250.3] }),
+        rc('podmic', { file: 'audio/podmic-dos.webp', pxcm: 32.13, top: [200.2, 2.3], body: [200.0, 248.3] })
       ]
     },
     /* requires.setups : mobiliers compatibles (absent = toujours compatible).
