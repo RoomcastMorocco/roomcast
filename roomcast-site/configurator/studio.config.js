@@ -91,8 +91,8 @@ window.ROOMCAST_STUDIO = (function (RC) {
        ou fu / d : point du sol (espace vide) ; ou x / y : point du sol sous la bouche (fractions de l'image).
        h : hauteur de la bouche (cm) ; side : côté du support par défaut ;
        clear : écart (cm) jusqu'au sol libre à gauche et à droite (null = pied posé devant l'assise) ;
-       tbl : côtés où une table d'appoint est à portée du bras articulé ; desk : pince sur le bureau
-       (hauteur, avance du bord arrière, écart latéral) ; occ : hauteur du mobilier qui masque le bas d'un pied placé derrière.
+       tbl : côtés où une table d'appoint est à portée du bras articulé ; desk : pince sur le bord latéral du bureau, à l'extrémité du côté du micro
+       (hauteur, avance depuis la place ; écart latéral si le bord n'est pas détecté) ; occ : hauteur du mobilier qui masque le bas d'un pied placé derrière.
        Les micros au-delà du nombre de places sont tenus debout. */
     voices: {
       'vide': {
@@ -132,13 +132,13 @@ window.ROOMCAST_STUDIO = (function (RC) {
       },
       'table': 'bureau', 'table-chaise-grise': 'bureau', 'table-transparente-1': 'bureau',
       'table-transparente-2': {
-        all: { occ: 76, back: 90, h: 115, desk: { h: 75, fwd: 15, lat: 30 } },
+        all: { occ: 76, back: 90, h: 115, desk: { h: 75, fwd: 25, lat: 30 } },
         1: [{ u: 0.33, side: 'L', clear: [40, 40] }],
         2: [{ u: 0.33, side: 'L', clear: [40, 40] }, { u: 0.71, side: 'R', clear: [40, 40] }],
         3: [{ u: 0.33, side: 'L', clear: [40, 40] }, { u: 0.71, side: 'R', clear: [40, 40] }, { u: 1.25, back: 30, h: 158, side: 'R', clear: [30, 30] }]
       },
       'bureau': {
-        all: { occ: 76, back: 90, h: 115, desk: { h: 75, fwd: 15, lat: 30 } },
+        all: { occ: 76, back: 90, h: 115, desk: { h: 75, fwd: 25, lat: 30 } },
         1: [{ u: 0.5, side: 'R', clear: [40, 40] }],
         2: [{ u: 0.3, side: 'L', clear: [40, 40] }, { u: 0.7, side: 'R', clear: [40, 40] }],
         3: [{ u: 0.18, side: 'L', clear: [26, 26] }, { u: 0.5, side: 'R', clear: [26, 26] }, { u: 0.82, side: 'R', clear: [26, 26] }]

@@ -1434,10 +1434,14 @@
     var models = micModels(s), spots = micSpots(s) || [], cfg = s.micCfg || [], used = {};
     return models.map(function (m, i) {
       var v = spots[i] || { side: 'R' }, c = cfg[i] || {}, side = c.side || v.side || 'R';
-      var onDesk = !!v.desk, armOK = (onDesk || ((v.tbl || '').indexOf(side) >= 0 && tableOn(s, side) && !used[side]));
-      var st = c.st || s.stand || AUD.stands[0].id;
+      var onDesk = !!v.desk, st = c.st || s.stand || AUD.stands[0].id, armOK;
+      if (onDesk) { // un bras par extrémité du bureau : si ce côté est pris, le bras passe à l'autre extrémité
+        var other = side === 'L' ? 'R' : 'L';
+        armOK = !used[side] || !used[other];
+        if (st === 'arm' && used[side] && !used[other]) side = other;
+      } else armOK = (v.tbl || '').indexOf(side) >= 0 && tableOn(s, side) && !used[side];
       if (st === 'arm' && !armOK) st = 'floor';
-      if (st === 'arm' && !onDesk) used[side] = 1;
+      if (st === 'arm') used[side] = 1;
       return { m: m, st: st, side: side, armOK: armOK, onDesk: onDesk, v: spots[i] || null };
     });
   }
@@ -1513,23 +1517,33 @@
     var T3 = [M3[0] + dTop[0], M3[1], M3[2] + dTop[1] + 0.6], T = pj(P, T3[0], T3[1], T3[2]);
     var ops = [], fy, occ = null, shadow = null;
     if (p.st === 'arm') {
-      var A = RIGS.arm, C, kc;
-      if (v.desk) { kc = k; C = pj(P, sg * v.desk.lat, v.desk.fwd, v.desk.h); fy = P.y; occ = { y: C[1] + 1, h: 14 * kc, x: C[0] }; }
-      else {
+      var A = RIGS.arm, C, kc, flip;
+      // pince sur le bord latéral : extrémité gauche ou droite du bureau, côté intervenant d'une table d'appoint ;
+      // la mâchoire s'ouvre vers le plateau (flip : plateau à droite de la pince)
+      if (v.desk) {
+        kc = k; var lat = sg * v.desk.lat;
+        if (span) { // bord du plateau ramené à la profondeur de la pince (perspective de la pièce)
+          var ue = floorU(F, (sg < 0 ? span.x0 : span.x1) / W, (sg < 0 ? span.y0 : span.y1) / H);
+          var dC = (pj(P, 0, v.desk.fwd, 0)[1] / H - F.wall) / (1 - F.wall);
+          var lC = F.back[0] + (F.front[0] - F.back[0]) * dC, rC = F.back[1] + (F.front[1] - F.back[1]) * dC;
+          lat = ((lC + ue * (rC - lC)) * W - P.x) / P.k;
+        }
+        C = pj(P, lat, v.desk.fwd, v.desk.h); fy = P.y; occ = { y: C[1] + 1, h: 14 * kc, x: C[0] }; flip = sg < 0;
+      } else {
         var G = geo.filter(function (x) { return x.def.group === 'table' && x.o.side === p.side; })[0];
         if (!G) return null;
-        kc = cmAt(F, G.fy / H) * H; C = [G.fx - sg * 12 * kc, G.fy - 50 * kc]; fy = G.fy + 0.5;
+        kc = cmAt(F, G.fy / H) * H; C = [G.fx - sg * 14 * kc, G.fy - 50 * kc]; fy = G.fy + 0.5; flip = sg > 0;
       }
       var sc = kc / A.pxcm, imB = piece(A.base.file), imL = piece(A.lower.file), imU = piece(A.upper.file), imE = piece(A.elbow.file), imT = piece(A.tip.file);
       if (!imB || !imL || !imU || !imE || !imT) return null;
-      var B = [C[0] + (A.base.pivot[0] - A.base.desk[0]) * sc, C[1] + (A.base.pivot[1] - A.base.desk[1]) * sc];
+      var B = [C[0] + (A.base.pivot[0] - A.base.desk[0]) * sc * (flip ? -1 : 1), C[1] + (A.base.pivot[1] - A.base.desk[1]) * sc];
       var mx = (A.tip.mount[0] - A.tip.c[0]) * sc * (sg < 0 ? -1 : 1), J = [T[0] - mx, T[1] - (A.tip.mount[1] - A.tip.c[1]) * sc];
       var dx = J[0] - B[0], dy = J[1] - B[1], D = Math.hypot(dx, dy), L = A.seg * kc * 0.92;
       if (D > 2 * L * 0.985) L = D / (2 * 0.985);
       var hh = Math.sqrt(Math.max(0, L * L - D * D / 4)), nx = -dy / D, ny = dx / D, mid = [(B[0] + J[0]) / 2, (B[1] + J[1]) / 2];
       var E1 = [mid[0] + nx * hh, mid[1] + ny * hh], E2 = [mid[0] - nx * hh, mid[1] - ny * hh], E = E1[1] < E2[1] ? E1 : E2; // coude vers le haut
       ops.push([A.lower.file, imL, placeSeg(A.lower.a, A.lower.b, B, E, sc, false)]);
-      ops.push([A.base.file, imB, placeAt(C, A.base.desk, sc, false)]);
+      ops.push([A.base.file, imB, placeAt(C, A.base.desk, sc, flip)]);
       ops.push(['occ']);
       ops.push([A.upper.file, imU, placeSeg(A.upper.a, A.upper.b, E, J, sc, false)]);
       ops.push([A.elbow.file, imE, placeAt(E, A.elbow.c, sc, sg < 0)]);
@@ -1829,7 +1843,7 @@
       r.stand.set(p.st, function (id) { return id !== 'arm' || p.armOK; });
       r.side.set(p.side);
       r.note.textContent = std.label + ' · ' + (p.st === 'arm' ? (p.onDesk ? 'fixé au bureau' : 'fixé à la table d’appoint') : std.detail) +
-        ', ' + (p.side === 'L' ? 'à gauche' : 'à droite') + (p.armOK ? '' : ' · Bras articulé : sur un bureau, ou sur une table d’appoint placée de ce côté');
+        ', ' + (p.side === 'L' ? 'à gauche' : 'à droite') + (p.armOK ? '' : p.onDesk ? ' · Bras articulé : un seul par extrémité du bureau' : ' · Bras articulé : sur un bureau, ou sur une table d’appoint placée de ce côté');
     });
     phoneSeg.set(s.phones);
     phoneNote.textContent = s.phones ? mixLabel(AUD.phones, autoMix(AUD.phones, s.phones)) : 'Sans casque';
