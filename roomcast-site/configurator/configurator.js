@@ -1402,10 +1402,11 @@
   }
   function photoName(v) { return v && v.file ? v.file.replace(/^.*__/, '').replace(/\.\w+$/, '') : ''; }
   // places des micros pour le nombre choisi, de gauche à droite (null : photo sans repères)
-  function micSpots(s) {
+  function micSpots(s, n) {
     var P = MICS_AT[photoName(visualFor(s))];
+    if (n == null) n = s.mics;
     if (typeof P === 'string') P = MICS_AT[P];
-    var L = P && (P[s.mics] || P[String(s.mics)]);
+    var L = P && (P[n] || P[String(n)]);
     if (!L) return null;
     return L.map(function (v) { var o = {}, k; for (k in P.all || {}) o[k] = P.all[k]; for (k in v) o[k] = v[k]; return o; });
   }
@@ -1430,8 +1431,10 @@
   }
   // micro par micro : modèle, support et côté effectifs (le bras articulé se fixe au bureau,
   // ou à une table d'appoint placée du côté du support et à portée de la place)
-  function micPlan(s) {
-    var models = micModels(s), spots = micSpots(s) || [], cfg = s.micCfg || [], used = {};
+  // shown : micros visibles dans le décor photo, un par place assise ; les autres restent réservés sans être dessinés
+  function micPlan(s, shown) {
+    var n = shown ? Math.min(s.mics, placesOf(eff(s))) : s.mics;
+    var models = micModels(s).slice(0, n), spots = micSpots(s, n) || [], cfg = s.micCfg || [], used = {};
     return models.map(function (m, i) {
       var v = spots[i] || { side: 'R' }, c = cfg[i] || {}, side = c.side || v.side || 'R';
       var onDesk = !!v.desk, st = c.st || s.stand || AUD.stands[0].id, armOK;
@@ -1631,7 +1634,7 @@
       var def = decorDef(o.id), im = def && decorSprite(def); if (!im) return null;
       var vv = lampVariant(def, im, o); return { o: o, def: vv.def, im: vv.im };
     }).filter(Boolean);
-    var plan = micPlan(s), rug = isAV() ? byId(RUGS, s.rug) : null;
+    var plan = micPlan(s, true), rug = isAV() ? byId(RUGS, s.rug) : null;
     if (rug && !rug.tint) rug = null;
     if ((!list.length && !plan.length && !rug) || !F || !imgs || !imgs.base || current.key.indexOf('ph:') === 0) { decorComp.geo = []; return imgs; }
     var W = imgs.base.naturalWidth || imgs.base.width, H = imgs.base.naturalHeight || imgs.base.height;
