@@ -302,7 +302,7 @@
       rows: (Array.isArray(p.rows) ? p.rows : []).filter(Array.isArray).slice(0, 8)
         .map(function (r) { return [txt(r[0], 60), txt(r[1], 300)]; }).filter(function (r) { return r[0] && r[0] !== 'Fond'; }),
       warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 6).map(function (w) { return txt(w, 120); }),
-      approx: p.approx === true
+      approx: p.approx === true, t: +p.t || 0
     };
   }
   var state;
@@ -763,7 +763,7 @@
   var furnGroups = (CAT.setupGroups || []).map(function (g) {
     return { def: g, opt: OptGroup('cols-2 furn', g.title) };
   });
-  var emptyLink = h('button', { class: 'rcfg-link', type: 'button', onclick: function () { cur().setup = CAT.setups[0].id; dropSpace(); change(); } },
+  var emptyLink = h('button', { class: 'rcfg-link', type: 'button', onclick: function () { cur().setup = CAT.setups[0].id; cur().micsAuto = true; change(); } },
     [icon('reset'), CAT.setups[0].label]);
   var addSeatLbl = h('span', {}), addSeatIco = h('span', { class: 'rcfg-addseat-ico' });
   var addSeatSoon = h('span', { class: 'rcfg-opt-soon', text: 'Visuel à venir', hidden: true });
@@ -952,7 +952,7 @@
     if (s.mics > maxMicsOf(s)) s.mics = suggestedMics(s);
     state.touched = true; commit();
   }
-  function commit() { save(); scheduleRender(); updateBooking(); if (typeof histTrack === 'function') histTrack(); } // champs transmis toujours à jour (rien de vidéo en Audio Only)
+  function commit() { save(); scheduleRender(); updateBooking(); pushSpace(); if (typeof histTrack === 'function') histTrack(); } // champs transmis toujours à jour (rien de vidéo en Audio Only)
   function go(id) {
     if (visibleSteps().indexOf(id) < 0) id = visibleSteps()[0];
     var changed = id !== currentStep;
@@ -1174,7 +1174,7 @@
     s.decor = cleanDecor(dec);
     if (byId(RUGS, c.rug)) s.rug = c.rug;
     var mics = Array.isArray(c.mics) ? c.mics : [], n = Math.min(mics.length, maxMicsOf(s));
-    if (counts(AUD.mics).indexOf(n) >= 0) { s.mics = n; s.micsAuto = false; }
+    if (counts(AUD.mics).indexOf(n) >= 0 && n !== s.mics) { s.mics = n; s.micsAuto = false; } // même nombre : les micros suivent toujours le mobilier
     s.micCfg = cleanMicCfg(mics);
     if (counts(AUD.phones).indexOf(c.phones) >= 0) s.phones = c.phones;
     if (byId(CAT.cameras, c.camera)) state.camera = c.camera;
@@ -1196,6 +1196,32 @@
     return true;
   }
   var simLayer = null;
+  var spaceSeq = 0, pushT = 0, pushPending = false, fromSpace = false, lastPushed = null;
+  function simFrame() { var f = simLayer && simLayer.querySelector('iframe'); return f && f.contentWindow ? f : null; }
+  function sendSpace(cfg) {
+    var fr = simFrame(); if (!fr) return;
+    lastPushed = JSON.stringify(cfg);
+    fr.contentWindow.postMessage({ type: 'roomcast-config', cfg: cfg, seq: ++spaceSeq }, location.origin);
+  }
+  function keepHandoff() { try { localStorage.setItem('roomcast-config-handoff', JSON.stringify(cfgOf(cur()))); } catch (e) {} } // Space Simulator ouvert ou rechargé à part
+  function pushSpace() {
+    if (!state) return;
+    if (fromSpace) { keepHandoff(); return; }
+    clearTimeout(pushT); pushPending = true;
+    pushT = setTimeout(function () {
+      pushPending = false;
+      var cfg = cfgOf(cur()), sig = JSON.stringify(cfg);
+      keepHandoff();
+      if (sig !== lastPushed) sendSpace(cfg);
+    }, 250);
+  }
+  // modifications reçues du Space Simulator : appliquées sans être renvoyées
+  function fromSim(pkg) {
+    fromSpace = true;
+    try { var ok = attachSpace(pkg); } finally { fromSpace = false; }
+    lastPushed = JSON.stringify(cfgOf(cur()));
+    return ok;
+  }
   var simBack = null;
   function openSim(from) {
     if (!simLayer) {
@@ -1207,14 +1233,14 @@
     }
     simBack.textContent = from === 'site' ? '← Retour au site' : '← Retour au configurateur';
     // depuis le configurateur, le simulateur reçoit toute la configuration compatible (il garde les positions de son plan)
-    var cfg = from === 'site' || !isAV() ? null : cfgOf(cur()), fr = simLayer.querySelector('iframe');
+    var cfg = cfgOf(cur()), fr = simLayer.querySelector('iframe'); // toujours la configuration en cours, quel que soit le point d'entrée
     if (cfg) try { localStorage.setItem('roomcast-config-handoff', JSON.stringify(cfg)); } catch (e) {}
     // le simulateur garde son état tant que la page est ouverte ; sinon il reprend l'aménagement enregistré
     if (!fr) simLayer.appendChild(h('iframe', {
       src: 'simulateur/?embed=1&wall=' + cur().wall + (state.space ? '&reprendre=1' : '') + (cfg ? '&depuis=config' : ''),
       title: 'ROOMCAST Space Simulator', allow: 'fullscreen; clipboard-write'
     }));
-    else if (cfg && fr.contentWindow) fr.contentWindow.postMessage({ type: 'roomcast-config', cfg: cfg }, location.origin);
+    else { clearTimeout(pushT); pushPending = false; sendSpace(cfg); }
     simLayer.hidden = false;
     document.documentElement.classList.add('rcfg-sim-on');
   }
@@ -1225,9 +1251,12 @@
   }
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data) return;
-    if (e.data.type === 'roomcast-space-sync') { attachSpace(e.data.pkg); return; } // modifications faites dans le Space Simulator
+    if (e.data.type === 'roomcast-space-sync') { // modifications faites dans le Space Simulator
+      if (pushPending || (isFinite(e.data.seq) && e.data.seq < spaceSeq)) return; // réponse à une version déjà dépassée
+      fromSim(e.data.pkg); return;
+    }
     if (e.data.type !== 'roomcast-space') return;
-    if (attachSpace(e.data.pkg)) { closeSim(); book(); }
+    if (fromSim(e.data.pkg)) { closeSim(); book(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && simLayer && !simLayer.hidden) closeSim(); });
   function toggleDecor(id) {
@@ -2459,11 +2488,11 @@
     });
     emptyLink.hidden = s.setup === CAT.setups[0].id;
     var sp = state.space, furn = sp && sp.rows.filter(function (r) { return r[0] === 'Mobilier'; })[0];
-    simLbl.textContent = sp ? 'Modifier mon aménagement' : 'Ouvrir le Space Simulator';
-    simNote.textContent = sp && spaceStale() ? 'Configuration modifiée depuis votre aménagement : ouvrez le Space Simulator pour mettre le plan à jour.'
-      : sp ? 'Aménagement personnalisé enregistré · ' + wallLabel(sp.wall) + (furn ? ' · ' + furn[1] : '') + (sp.approx ? '. Ce mobilier n’est représenté que dans le Space Simulator.' : '')
-      : 'Aménagez librement la pièce (plan, perspectives, mobilier, micros, lumières), puis réservez avec cette configuration.';
-    simDrop.hidden = !sp;
+    // une seule configuration, partagée automatiquement avec le Space Simulator
+    simLbl.textContent = 'Ouvrir le Space Simulator';
+    simNote.textContent = sp && sp.approx && !spaceStale() ? 'Ce mobilier n’est représenté que dans le Space Simulator.'
+      : 'Visualisez l’aménagement de la pièce : plan, perspectives, mobilier et micros.';
+    simDrop.hidden = true;
     var dl = s.decor || [];
     decorBtns.forEach(function (b) { b.setAttribute('aria-pressed', dl.some(function (o) { return o.id === b._id; }) ? 'true' : 'false'); });
     if (RUGS.length) rugSeg.set(byId(RUGS, s.rug) ? s.rug : RUGS[0].id);
@@ -2648,8 +2677,6 @@
     var setups;
     if (!av) {
       setups = [{ title: 'Configuration standard', main: '', rows: [['Audio', describeAudio(cur())]] }];
-    } else if (state.space && !spaceStale()) {
-      setups = [spaceRecap(display)];
     } else {
       setups = state.setups.map(function (s, i) {
         var rows = [['Audio', describeAudio(s)]];
@@ -2660,7 +2687,7 @@
         return { title: state.setups.length === 1 ? 'Décor' : 'Décor ' + pad(i + 1), main: wallLabel(s.wall) + ' · ' + furnitureLabel(s) + addedLabel(s), rows: rows };
       });
     }
-    return { global: g, setups: setups, extra: av && !spaceOn() ? state.setups.length - 1 : 0 };
+    return { global: g, setups: setups, extra: av ? state.setups.length - 1 : 0 };
   }
   // Wall Simulator : meubles ajoutés et déplacements (en cm depuis la place photographiée), pour le plan et l'administration
   function addedLabel(s) {
@@ -2825,7 +2852,7 @@
           [['Référence', window.__bkRef ? '#' + window.__bkRef : ''],
            ['Date', dateFr(($('bkDate') || {}).value || '') + (time ? ' à ' + time.dataset.time : '')],
            ['Durée', durationLabel(state.hours)],
-           ['Décors', isAV() && !spaceOn() && state.setups.length > 1 ? state.setups.length + ' décors' : ''], ['Total', priceText()]]
+           ['Décors', isAV() && state.setups.length > 1 ? state.setups.length + ' décors' : ''], ['Total', priceText()]]
             .filter(function (x) { return x[1]; })
             .forEach(function (x) { c.appendChild(h('div', { class: 'bk-summary-row' }, [h('span', { text: x[0] }), h('span', { text: x[1] })])); });
         }
@@ -3258,6 +3285,12 @@
   if (window.ResizeObserver) new ResizeObserver(function () { scheduleRender(); }).observe(frame);
   else window.addEventListener('resize', scheduleRender);
   sync(); updateBooking(); scheduleRender();
+  function pullStandalone() {
+    var p = null; try { p = JSON.parse(localStorage.getItem('roomcast-space-handoff')); } catch (e) {}
+    if (p && +p.t && !(state.space && state.space.t >= +p.t) && fromSim(p)) { state.space.t = +p.t; saveNow(); }
+  }
+  pullStandalone(); keepHandoff();
+  window.addEventListener('storage', function (e) { if (e.key === 'roomcast-space-handoff') pullStandalone(); });
   if (/[?&]espace=1(&|$)/.test(location.search)) {
     var handoff = null;
     try { handoff = JSON.parse(localStorage.getItem('roomcast-space-handoff')); } catch (e) {}
