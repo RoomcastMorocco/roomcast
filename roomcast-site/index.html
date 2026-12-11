@@ -522,9 +522,8 @@ body {
   <nav class="nav">
     <a href="#" class="logo">ROOM<span class="logo-dot">·</span>CAST</a>
     <ul class="nav-links">
-      <li><a href="#experience">Studio</a></li>
-      <li><a href="#services">Nos formules</a></li>
-      <li><a href="#tarifs">Tarifs</a></li>
+      <li><a href="#experience">Nos équipements</a></li>
+      <li><a href="#services">Formules &amp; tarifs</a></li>
       <li><a href="#faq">FAQ</a></li>
       <li><a href="#" onclick="openContact(); return false;">Contact</a></li>
     </ul>
@@ -532,9 +531,8 @@ body {
   </nav>
 </header>
 <nav class="mobile-nav">
-  <a href="#experience">Studio</a>
-  <a href="#services">Nos formules</a>
-  <a href="#tarifs">Tarifs</a>
+  <a href="#experience">Nos équipements</a>
+  <a href="#services">Formules &amp; tarifs</a>
   <a href="#faq">FAQ</a>
   <a href="#" onclick="openContact(); return false;">Contact</a>
 </nav>
@@ -549,10 +547,10 @@ body {
     <div>
       <p class="hero-desc">Un espace dédié à vos podcasts, interviews et contenus audio et vidéo, pour donner vie à vos idées en toute liberté.</p>
       <div class="hero-btns">
-        <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Configurer mon espace</a>
-        <a href="#tarifs" class="btn-line">Voir les formules</a>
+        <a href="#studio-configurator" class="btn-dark" onclick="if (window.configureSpace) { configureSpace(); return false; }">Choisir mon décor</a>
+        <a href="#tarifs" class="btn-line">Nos formules</a>
         <a href="#experience" class="btn-line">Nos équipements</a>
-        <a href="simulateur/" class="btn-line" onclick="if (window.RoomcastConfigurator && RoomcastConfigurator.openSimulator) { RoomcastConfigurator.openSimulator(); return false; }">Space Simulator</a>
+        <a href="simulateur/" class="btn-line" onclick="if (window.RoomcastConfigurator && RoomcastConfigurator.openSimulator) { RoomcastConfigurator.openSimulator(); return false; }">Créer mon espace</a>
       </div>
     </div>
   </div>
@@ -1307,6 +1305,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 <script src="tarifs.js" defer></script>
+<script src="catalogue.js" defer></script>
 <script src="configurator/studio.config.js" defer></script>
 <script src="configurator/configurator.js" defer></script>
 </body>

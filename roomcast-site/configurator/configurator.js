@@ -144,7 +144,7 @@
     var d = setupDef(s), sd = seatDef(s), n = sd ? (sd.places || 0) : (d.places || 0);
     return isDouble(s) ? n + 1 : n;
   }
-  function maxMicsOf(s) { if (state && state.space && isAV()) return Infinity; var d = setupDef(eff(s)); return d.maxMics || Infinity; } // un plan du Space Simulator fixe lui-même ses micros
+  function maxMicsOf(s) { var d = setupDef(eff(s)); return d.maxMics || Infinity; }
   function suggestedMics(s) {
     var c = counts(AUD.mics), want = Math.min(maxMicsOf(s), Math.max(1, placesOf(eff(s)))), best = c[0];
     c.forEach(function (n) { if (n <= want) best = n; });
@@ -177,10 +177,26 @@
     return l;
   }
   /* Accessoires (Choose My Accessories) : détourages posés dans la photo, à gauche ou à droite
-     (side 'L' / 'R') ; deux accessoires d'un même groupe ne sont jamais du même côté */
+     (side 'L' / 'R') ; par côté, un accessoire de chaque groupe (deux plantes au plus).
+     Un accessoire disponible en plusieurs exemplaires (quantité du catalogue unique) est proposé autant de fois. */
   var DEC = CAT.decor || { items: [] }, FLOORS = CAT.floors || {};
+  DEC.items = DEC.items.reduce(function (a, d) {
+    a.push(d);
+    for (var n = 2; n <= (d.stock || 1); n++) {
+      var c = {}, k; for (k in d) c[k] = d[k];
+      c.id = d.id + '-' + n; c.of = d.id; c.label = d.label + ' · ' + n; c.side = d.side === 'L' ? 'R' : 'L';
+      a.push(c);
+    }
+    return a;
+  }, []);
+  var SIDE_CAP = { plant: 2 }, RUGS = (DEC.rugs || []);
   function decorDef(id) { return byId(DEC.items, id); }
   function sameGroup(a, b) { return (decorDef(a.id).group || a.id) === (decorDef(b.id).group || b.id); }
+  // côté complet pour ce groupe (sans compter « except »)
+  function sideFull(dl, id, side, except) {
+    var g = decorDef(id).group || id;
+    return dl.filter(function (o) { return o !== except && o.side === side && (decorDef(o.id).group || o.id) === g; }).length >= (SIDE_CAP[g] || 1);
+  }
   function cleanDecor(raw) {
     var out = [], seen = {};
     (Array.isArray(raw) ? raw : []).forEach(function (o) {
@@ -192,8 +208,8 @@
       if (def.head) { var hp = headPose(def, o); it.tilt = hp.tilt; it.dir = hp.dir; }
       out.push(it);
     });
-    out.forEach(function (o, i) { // un seul accessoire de chaque groupe par côté
-      out.slice(0, i).forEach(function (p) { if (sameGroup(p, o) && p.side === o.side) o.side = o.side === 'L' ? 'R' : 'L'; });
+    out.forEach(function (o, i) { // capacité de chaque côté
+      if (sideFull(out.slice(0, i), o.id, o.side)) o.side = o.side === 'L' ? 'R' : 'L';
     });
     return out;
   }
@@ -202,7 +218,7 @@
       wall: CAT.walls[0].id, setup: CAT.setups[0].id, seatBy: {}, double: {},
       angle: ANGLES[0].id, aspect: '16:9', zoom: 1, cx: 0.5, cy: 0.5, lights: lightsDefault(),
       mics: counts(AUD.mics)[0], micsAuto: true, stand: AUD.stands[0].id,
-      phones: counts(AUD.phones)[0], decor: [], micCfg: cleanMicCfg()
+      phones: counts(AUD.phones)[0], decor: [], micCfg: cleanMicCfg(), rug: RUGS.length ? RUGS[0].id : null
     };
   }
   // Applique des réglages (mémorisés ou du catalogue) en ne gardant que les valeurs valides
@@ -230,6 +246,7 @@
     if (d.micsAuto) d.mics = suggestedMics(d);
     if (byId(AUD.stands, raw.stand)) d.stand = raw.stand;
     if (raw.micCfg) d.micCfg = cleanMicCfg(raw.micCfg);
+    if (byId(RUGS, raw.rug)) d.rug = raw.rug;
     if (raw.decor) d.decor = cleanDecor(raw.decor);
     return d;
   }
@@ -272,7 +289,7 @@
     var txt = function (v, n) { return String(v == null ? '' : v).slice(0, n); };
     var mics = a.items.filter(function (o) { return o && /^Micro · /.test(o.name); }).length;
     return {
-      data: p.data, wall: a.wall, mics: mics,
+      data: p.data, wall: a.wall, mics: mics, sig: typeof p.sig === 'string' && p.sig.length < 20000 ? p.sig : null,
       rows: (Array.isArray(p.rows) ? p.rows : []).filter(Array.isArray).slice(0, 8)
         .map(function (r) { return [txt(r[0], 60), txt(r[1], 300)]; }).filter(function (r) { return r[0] && r[0] !== 'Fond'; }),
       warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 6).map(function (w) { return txt(w, 120); })
@@ -311,6 +328,7 @@
     'uniform vec3 uColL;uniform vec3 uColR;uniform vec3 uColT;uniform vec3 uRefL;uniform vec3 uRefR;',
     'uniform vec4 uGeoL;uniform vec4 uGeoR;',
     'uniform sampler2D uMatte;uniform float uHasMatte;uniform vec4 uTube;uniform vec4 uShL;uniform vec4 uShR;uniform float uSheen;',
+    'uniform vec4 uLP[3];uniform vec3 uLC[3];uniform vec4 uLD[3];uniform float uLN;uniform vec2 uFl;',
     'vec3 toLin(vec3 c){return pow(c,vec3(2.2));}',
     'float pool(vec2 p,vec4 g){vec2 d=(p-g.xy)/g.zw;return exp(-1.6*dot(d,d));}',
     'float cov(vec2 p){return uHasMatte*texture2D(uMatte,p).g;}',
@@ -331,6 +349,26 @@
     '  float onF=(1.0-m.r)*(dy<0.0?0.45*exp(dy/uTube.w):0.0);',
     '  return (onC+onF)*free*hx;',
     '}',
+    // Lampadaires : sources ponctuelles indépendantes qui s'additionnent. Position de la tête dans la photo,
+    // orientation et ouverture du faisceau, couleur, atténuation avec la distance (échelle du mur), profondeur du sol,
+    // ombre portée par le mobilier (marche vers la source dans le masque) et lumière renvoyée par la pièce.
+    'vec3 lamps(vec2 t){',
+    '  vec3 acc=vec3(0.0);if(uLN<0.5)return acc;',
+    '  vec4 m=texture2D(uMatte,t)*uHasMatte;',
+    '  float fl=(1.0-max(max(m.r,m.g),m.b))*step(uFl.y,t.y);float dep=fl*(t.y-uFl.y)/max(1.0-uFl.y,0.01);',
+    '  for(int i=0;i<3;i++){',
+    '    if(float(i)>=uLN)break;',
+    '    vec4 P=uLP[i];vec4 D=uLD[i];vec2 d=(t-P.xy)*vec2(uFl.x,1.0);',
+    '    float r=length(d)/P.z;float dz=P.w+dep*1.6;float r2=r*r+dz*dz;',
+    '    float cone=1.0;if(D.z>0.0){float c=dot(d/max(length(d),0.0001),D.xy);cone=mix(D.w,1.0,pow(max(c,0.0),D.z));}',
+    '    float inc=1.0-0.3*m.g-0.2*fl;',
+    // ombre douce : part du trajet vers la source masquée par le mobilier (forte au sol, légère sur le mur, voisin du mobilier)
+    '    float occ=0.0;if(m.g<0.5){for(int k=1;k<17;k++){vec2 q=mix(t,P.xy,float(k)/17.0);occ+=texture2D(uMatte,q).g+0.5*texture2D(uMatte,q+vec2(0.004,0.0)).g+0.5*texture2D(uMatte,q-vec2(0.004,0.0)).g;}occ=clamp(occ/16.0,0.0,1.0);}',
+    '    float ow=mix(0.3,0.85,fl);',
+    '    acc+=uLC[i]*(cone*inc*(1.0-ow*occ*uHasMatte)/(1.0+1.6*r2)+0.06/(1.0+0.3*r2));',
+    '  }',
+    '  return acc;',
+    '}',
     'void main(){',
     '  vec2 t=vec2(uView.x+(vUv.x-0.5)*uView.z,uView.y-(vUv.y-0.5)*uView.w);',
     '  vec3 base=toLin(texture2D(uBase,t).rgb);vec3 col;',
@@ -338,12 +376,12 @@
     // Trois prises de vue : éteint + gauche seul + droite seul (la lumière s'additionne)
     '    vec3 l=max(toLin(texture2D(uPassL,t).rgb)-base,0.0);',
     '    vec3 r=max(toLin(texture2D(uPassR,t).rgb)-base,0.0);',
-    '    col=base*uOn+l*uColL*(1.0-shade(t,uShL))+r*uColR*(1.0-shade(t,uShR))+base*uColT*tube(t);',
+    '    col=base*uOn+l*uColL*(1.0-shade(t,uShL))+r*uColR*(1.0-shade(t,uShR))+base*uColT*tube(t)+(base+l+r)*lamps(t);',
     '  }else{',
     // Photo unique : ré-éclairage relatif à l'éclairage de la prise de vue
     '    float pl=pool(t,uGeoL);float pr=pool(t,uGeoR);',
     // lumière renvoyée par la pièce : proportionnelle aux sources (toutes éteintes = noir complet)
-    '    vec3 il=uAmbC+uColL*pl*(1.0-shade(t,uShL))+uColR*pr*(1.0-shade(t,uShR))+uColT*tube(t);',
+    '    vec3 il=uAmbC+uColL*pl*(1.0-shade(t,uShL))+uColR*pr*(1.0-shade(t,uShR))+uColT*tube(t)+lamps(t);',
     '    vec3 rf=uAmbR+uRefL*pl+uRefR*pr;',
     '    col=base*il/max(rf,vec3(0.001));',
     // velours noir : léger reflet coloré du tube qui suit les plis du rideau
@@ -380,7 +418,7 @@
       var aPos = gl.getAttribLocation(prog, 'aPos');
       gl.enableVertexAttribArray(aPos);
       gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-      ['uBase', 'uPassL', 'uPassR', 'uPasses', 'uView', 'uAmbC', 'uAmbR', 'uOn', 'uColL', 'uColR', 'uColT', 'uRefL', 'uRefR', 'uGeoL', 'uGeoR', 'uMatte', 'uHasMatte', 'uTube', 'uShL', 'uShR', 'uSheen']
+      ['uBase', 'uPassL', 'uPassR', 'uPasses', 'uView', 'uAmbC', 'uAmbR', 'uOn', 'uColL', 'uColR', 'uColT', 'uRefL', 'uRefR', 'uGeoL', 'uGeoR', 'uMatte', 'uHasMatte', 'uTube', 'uShL', 'uShR', 'uSheen', 'uLP', 'uLC', 'uLD', 'uLN', 'uFl']
         .forEach(function (n) { loc[n] = gl.getUniformLocation(prog, n); });
       ['uBase', 'uPassL', 'uPassR', 'uMatte'].forEach(function (n, i) {
         var t = gl.createTexture();
@@ -424,6 +462,9 @@
         gl.uniform3fv(loc.uRefL, p.ref.L); gl.uniform3fv(loc.uRefR, p.ref.R);
         gl.uniform4f(loc.uGeoL, p.geo.L.x, p.geo.L.y, p.geo.L.rx, p.geo.L.ry);
         gl.uniform4f(loc.uGeoR, p.geo.R.x, p.geo.R.y, p.geo.R.rx, p.geo.R.ry);
+        var lp = p.lamps || { n: 0 };
+        gl.uniform1f(loc.uLN, lp.n || 0);
+        if (lp.n) { gl.uniform4fv(loc.uLP, lp.P); gl.uniform3fv(loc.uLC, lp.C); gl.uniform4fv(loc.uLD, lp.D); gl.uniform2f(loc.uFl, lp.asp, lp.wall); }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     };
@@ -727,7 +768,10 @@
     b._id = def.id; decorCards.appendChild(b); return b;
   });
   var decorCtl = h('div', { class: 'rcfg-decor-ctl' });
-  var decorSec = section(DEC.title || 'Choose My Accessories', [decorCards, decorCtl]);
+  // tapis : celui des photos (noir) ou le tapis gris, posé à sa place
+  var rugSeg = Seg('Tapis', RUGS.map(function (r) { return { id: r.id, label: r.label }; }), function (id) { cur().rug = id; change(); });
+  var rugRow = h('div', { class: 'rcfg-row rcfg-rug' }, [h('span', { class: 'rcfg-row-lbl', text: 'Rug' }), rugSeg.el]);
+  var decorSec = section(DEC.title || 'Choose My Accessories', [decorCards, RUGS.length ? rugRow : null, decorCtl]);
   if (DEC.items.length) panes.setup.appendChild(decorSec);
   var simLbl = h('span', {}), simNote = h('p', { class: 'rcfg-note' });
   var simBtn = h('button', { class: 'rcfg-addseat rcfg-sim-open', type: 'button', onclick: function () { openSim('setup'); } },
@@ -1011,12 +1055,58 @@
   }
   // aménagement retiré : le nombre de micros suit de nouveau le mobilier choisi
   function dropSpace() { if (state.space) { state.space = null; cur().micsAuto = true; } }
+  /* Configuration échangée avec le Space Simulator (identifiants du catalogue unique) :
+     fond, mobilier, accessoires et côtés, tapis, micros (modèle, support, côté), casques, console, caméra, lumières. */
+  function cfgOf(s) {
+    var d = setupDef(s), furn = (d.furniture || []).slice();
+    if (isDouble(s)) furn = furn.concat(furn);
+    return {
+      wall: s.wall, furniture: furn,
+      decor: (s.decor || []).map(function (o) { var def = decorDef(o.id); return { id: def.of || def.id, side: o.side, on: !!o.on, h: o.h, tilt: o.tilt, dir: o.dir }; }),
+      rug: s.rug || null,
+      mics: micPlan(s).map(function (p) { return { m: p.m, st: p.st, side: p.side }; }),
+      phones: s.phones, console: true, camera: state.camera,
+      lights: { L: s.lights.L, R: s.lights.R, T: s.lights.T }
+    };
+  }
+  function sigOf(s) { var c = cfgOf(s); delete c.wall; return JSON.stringify(c); } // le fond suit déjà le plan (spaceWall)
+  function applyCfg(s, c) {
+    if (!c || typeof c !== 'object') return;
+    if (byId(CAT.walls, c.wall)) s.wall = c.wall;
+    // mobilier : la configuration photographiée qui contient exactement les mêmes meubles
+    var key = function (a) { return (a || []).slice().sort().join(','); }, want = key(c.furniture), best = null;
+    CAT.setups.forEach(function (d) {
+      if (best) return;
+      if (key(d.furniture) === want) best = { id: d.id, dbl: false };
+      else if (d.addSeat && d.furniture && key(d.furniture.concat(d.furniture)) === want) best = { id: d.id, dbl: true };
+    });
+    if (best) { s.setup = best.id; s.double[dblKey(s)] = best.dbl; }
+    var seen = {}, dec = [];
+    (Array.isArray(c.decor) ? c.decor : []).forEach(function (o) {
+      if (!o) return;
+      var n = (seen[o.id] = (seen[o.id] || 0) + 1), id = n > 1 ? o.id + '-' + n : o.id;
+      if (decorDef(id)) dec.push({ id: id, side: o.side, on: o.on, h: o.h, tilt: o.tilt, dir: o.dir });
+    });
+    s.decor = cleanDecor(dec);
+    if (byId(RUGS, c.rug)) s.rug = c.rug;
+    var mics = Array.isArray(c.mics) ? c.mics : [], n = Math.min(mics.length, maxMicsOf(s));
+    if (counts(AUD.mics).indexOf(n) >= 0) { s.mics = n; s.micsAuto = false; }
+    s.micCfg = cleanMicCfg(mics);
+    if (counts(AUD.phones).indexOf(c.phones) >= 0) s.phones = c.phones;
+    if (byId(CAT.cameras, c.camera)) state.camera = c.camera;
+    if (c.lights) FIX.forEach(function (f) { if (c.lights[f.id]) s.lights[f.id] = applyLight(refLight(), c.lights[f.id]); });
+  }
+  // le plan reçu ne décrit plus la configuration affichée (modifiée depuis) : à mettre à jour dans le Space Simulator
+  function spaceOn() { return !!state.space && !spaceStale(); }
+  function spaceStale() { return !!(state.space && state.space.sig && state.space.sig !== sigOf(cur())); }
   function attachSpace(pkg) {
     var sp = cleanSpace(pkg);
     if (!sp) return false;
     state.space = sp; state.session = 'av';
     var s = cur(); s.wall = sp.wall;
-    if (counts(AUD.mics).indexOf(sp.mics) >= 0) { s.mics = sp.mics; s.micsAuto = false; }
+    if (pkg.cfg) applyCfg(s, pkg.cfg);
+    else if (counts(AUD.mics).indexOf(sp.mics) >= 0) { s.mics = sp.mics; s.micsAuto = false; }
+    sp.sig = sigOf(s);
     change(); saveNow();
     return true;
   }
@@ -1031,11 +1121,15 @@
       document.body.appendChild(simLayer);
     }
     simBack.textContent = from === 'site' ? '← Retour au site' : '← Retour au configurateur';
+    // depuis le configurateur, le simulateur reçoit toute la configuration compatible (il garde les positions de son plan)
+    var cfg = from === 'site' || !isAV() ? null : cfgOf(cur()), fr = simLayer.querySelector('iframe');
+    if (cfg) try { localStorage.setItem('roomcast-config-handoff', JSON.stringify(cfg)); } catch (e) {}
     // le simulateur garde son état tant que la page est ouverte ; sinon il reprend l'aménagement enregistré
-    if (!simLayer.querySelector('iframe')) simLayer.appendChild(h('iframe', {
-      src: 'simulateur/?embed=1&wall=' + cur().wall + (state.space ? '&reprendre=1' : ''),
+    if (!fr) simLayer.appendChild(h('iframe', {
+      src: 'simulateur/?embed=1&wall=' + cur().wall + (state.space ? '&reprendre=1' : '') + (cfg ? '&depuis=config' : ''),
       title: 'ROOMCAST Space Simulator', allow: 'fullscreen; clipboard-write'
     }));
+    else if (cfg && fr.contentWindow) fr.contentWindow.postMessage({ type: 'roomcast-config', cfg: cfg }, location.origin);
     simLayer.hidden = false;
     document.documentElement.classList.add('rcfg-sim-on');
   }
@@ -1045,7 +1139,9 @@
     document.documentElement.classList.remove('rcfg-sim-on');
   }
   window.addEventListener('message', function (e) {
-    if (e.origin !== location.origin || !e.data || e.data.type !== 'roomcast-space') return;
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.type === 'roomcast-space-sync') { attachSpace(e.data.pkg); return; } // modifications faites dans le Space Simulator
+    if (e.data.type !== 'roomcast-space') return;
     if (attachSpace(e.data.pkg)) { closeSim(); book(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && simLayer && !simLayer.hidden) closeSim(); });
@@ -1055,7 +1151,7 @@
     if (i >= 0) dl.splice(i, 1);
     else {
       // côté préféré de l'accessoire ; s'il est pris par un accessoire du même groupe, le côté opposé
-      var want = decorDef(id).side || 'L', taken = dl.some(function (o) { return o.side === want && sameGroup(o, { id: id }); });
+      var want = decorDef(id).side || 'L', taken = sideFull(dl, id, want);
       var nd = decorDef(id), it = { id: id, side: taken ? (want === 'L' ? 'R' : 'L') : want, on: !!nd.light, h: nd.heightCm };
       if (nd.head) { it.tilt = nd.head.tilt0; it.dir = 'centre'; }
       dl.push(it);
@@ -1068,16 +1164,20 @@
     var dl = cur().decor || [], o = dl.filter(function (x) { return x.id === id; })[0];
     if (!o) return;
     var to = o.side === 'L' ? 'R' : 'L';
-    dl.forEach(function (x) { if (x !== o && x.side === to && sameGroup(x, o)) x.side = o.side; });
+    if (sideFull(dl, o.id, to, o)) { // le côté visé est complet : un accessoire du même groupe passe du côté libéré
+      var sw = dl.filter(function (x) { return x !== o && x.side === to && sameGroup(x, o); })[0];
+      if (sw) sw.side = o.side;
+    }
     o.side = to;
     change();
   }
   function decorText(s) {
-    return (s.decor || []).slice().sort(function (a, b) { return a.side === 'L' ? -1 : 1; }).map(function (o) {
+    var rug = byId(RUGS, s.rug), head = rug && rug.id !== (RUGS[0] || {}).id ? [rug.label + ' (' + rug.detail + ')'] : [];
+    return head.concat((s.decor || []).slice().sort(function (a, b) { return a.side === 'L' ? -1 : 1; }).map(function (o) {
       var def = decorDef(o.id), cote = o.side === 'L' ? 'gauche' : 'droite';
       if (def.place === 'seat') return def.label + ' (à ' + cote + ' de l’assise)';
       return def.label + ' (au fond à ' + cote + (def.light ? ', ' + (o.on ? 'allumé' : 'éteint') : '') + ')';
-    }).join(' ; ');
+    })).join(' ; ');
   }
   function floorOf(v) { // v = visualFor(s)
     if (!v || !v.file) return null;
@@ -1334,7 +1434,7 @@
     var models = micModels(s), spots = micSpots(s) || [], cfg = s.micCfg || [], used = {};
     return models.map(function (m, i) {
       var v = spots[i] || { side: 'R' }, c = cfg[i] || {}, side = c.side || v.side || 'R';
-      var onDesk = !!v.desk, armOK = !state.space && (onDesk || ((v.tbl || '').indexOf(side) >= 0 && tableOn(s, side) && !used[side]));
+      var onDesk = !!v.desk, armOK = (onDesk || ((v.tbl || '').indexOf(side) >= 0 && tableOn(s, side) && !used[side]));
       var st = c.st || s.stand || AUD.stands[0].id;
       if (st === 'arm' && !armOK) st = 'floor';
       if (st === 'arm' && !onDesk) used[side] = 1;
@@ -1485,6 +1585,25 @@
     g.save(); g.beginPath(); g.rect(o.x - w, o.y, 2 * w, o.h); g.clip(); g.drawImage(fu.fg, 0, 0); g.restore();
   }
 
+  // Tapis gris : le sol visible (hors mur, rideaux et mobilier) prend sa teinte en gardant la texture du tapis photographié
+  function recolorRug(g, mg, F, W, H, tint) {
+    var y0 = Math.floor(F.wall * H), id = g.getImageData(0, y0, W, H - y0), md = mg.getImageData(0, y0, W, H - y0).data, px = id.data;
+    var lin = function (v) { v /= 255; return v * v; }, sum = 0, n = 0, x, y, i, inside = [];
+    for (y = 0; y < H - y0; y++) {
+      var d = (y + y0) / H, dd = (d - F.wall) / (1 - F.wall), l = (F.back[0] + (F.front[0] - F.back[0]) * dd) * W, r = (F.back[1] + (F.front[1] - F.back[1]) * dd) * W;
+      for (x = Math.max(0, Math.ceil(l)); x < Math.min(W, r); x++) {
+        i = (y * W + x) * 4;
+        if (md[i] > 60 || md[i + 1] > 60 || md[i + 2] > 60) continue;
+        inside.push(i); sum += lin(px[i]) * 0.3 + lin(px[i + 1]) * 0.59 + lin(px[i + 2]) * 0.11; n++;
+      }
+    }
+    if (!n) return;
+    var m = sum / n, k = [lin(tint[0]) / m, lin(tint[1]) / m, lin(tint[2]) / m];
+    inside.forEach(function (j) {
+      for (var c = 0; c < 3; c++) px[j + c] = Math.min(255, Math.sqrt(lin(px[j + c]) * k[c]) * 255);
+    });
+    g.putImageData(id, 0, y0);
+  }
   var decorComp = { sig: null, out: null, geo: [], base: null, matte: null };
   function withDecor(imgs, s) {
     var dl = isAV() ? (s.decor || []) : [], F = floorOf(visualFor(s));
@@ -1492,8 +1611,9 @@
       var def = decorDef(o.id), im = def && decorSprite(def); if (!im) return null;
       var vv = lampVariant(def, im, o); return { o: o, def: vv.def, im: vv.im };
     }).filter(Boolean);
-    var plan = state.space ? [] : micPlan(s);
-    if ((!list.length && !plan.length) || !F || !imgs || !imgs.base || current.key.indexOf('ph:') === 0) { decorComp.geo = []; return imgs; }
+    var plan = micPlan(s), rug = isAV() ? byId(RUGS, s.rug) : null;
+    if (rug && !rug.tint) rug = null;
+    if ((!list.length && !plan.length && !rug) || !F || !imgs || !imgs.base || current.key.indexOf('ph:') === 0) { decorComp.geo = []; return imgs; }
     var W = imgs.base.naturalWidth || imgs.base.width, H = imgs.base.naturalHeight || imgs.base.height;
     var fu = furnitureOf(imgs, W, H), span = furnitureSpan(fu, W);
     // au fond : lampadaire contre l'angle, puis plantes vers le centre
@@ -1505,9 +1625,9 @@
       });
       return decorGeo(F, x.o, x.def, x.im, W, H, slot, span);
     }).sort(function (a, b) { return a.fy - b.fy; });
-    decorComp.geo = geo;
+    decorComp.geo = geo; decorComp.F = F;
     var rigs = plan.map(function (p) { return micRig(F, p, W, H, fu, span, geo); }).filter(Boolean);
-    var sig = current.key + '|' + W + '|' + geo.map(function (G) { return (G.def._key || G.def.id) + ':' + G.o.side; }).join(',') +
+    var sig = current.key + '|' + W + '|' + (rug ? rug.id : '') + '|' + geo.map(function (G) { return (G.def._key || G.def.id) + ':' + G.o.side; }).join(',') +
       '|' + rigs.map(function (R) { return R.key; }).join(',');
     if (decorComp.sig === sig && decorComp.src === imgs) return decorComp.out;
     var c = decorComp.base || (decorComp.base = document.createElement('canvas')), m = decorComp.matte || (decorComp.matte = document.createElement('canvas'));
@@ -1516,6 +1636,7 @@
     g.globalCompositeOperation = 'source-over'; g.drawImage(imgs.base, 0, 0, W, H);
     mg.globalCompositeOperation = 'source-over'; mg.fillStyle = '#000'; mg.fillRect(0, 0, W, H);
     if (imgs.matte) mg.drawImage(imgs.matte, 0, 0, W, H);
+    if (rug && imgs.matte) recolorRug(g, mg, F, W, H, rug.tint);
     // accessoires et micros, du fond vers l'avant
     geo.concat(rigs).sort(function (a, b) { return a.fy - b.fy; }).forEach(function (G) {
       if (G.ops) { drawRig(g, mg, G, fu); return; }
@@ -1557,6 +1678,32 @@
     stops.forEach(function (st) { gr.addColorStop(st[0], st[1]); });
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
   }
+  // Lampadaires allumés → sources du moteur d'éclairage (coordonnées de la photo)
+  function lampLights() {
+    var P = [], C = [], D = [], n = 0, F = decorComp.F, asp = 1;
+    if (!isAV() || !F) return { n: 0 };
+    decorComp.geo.forEach(function (G) {
+      var L = G.def.light; if (!L || !G.o.on || n >= 3) return;
+      asp = G.W / G.H;
+      var c = L.color.map(function (x) { return srgbToLin(x / 255); }), mx = Math.max.apply(null, c), px, py, d = [0, 0, 0, 1];
+      if (L.kind === 'shade') {
+        var bx0 = G.mirror ? 1 - L.box[2] : L.box[0], bx1 = G.mirror ? 1 - L.box[0] : L.box[2];
+        px = G.x + (bx0 + bx1) / 2 * G.w; py = G.y + (L.box[1] + L.box[3]) / 2 * G.h;
+        c = c.map(function (x) { return x / mx * 0.9; });
+      } else {
+        var ax = G.mirror ? 1 - L.at[0] : L.at[0], dx = G.mirror ? 1 : -1, md = L.dir || 'centre';
+        var tt = (isFinite(L.tilt) ? L.tilt : (G.def.head ? G.def.head.tilt0 : 20)) * Math.PI / 180, ux = dx * Math.cos(tt), uy = -Math.sin(tt);
+        px = G.x + ax * G.w; py = G.y + L.at[1] * G.h;
+        if (md === 'mobilier') { ux *= 0.75; uy = uy * 0.8 + 0.12; }
+        var m = Math.hypot(ux, uy) || 1;
+        d = md === 'mur' ? [ux / m, uy / m, 0.7, 0.55] : [ux / m, uy / m, md === 'mobilier' ? 2.2 : 2.6, md === 'mobilier' ? 0.2 : 0.15];
+        c = c.map(function (x) { return x / mx * 1.1; });
+      }
+      P.push(px / G.W, py / G.H, F.sWall * 100, 0.3); C.push(c[0], c[1], c[2]); D.push(d[0], d[1], d[2], d[3]); n++;
+    });
+    while (P.length < 12) P.push(0); while (C.length < 9) C.push(0); while (D.length < 12) D.push(0);
+    return { n: n, P: new Float32Array(P), C: new Float32Array(C), D: new Float32Array(D), asp: asp, wall: F.wall };
+  }
   function drawDecorFx(v) {
     var cw = canvas.width, ch = canvas.height;
     if (glowCv.width !== cw || glowCv.height !== ch) { glowCv.width = cw; glowCv.height = ch; }
@@ -1568,11 +1715,9 @@
       if (L.kind === 'shade') {
         var bx0 = G.mirror ? 1 - L.box[2] : L.box[0], bx1 = G.mirror ? 1 - L.box[0] : L.box[2];
         var c = S(G.x + (bx0 + bx1) / 2 * G.w, G.y + (L.box[1] + L.box[3]) / 2 * G.h), sw = (bx1 - bx0) * G.w * k, sh = (L.box[3] - L.box[1]) * G.h * k;
-        blob(g, c[0], c[1], sw * 1.9, sw * 1.7, [[0, rgba(col, 0.34)], [0.45, rgba(col, 0.13)], [1, rgba(col, 0)]]);           // halo
+        blob(g, c[0], c[1], sw * 1.1, sw * 1.0, [[0, rgba(col, 0.22)], [0.5, rgba(col, 0.07)], [1, rgba(col, 0)]]);           // halo
         blob(g, c[0], c[1] - sh * 0.62, sw * 0.62, sw * 0.38, [[0, rgba(col, 0.22)], [1, rgba(col, 0)]]);                    // ouverture du haut
         blob(g, c[0], c[1], sw * 0.56, sh * 0.62, [[0, 'rgba(255,246,228,0.62)'], [0.75, rgba(col, 0.42)], [1, rgba(col, 0)]]); // abat-jour diffusant
-        var f = S(G.fx, G.fy);
-        blob(g, f[0], f[1], sw * 1.5, sw * 0.32, [[0, rgba(col, 0.16)], [1, rgba(col, 0)]]);                                   // lumière au sol
       } else if (L.kind === 'spot') {
         var Hl = Hs * (G.def.lampFrac || 1), dx = G.mirror ? 1 : -1;      // vers le centre du décor
         var ax = G.mirror ? 1 - L.at[0] : L.at[0], a = S(G.x + ax * G.w, G.y + L.at[1] * G.h);
@@ -1580,14 +1725,11 @@
         var ux = dx * Math.cos(tt), uy = -Math.sin(tt);
         if (md === 'mur') {
           // lumière renvoyée par le mur du fond, tout près de la tête
-          blob(g, a[0] - dx * Hl * 0.04, a[1] + uy * Hl * 0.32, Hl * 0.5, Hl * 0.58, [[0, rgba(col, 0.46)], [0.45, rgba(col, 0.2)], [1, rgba(col, 0)]]);
-          blob(g, a[0], a[1] + uy * Hl * 0.2, Hl * 1.05, Hl * 0.95, [[0, rgba(col, 0.1)], [1, rgba(col, 0)]]);
           blob(g, a[0], a[1], Hl * 0.05, Hl * 0.05, [[0, rgba(col, 0.55)], [1, rgba(col, 0)]]);
         } else {
           var far = md === 'mobilier' ? 0.95 : 0.75, wide = md === 'mobilier' ? 1.15 : 1;
           if (md === 'mobilier') { ux *= 0.75; uy = uy * 0.8 + 0.12; } // tournée vers l'avant, sur le mobilier
-          blob(g, a[0] + ux * Hl * 0.32, a[1] + uy * Hl * 0.32, Hl * 0.34 * wide, Hl * 0.26 * wide, [[0, rgba(col, 0.26)], [1, rgba(col, 0)]]);          // faisceau
-          blob(g, a[0] + ux * Hl * far, a[1] + uy * Hl * far, Hl * 0.62 * wide, Hl * 0.55 * wide, [[0, rgba(col, 0.2)], [0.5, rgba(col, 0.08)], [1, rgba(col, 0)]]); // zone éclairée
+          blob(g, a[0] + ux * Hl * 0.12, a[1] + uy * Hl * 0.12, Hl * 0.16 * wide, Hl * 0.12 * wide, [[0, rgba(col, 0.22)], [1, rgba(col, 0)]]);          // sortie du faisceau
           blob(g, a[0], a[1], Hl * (md === 'mobilier' ? 0.1 : 0.075), Hl * 0.07, [[0, 'rgba(255,248,232,0.9)'], [1, rgba(col, 0)]]); // réflecteur
         }
       }
@@ -1685,9 +1827,8 @@
       var std = byId(AUD.stands, p.st);
       r.model.set(p.m);
       r.stand.set(p.st, function (id) { return id !== 'arm' || p.armOK; });
-      r.stand.el.hidden = r.side.el.hidden = !!state.space; // aménagement du Space Simulator : supports fixés par le plan
       r.side.set(p.side);
-      r.note.textContent = state.space ? '' : std.label + ' · ' + (p.st === 'arm' ? (p.onDesk ? 'fixé au bureau' : 'fixé à la table d’appoint') : std.detail) +
+      r.note.textContent = std.label + ' · ' + (p.st === 'arm' ? (p.onDesk ? 'fixé au bureau' : 'fixé à la table d’appoint') : std.detail) +
         ', ' + (p.side === 'L' ? 'à gauche' : 'à droite') + (p.armOK ? '' : ' · Bras articulé : sur un bureau, ou sur une table d’appoint placée de ce côté');
     });
     phoneSeg.set(s.phones);
@@ -1709,16 +1850,18 @@
       var list = CAT.setups.filter(function (d) { return d.group === g.def.id && (!CAT.hideMissing || photoExists(a, s.wall, d.photo) || d.id === s.setup); });
       g.opt.render(list.map(function (d) {
         return { id: d.id, label: d.label, img: photoExists(a, s.wall, d.photo) ? photoFile(a, s.wall, d.photo) : null, soon: !photoExists(a, s.wall, d.photo) };
-      }), s.setup, function (id) { var c = cur(); c.setup = c.setup === id ? CAT.setups[0].id : id; dropSpace(); change(); });
+      }), s.setup, function (id) { var c = cur(); c.setup = c.setup === id ? CAT.setups[0].id : id; change(); });
     });
     emptyLink.hidden = s.setup === CAT.setups[0].id;
     var sp = state.space, furn = sp && sp.rows.filter(function (r) { return r[0] === 'Mobilier'; })[0];
     simLbl.textContent = sp ? 'Modifier mon aménagement' : 'Ouvrir le Space Simulator';
-    simNote.textContent = sp ? 'Aménagement personnalisé enregistré · ' + wallLabel(sp.wall) + (furn ? ' · ' + furn[1] : '')
+    simNote.textContent = sp && spaceStale() ? 'Configuration modifiée depuis votre aménagement : ouvrez le Space Simulator pour mettre le plan à jour.'
+      : sp ? 'Aménagement personnalisé enregistré · ' + wallLabel(sp.wall) + (furn ? ' · ' + furn[1] : '')
       : 'Aménagez librement la pièce (plan, perspectives, mobilier, micros, lumières), puis réservez avec cette configuration.';
     simDrop.hidden = !sp;
     var dl = s.decor || [];
     decorBtns.forEach(function (b) { b.setAttribute('aria-pressed', dl.some(function (o) { return o.id === b._id; }) ? 'true' : 'false'); });
+    if (RUGS.length) rugSeg.set(byId(RUGS, s.rug) ? s.rug : RUGS[0].id);
     var ctlSig = dl.map(function (o) { return o.id + o.side + (o.on ? '1' : '0') + (o.dir || ''); }).join('|');
     if (decorCtl._sig !== ctlSig) {
       decorCtl._sig = ctlSig; decorCtl.innerHTML = '';
@@ -1899,18 +2042,18 @@
     var setups;
     if (!av) {
       setups = [{ title: 'Configuration standard', main: '', rows: [['Audio', describeAudio(cur())]] }];
-    } else if (state.space) {
+    } else if (state.space && !spaceStale()) {
       setups = [spaceRecap()];
     } else {
       setups = state.setups.map(function (s, i) {
         var rows = [['Audio', describeAudio(s)]];
         rows.push(['Éclairage', display ? lightSummary(s) : FIX.map(function (f) { return describeLight(f, s.lights[f.id]); }).join(' · ')]);
         rows.push(['Cadrage', byId(CAT.angles, angleOf(s)).label + ', ' + s.aspect + (s.zoom > 1.001 ? ', zoom ' + s.zoom.toFixed(2).replace('.', ',') + '×' : '')]);
-        if ((s.decor || []).length) rows.push(['Décoration', decorText(s)]);
+        if (decorText(s)) rows.push(['Décoration', decorText(s)]);
         return { title: state.setups.length === 1 ? 'Décor' : 'Décor ' + pad(i + 1), main: wallLabel(s.wall) + ' · ' + furnitureLabel(s), rows: rows };
       });
     }
-    return { global: g, setups: setups, extra: av && !state.space ? state.setups.length - 1 : 0 };
+    return { global: g, setups: setups, extra: av && !spaceOn() ? state.setups.length - 1 : 0 };
   }
   function spaceRecap() {
     var sp = state.space, s = cur(), n = s.mics, p = s.phones, rows = sp.rows.slice();
@@ -2040,7 +2183,7 @@
         if (c) {
           c.innerHTML = '';
           [['Référence', window.__bkRef ? '#' + window.__bkRef : ''],
-           ['Formule', sessionLabel() + (isAV() && !state.space && state.setups.length > 1 ? ' · ' + state.setups.length + ' décors' : '')],
+           ['Formule', sessionLabel() + (isAV() && !spaceOn() && state.setups.length > 1 ? ' · ' + state.setups.length + ' décors' : '')],
            ['Date', (($('bkDate') || {}).value || '') + (time ? ' à ' + time.dataset.time : '')],
            ['Durée', durationLabel(state.hours)], ['Tarif', priceText()]]
             .filter(function (x) { return x[1]; })
@@ -2196,10 +2339,11 @@
     col.T = [0, 0, 0];
     if (av) TUBES.forEach(function (f) { var t = lightVec(s.lights[f.id]), k = f.power == null ? 1 : f.power; col.T = col.T.map(function (x, i) { return x + t[i] * k; }); });
     var amb = LIGHTS.ambient, TB = LIGHTS.tube || {}, SH = LIGHTS.shadows || {};
-    var im = withDecor(current.imgs, s);
+    var im = withDecor(current.imgs, s), lamps = lampLights();
     renderer.draw({
+      lamps: lamps,
       base: im.base, passL: im.passL, passR: im.passR,
-      view: v, on: !av || anyLightOn(s),
+      view: v, on: !av || anyLightOn(s) || lamps.n > 0,
       // lumière renvoyée par la pièce : celle des deux Amaran, plus un faible rebond du tube
       amb: { C: [0, 1, 2].map(function (i) { return amb * (col.L[i] + col.R[i]) / 2 + (TB.bounce || 0) * col.T[i]; }), R: refVec.map(function (x) { return amb * x; }) },
       col: col, ref: { L: refVec, R: refVec }, geo: geo, matte: im.matte || null,
@@ -2339,7 +2483,7 @@
   window.RoomcastConfigurator = {
     bookingPayload: function () {
       var o = { session: state.session, hours: state.hours, recap: recap(false) };
-      if (isAV() && state.space) o.layout = state.space.data; // plan complet, pour préparer l'espace
+      if (isAV() && state.space && !spaceStale()) o.layout = state.space.data; // plan complet, pour préparer l'espace
       return o;
     },
     refreshSlots: function () { refreshSlots(); },

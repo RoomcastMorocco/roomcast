@@ -4,7 +4,20 @@
    un équipement ou une photo. Les prix sont dans tarifs.js.
    Voir docs/configurateur.md.
    ───────────────────────────────────────────────────────────── */
-window.ROOMCAST_STUDIO = {
+window.ROOMCAST_STUDIO = (function (RC) {
+  /* Élément du catalogue unique (catalogue.js : dénomination, quantité, dimensions, précisions),
+     complété des réglages propres au Configurateur (photos, détourages, calibrages). */
+  function rc(id, own) {
+    var it = RC.item(id), o = {}, k;
+    for (k in it) o[k] = it[k];
+    o.stock = it.qty == null ? null : it.qty;
+    if (it.lamp) o.range = it.lamp.range;
+    for (k in own || {}) o[k] = own[k];
+    if (it.lamp && it.lamp.head && o.head) { o.head.tilt = it.lamp.head.tilt; o.head.tilt0 = it.lamp.head.tilt0; }
+    return o;
+  }
+  function L(id) { return RC.label(id); }
+  return {
   /* Changer de version efface les réglages mémorisés des visiteurs */
   version: 4,
 
@@ -48,16 +61,15 @@ window.ROOMCAST_STUDIO = {
          file : détourage du visuel officiel, vu de dos (orienté vers la personne), suspendu à son support ;
          pxcm : pixels par cm ; top : point d'attache au support ; body : centre du corps du micro (pixels). */
       models: [
-        { id: 'sm7b',   label: 'Shure SM7B',  stock: 1, file: 'audio/sm7b.webp', pxcm: 25.65, top: [171.5, 2], body: [178, 268] },
-        { id: 'podmic', label: 'RØDE PodMic', stock: 2, file: 'audio/podmic.webp', pxcm: 28.05, top: [154.7, 1.2], body: [153.6, 233.4] }
+        rc('sm7b', { file: 'audio/sm7b.webp', pxcm: 25.65, top: [171.5, 2], body: [178, 268] }),
+        rc('podmic', { file: 'audio/podmic.webp', pxcm: 28.05, top: [154.7, 1.2], body: [153.6, 233.4] })
       ]
     },
     /* requires.setups : mobiliers compatibles (absent = toujours compatible).
        stock: null = pas de limite connue. */
     stands: [
-      { id: 'floor', label: 'Floor Stand', short: 'Pied de sol', detail: 'Pied noir, base tripode', stock: null },
-      { id: 'arm',   label: 'RØDE PSA1+',  short: 'Bras articulé', detail: 'Fixé à la table', stock: null,
-        requires: { setups: ['desk', 'desk-grise', 'desk-transparente', 'desk-duo'] } }
+      rc('floor'),
+      rc('arm', { requires: { setups: ['desk', 'desk-grise', 'desk-transparente', 'desk-duo'] } })
     ],
     /* Supports dans la photo, en pièces détourées (repères en pixels de chaque pièce, pxcm : pixels par cm).
        boom : pied K&M 27105 (hauteur 90 à 160 cm, perche de 80,5 cm, rotule à 45 cm de l'extrémité) ;
@@ -127,15 +139,15 @@ window.ROOMCAST_STUDIO = {
     phones: {
       counts: [0, 1, 2],
       models: [
-        { id: 'm40x',  label: 'Audio-Technica ATH-M40x', stock: 2 }
+        rc('ath-m40x', { id: 'm40x' })
       ]
     }
   },
 
   /* ── 03 — CAMÉRA (Audio & Video uniquement) ── */
   cameras: [
-    { id: 'byoc',   label: 'Bring Your Own Camera', detail: 'J’apporte ma caméra' },
-    { id: 'osmo',   label: 'DJI Osmo Pocket 3',     detail: 'Mise à disposition par ROOMCAST', card: true }
+    rc('byoc'),
+    rc('osmo')
   ],
   /* Question affichée pour les caméras marquées card: true */
   cameraCard: [
@@ -144,11 +156,7 @@ window.ROOMCAST_STUDIO = {
   ],
 
   /* ── 04 — FOND ── */
-  walls: [
-    { id: 'black', label: 'Black Wall', detail: 'Rideaux noirs', tone: '#0d0d0d' },
-    { id: 'grey',  label: 'Grey Wall',  detail: 'Rideaux gris',  tone: '#4a4a4a' },
-    { id: 'white', label: 'White Wall', detail: 'Mur blanc',     tone: '#d6d4d6' }
-  ],
+  walls: RC.walls.map(function (w) { return { id: w.id, label: w.label, detail: w.detail, tone: w.tone }; }),
 
   /* ── 05 — MOBILIER ──
      Configurations photographiées uniquement (aucune composition libre).
@@ -172,26 +180,28 @@ window.ROOMCAST_STUDIO = {
      */
   decor: {
     title: 'Choose My Accessories',
+    /* Tapis : le noir est celui des photos ; le gris remplace sa teinte au sol (tint : couleur moyenne visée) */
+    rugs: [rc('tapis-noir'), rc('tapis-gris', { tint: [104, 104, 108] })],
     items: [
-      { id: 'skurup', label: 'Black Floor Lamp', detail: 'IKEA SKURUP · noir', file: 'decor/skurup.webp', thumb: 'decor/skurup-vignette.webp',
-        group: 'lamp', place: 'back', side: 'L', heightCm: 126, range: [118, 187], stretch: [0.2825, 0.8104], foot: [0.63, 0.968], base: 0.73, faceCenter: true,
+      rc('skurup', { file: 'decor/skurup.webp', thumb: 'decor/skurup-vignette.webp',
+        group: 'lamp', place: 'back', side: 'L', heightCm: 126, stretch: [0.2825, 0.8104], foot: [0.63, 0.968], base: 0.73, faceCenter: true,
         light: { kind: 'spot', at: [0.1335, 0.0967], color: [255, 205, 150] },
         /* tête orientable : articulation (pixels du détourage), contour de la tête, inclinaison photographiée
            (tilt0, degrés au-dessus de l'horizontale), limites (à confirmer), directions (raccourci horizontal) */
         head: { pivot: [272, 222], tilt0: 21, tilt: [-30, 90], pad: [70, 120, 10],
           poly: [[0, 0], [262, 0], [262, 172], [249, 190], [262, 207], [274, 213], [277, 232], [256, 236], [0, 282]],
-          dirs: { mur: { label: 'Mur', sx: 0.5 }, centre: { label: 'Centre', sx: 1 }, mobilier: { label: 'Mobilier', sx: 0.78 } } } },
-      { id: 'lauters', label: 'Wood Floor Lamp', detail: 'IKEA LAUTERS · frêne et blanc', file: 'decor/lauters.webp', thumb: 'decor/lauters-vignette.webp',
-        group: 'lamp', place: 'back', side: 'R', heightCm: 147, range: [119, 151], stretch: [0.2029, 0.44], foot: [0.553, 0.965], base: 0.95,
-        light: { kind: 'shade', box: [0.17, 0.0, 0.935, 0.205], color: [255, 214, 168] } },
-      { id: 'plante-150', label: 'Plant 150 cm', detail: 'Cache-pot noir', file: 'decor/plante-150.webp', thumb: 'decor/plante-150-vignette.webp',
-        group: 'plant', place: 'back', side: 'R', heightCm: 152.2, foot: [0.504, 0.9795], base: 0.7207 },
-      { id: 'plante-170', label: 'Plant 170 cm', detail: 'Cache-pot noir', file: 'decor/plante-170.webp', thumb: 'decor/plante-170-vignette.webp',
-        group: 'plant', place: 'back', side: 'L', heightCm: 171.8, foot: [0.502, 0.9819], base: 0.7179 },
-      { id: 'table-noire', label: 'Black Side Table', detail: 'Ø 30 cm · H. 50 cm', file: 'decor/table-noire.webp', thumb: 'decor/table-noire-vignette.webp',
-        group: 'table', place: 'seat', side: 'L', heightCm: 54.8, foot: [0.5, 0.9517], base: 0.8667 },
-      { id: 'table-blanche', label: 'White Side Table', detail: 'Ø 30 cm · H. 50 cm', file: 'decor/table-blanche.webp', thumb: 'decor/table-blanche-vignette.webp',
-        group: 'table', place: 'seat', side: 'R', heightCm: 54.8, foot: [0.5, 0.9517], base: 0.8667 }
+          dirs: { mur: { label: 'Mur', sx: 0.5 }, centre: { label: 'Centre', sx: 1 }, mobilier: { label: 'Mobilier', sx: 0.78 } } } }),
+      rc('lauters', { file: 'decor/lauters.webp', thumb: 'decor/lauters-vignette.webp',
+        group: 'lamp', place: 'back', side: 'R', heightCm: 147, stretch: [0.2029, 0.44], foot: [0.553, 0.965], base: 0.95,
+        light: { kind: 'shade', box: [0.17, 0.0, 0.935, 0.205], color: [255, 214, 168] } }),
+      rc('plante-150', { file: 'decor/plante-150.webp', thumb: 'decor/plante-150-vignette.webp',
+        group: 'plant', place: 'back', side: 'R', heightCm: 152.2, foot: [0.504, 0.9795], base: 0.7207 }),
+      rc('plante-170', { file: 'decor/plante-170.webp', thumb: 'decor/plante-170-vignette.webp',
+        group: 'plant', place: 'back', side: 'L', heightCm: 171.8, foot: [0.502, 0.9819], base: 0.7179 }),
+      rc('table-noire', { file: 'decor/table-noire.webp', thumb: 'decor/table-noire-vignette.webp',
+        group: 'table', place: 'seat', side: 'L', heightCm: 54.8, foot: [0.5, 0.9517], base: 0.8667 }),
+      rc('table-blanche', { file: 'decor/table-blanche.webp', thumb: 'decor/table-blanche-vignette.webp',
+        group: 'table', place: 'seat', side: 'R', heightCm: 54.8, foot: [0.5, 0.9517], base: 0.8667 })
     ],
   },
   /* Sol visible de chaque cadrage (fractions de l'image) : ligne du mur du fond (wall), bords du sol
@@ -213,15 +223,19 @@ window.ROOMCAST_STUDIO = {
   ],
   setups: [
     { id: 'libre', label: 'Espace vide', photo: 'vide', places: 0 },
-    { id: 'fauteuil-blanc', group: 'seat', label: 'Ivory Seat', photo: 'fauteuil-blanc', places: 1 },
-    { id: 'fauteuil-capitonne', group: 'seat', label: 'Taupe Sofa', photo: 'fauteuil-taupe', places: 1,
+    { id: 'fauteuil-blanc', group: 'seat', label: L('ivory-seat'), photo: 'fauteuil-blanc', places: 1, furniture: ['ivory-seat'] },
+    { id: 'fauteuil-capitonne', group: 'seat', label: L('taupe-sofa'), photo: 'fauteuil-taupe', places: 1, furniture: ['taupe-sofa'],
       addSeat: { photo: 'fauteuil-taupe-2', label: '2 Taupe Sofas' } },
-    { id: 'canape-gris', group: 'seat', label: 'Grey Sofa', photo: 'canape-gris', places: 3 },
-    { id: 'lit-gris', group: 'seat', label: 'Grey Bed', photo: 'lit-gris', places: 2, maxMics: 2 },
-    { id: 'desk', group: 'desk', label: 'White Desk', short: 'White Desk', photo: 'table', places: 0 },
-    { id: 'desk-grise', group: 'desk', label: 'White Desk + Graphite Chair', short: '+ Graphite Chair', photo: 'table-chaise-grise', places: 1 },
-    { id: 'desk-transparente', group: 'desk', label: 'White Desk + Ice Chair', short: '+ Ice Chair', photo: 'table-transparente-1', places: 1 },
-    { id: 'desk-duo', group: 'desk', label: 'White Desk + 2 Ice Chairs', short: '+ 2 Ice Chairs', photo: 'table-transparente-2', places: 2 }
+    { id: 'canape-gris', group: 'seat', label: L('grey-sofa'), photo: 'canape-gris', places: 3, furniture: ['grey-sofa'] },
+    /* Meubles du catalogue commun dont le visuel est à venir (docs/visuels-a-generer.md) */
+    { id: 'taupe-duo', group: 'seat', label: L('taupe-duo'), photo: 'taupe-duo', places: 2, furniture: ['taupe-duo'] },
+    { id: 'black-sofa', group: 'seat', label: L('black-sofa'), photo: 'black-sofa', places: 2, furniture: ['black-sofa'] },
+    { id: 'graphite-sofa', group: 'seat', label: L('graphite-sofa'), photo: 'graphite-sofa', places: 2, furniture: ['graphite-sofa'] },
+    { id: 'lit-gris', group: 'seat', label: L('grey-bed'), photo: 'lit-gris', places: 2, maxMics: 2, furniture: ['grey-bed'] },
+    { id: 'desk', group: 'desk', label: L('white-desk'), short: L('white-desk'), photo: 'table', places: 0, furniture: ['white-desk'] },
+    { id: 'desk-grise', group: 'desk', label: L('white-desk') + ' + ' + L('graphite-chair'), short: '+ ' + L('graphite-chair'), photo: 'table-chaise-grise', places: 1, furniture: ['white-desk', 'graphite-chair'] },
+    { id: 'desk-transparente', group: 'desk', label: L('white-desk') + ' + ' + L('ice-chair'), short: '+ ' + L('ice-chair'), photo: 'table-transparente-1', places: 1, furniture: ['white-desk', 'ice-chair'] },
+    { id: 'desk-duo', group: 'desk', label: L('white-desk') + ' + 2 ' + L('ice-chair') + 's', short: '+ 2 ' + L('ice-chair') + 's', photo: 'table-transparente-2', places: 2, furniture: ['white-desk', 'ice-chair', 'ice-chair'] }
   ],
   /* Audio Only : configuration standard, sans personnalisation */
   standard: { wall: 'black', setup: 'libre' },
@@ -229,10 +243,10 @@ window.ROOMCAST_STUDIO = {
   /* ── 06 — LUMIÈRES (Audio & Video) ── */
   lights: {
     model: 'Amaran 150c',
-    kelvin: { min: 2500, max: 7500, step: 50 },
+    kelvin: RC.lights.kelvin,
     /* Réglage de référence = éclairage au moment de la prise de vue.
        Avec ces valeurs, l'aperçu montre la photo telle quelle. */
-    reference: { on: true, intensity: 70, kelvin: 5600, hue: 0, saturation: 0 },
+    reference: RC.lights.reference,
     fixtures: [
       { id: 'L', label: 'Projecteur gauche', short: 'Gauche' },
       { id: 'R', label: 'Projecteur droit',  short: 'Droite' },
@@ -241,14 +255,7 @@ window.ROOMCAST_STUDIO = {
       { id: 'T', label: 'Tube RGB', short: 'Tube RGB', kind: 'tube', power: 1.1, start: { on: false } }
     ],
     /* Ambiances en un clic (le client peut ensuite tout ajuster) */
-    presets: [
-      { id: 'studio',  label: 'Studio',     L: { on: true, intensity: 70, kelvin: 5600, saturation: 0 },  R: { on: true, intensity: 70, kelvin: 5600, saturation: 0 } },
-      { id: 'warm',    label: 'Chaleureux', L: { on: true, intensity: 75, kelvin: 3200, saturation: 0 },  R: { on: true, intensity: 60, kelvin: 3200, saturation: 0 } },
-      { id: 'cool',    label: 'Froid',      L: { on: true, intensity: 70, kelvin: 7000, saturation: 0 },  R: { on: true, intensity: 70, kelvin: 7000, saturation: 0 } },
-      { id: 'drama',   label: 'Contraste',  L: { on: true, intensity: 90, kelvin: 4300, saturation: 0 },  R: { on: true, intensity: 15, kelvin: 4300, saturation: 0 } },
-      { id: 'sunset',  label: 'Sunset',     L: { on: true, intensity: 80, hue: 28,  saturation: 85 },     R: { on: true, intensity: 65, hue: 330, saturation: 60 } },
-      { id: 'neon',    label: 'Néon',       L: { on: true, intensity: 80, hue: 300, saturation: 90 },     R: { on: true, intensity: 80, hue: 190, saturation: 90 } }
-    ],
+    presets: RC.lights.presets,
     /* Zone éclairée par chaque projecteur, par angle de vue
        (coordonnées relatives à l'image : 0 = gauche/haut, 1 = droite/bas).
        Inutile pour les photos livrées avec des passes lumière. */
@@ -364,3 +371,4 @@ window.ROOMCAST_STUDIO = {
     'fauteuil-blanc': {}, 'fauteuil-taupe': {}
   }
 };
+})(window.ROOMCAST_CATALOGUE);
