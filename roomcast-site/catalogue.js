@@ -30,10 +30,10 @@ window.ROOMCAST_CATALOGUE = (function () {
       /* ── Mobilier ── */
       { id: 'ivory-seat', sim: 'Ivory Seat', label: 'Ivory Seat', group: 'furniture', size: [90, 85, 85], color: '#f1e9dc', shape: 'seat', qty: 1, places: 1, tools: BOTH },
       { id: 'taupe-sofa', sim: 'Velvet Seat', label: 'Taupe Sofa', group: 'furniture', size: [100, 90, 90], color: '#b49c87', shape: 'tufted', qty: 2, places: 1, tools: BOTH },
-      { id: 'taupe-duo', sim: 'Taupe Duo', label: 'Taupe Duo', group: 'furniture', size: [165, 90, 90], color: '#b49c87', shape: 'tufted', qty: 1, places: 2, tools: BOTH, visual: 'à venir' },
+      { id: 'taupe-duo', sim: 'Taupe Duo', label: 'Taupe Duo', group: 'furniture', size: [165, 90, 90], color: '#b49c87', shape: 'tufted', qty: 1, places: 2, tools: BOTH },
       { id: 'grey-sofa', sim: 'Canapé 3 places', label: 'Grey Sofa', group: 'furniture', size: [210, 90, 90], color: '#85858b', shape: 'chester', qty: 2, places: 3, tools: BOTH },
-      { id: 'black-sofa', sim: 'Canapé', label: 'Black Sofa', group: 'furniture', size: [160, 85, 80], color: '#222225', shape: 'leather', qty: 1, places: 2, tools: BOTH, visual: 'à venir' },
-      { id: 'graphite-sofa', sim: 'Canapé IKEA 2 places', label: 'Graphite Sofa', group: 'furniture', size: [121, 78, 68], color: '#414344', shape: 'ikea', qty: 2, places: 2, tools: BOTH, visual: 'à venir' },
+      { id: 'black-sofa', sim: 'Canapé', label: 'Black Sofa', group: 'furniture', size: [160, 85, 80], color: '#222225', shape: 'leather', qty: 1, places: 2, tools: BOTH },
+      { id: 'graphite-sofa', sim: 'Canapé IKEA 2 places', label: 'Graphite Sofa', group: 'furniture', size: [121, 78, 68], color: '#414344', shape: 'ikea', qty: 2, places: 2, tools: BOTH },
       { id: 'grey-bed', sim: 'Lit 180 × 200 cm', label: 'Grey Bed', detail: '180 × 200 cm', group: 'furniture', size: [180, 200, 110], color: '#77777e', shape: 'bed', qty: 1, places: 2, tools: BOTH },
       { id: 'white-desk', sim: 'White Desk', label: 'White Desk', group: 'furniture', size: [160, 75, 75], color: '#ffffff', shape: 'desk', qty: 1, desk: true, tools: BOTH },
       { id: 'graphite-chair', sim: 'Graphite Chair', label: 'Graphite Chair', group: 'furniture', size: [58, 58, 90], color: '#545458', shape: 'chair', qty: 1, places: 1, tools: BOTH },

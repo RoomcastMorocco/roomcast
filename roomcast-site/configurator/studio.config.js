@@ -117,6 +117,14 @@ window.ROOMCAST_STUDIO = (function (RC) {
         3: [{ u: 0.2, side: 'L', clear: [null, null], tbl: 'L' }, { u: 0.5, side: 'R', clear: [null, null] },
             { u: 0.8, side: 'R', clear: [null, null], tbl: 'R' }]
       },
+      'taupe-duo': 'canape-2', 'black-sofa': 'canape-2', 'graphite-sofa': 'canape-2',
+      'canape-2': {
+        all: { occ: 66, back: 45, h: 108 },
+        1: [{ u: 0.5, side: 'R', clear: [null, null] }],
+        2: [{ u: 0.3, side: 'L', clear: [null, null], tbl: 'L' }, { u: 0.7, side: 'R', clear: [null, null], tbl: 'R' }],
+        3: [{ u: 0.3, side: 'L', clear: [null, null], tbl: 'L' }, { u: 0.7, side: 'R', clear: [null, null] },
+            { u: 1.3, back: 15, h: 158, side: 'R', clear: [30, 30] }]
+      },
       'lit-gris': {
         all: { occ: 55, h: 122 },
         1: [{ x: 0.38, y: 0.66, side: 'L', clear: [58, null], tbl: 'L' }],
@@ -227,7 +235,6 @@ window.ROOMCAST_STUDIO = (function (RC) {
     { id: 'fauteuil-capitonne', group: 'seat', label: L('taupe-sofa'), photo: 'fauteuil-taupe', places: 1, furniture: ['taupe-sofa'],
       addSeat: { photo: 'fauteuil-taupe-2', label: '2 Taupe Sofas' } },
     { id: 'canape-gris', group: 'seat', label: L('grey-sofa'), photo: 'canape-gris', places: 3, furniture: ['grey-sofa'] },
-    /* Meubles du catalogue commun dont le visuel est à venir (docs/visuels-a-generer.md) */
     { id: 'taupe-duo', group: 'seat', label: L('taupe-duo'), photo: 'taupe-duo', places: 2, furniture: ['taupe-duo'] },
     { id: 'black-sofa', group: 'seat', label: L('black-sofa'), photo: 'black-sofa', places: 2, furniture: ['black-sofa'] },
     { id: 'graphite-sofa', group: 'seat', label: L('graphite-sofa'), photo: 'graphite-sofa', places: 2, furniture: ['graphite-sofa'] },
@@ -336,6 +343,12 @@ window.ROOMCAST_STUDIO = (function (RC) {
     'face/black/fauteuil-blanc': { base: 'face/grey__vide', layers: ['rideau-noir', 'fauteuil-blanc'] },
     'face/grey/fauteuil-taupe': { base: 'face/grey__vide', layers: ['fauteuil-taupe'] },
     'face/black/fauteuil-taupe': { base: 'face/grey__vide', layers: ['rideau-noir', 'fauteuil-taupe'] },
+    'face/grey/taupe-duo': { base: 'face/grey__vide', layers: ['taupe-duo'] },
+    'face/black/taupe-duo': { base: 'face/grey__vide', layers: ['rideau-noir', 'taupe-duo'] },
+    'face/grey/black-sofa': { base: 'face/grey__vide', layers: ['black-sofa'] },
+    'face/black/black-sofa': { base: 'face/grey__vide', layers: ['rideau-noir', 'black-sofa'] },
+    'face/grey/graphite-sofa': { base: 'face/grey__vide', layers: ['graphite-sofa'] },
+    'face/black/graphite-sofa': { base: 'face/grey__vide', layers: ['rideau-noir', 'graphite-sofa'] },
     // White Wall : une seule pièce pour les sept configurations, celle du visuel validé White Desk + Graphite Chair ;
     // seul le mobilier change (fichiers exacts, sans perte, avec leur masque d'éclairage)
     'face/white/vide': { src: 'face/white__vide.webp', matte: 'face/white__vide__matte.png' },
@@ -345,6 +358,9 @@ window.ROOMCAST_STUDIO = (function (RC) {
     'face/white/table-transparente-2': { src: 'face/white__table-transparente-2.webp', matte: 'face/white__table-transparente-2__matte.png' },
     'face/white/fauteuil-blanc': { src: 'face/white__fauteuil-blanc.webp', matte: 'face/white__fauteuil-blanc__matte.png' },
     'face/white/fauteuil-taupe': { src: 'face/white__fauteuil-taupe.webp', matte: 'face/white__fauteuil-taupe__matte.png' },
+    'face/white/taupe-duo': { src: 'face/white__taupe-duo.webp', matte: 'face/white__taupe-duo__matte.png' },
+    'face/white/black-sofa': { src: 'face/white__black-sofa.webp', matte: 'face/white__black-sofa__matte.png' },
+    'face/white/graphite-sofa': { src: 'face/white__graphite-sofa.webp', matte: 'face/white__graphite-sofa__matte.png' },
     // Grey Sofa et Grey Bed : photos validées fournies pour chaque fond, utilisées telles quelles
     // (cadrage propre à ces photos), avec leur masque d'éclairage (rouge = mur ou rideau, vert = mobilier)
     'face/black/canape-gris': { src: 'face/black__canape-gris.webp', matte: 'face/black__canape-gris__matte.png', floor: 'sofa', frame: '3:2' },
@@ -368,7 +384,9 @@ window.ROOMCAST_STUDIO = (function (RC) {
     'rideau-noir': { file: 'rideau__noir', masked: true },
     'table': {}, 'chaise-grise': {},
     'chaise-transparente-1': { add: true }, 'chaises-transparentes-2': { add: true },
-    'fauteuil-blanc': {}, 'fauteuil-taupe': {}
+    'fauteuil-blanc': {}, 'fauteuil-taupe': {},
+    // canapés 2 places : même échelle et même profondeur que les fauteuils (6,24 px/cm à 1600 px), ombre de contact incluse
+    'taupe-duo': {}, 'black-sofa': {}, 'graphite-sofa': {}
   }
 };
 })(window.ROOMCAST_CATALOGUE);
