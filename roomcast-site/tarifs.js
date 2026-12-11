@@ -45,7 +45,8 @@ window.ROOMCAST_TARIFS = {
   function fill() {
     [].forEach.call(document.querySelectorAll('[data-tarif-prix]'), function (el) {
       var v = el.getAttribute('data-tarif-prix').split(':');
-      el.textContent = T.format(T.prix(+v[v.length - 1]));
+      var n = T.prix(+v[v.length - 1]);
+      if (n != null) el.textContent = T.format(n); // sinon, le prix écrit dans la page reste affiché
     });
     // data-tarif-nom="4" → « Half-Day Session » ; data-tarif-label="4" → « 4 heures »
     [].forEach.call(document.querySelectorAll('[data-tarif-nom], [data-tarif-label]'), function (el) {

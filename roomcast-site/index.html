@@ -191,7 +191,23 @@ body {
 .sim-name { font-family: 'Inter', Arial, sans-serif; font-size: 18px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
 .sim-desc { font-size: 14px; color: var(--ink2); line-height: 1.65; flex: 1; }
 .steps.steps-3 { grid-template-columns: repeat(3, 1fr); }
-h2.philo { margin-bottom: 0; }
+/* Notre philosophie : la phrase sur une seule ligne, en défilement lent et continu */
+.sec h2.philo { margin: 0 -48px; max-width: none; font-size: clamp(30px, 4vw, 60px); line-height: 1.25; }
+.philo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.philo-band {
+  display: block; overflow: hidden; white-space: nowrap; padding: 0.08em 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.philo-track { display: inline-flex; will-change: transform; animation: philo-scroll 90s linear infinite; }
+.philo-grp { display: inline-flex; flex-shrink: 0; }
+.philo-grp span { padding-right: 1.6em; }
+@keyframes philo-scroll { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .philo-band { white-space: normal; -webkit-mask-image: none; mask-image: none; padding: 0 48px; }
+  .philo-track { animation: none; display: block; }
+  .philo-grp + .philo-grp, .philo-grp span + span { display: none; }
+}
 
 /* ── EXPERIENCE LIST ── */
 .exp-list { margin-top: 56px; border-top: 0.5px solid var(--rule); }
@@ -462,6 +478,8 @@ h2.philo { margin-bottom: 0; }
   .hero-visual { margin: 0; border-radius: 0; aspect-ratio: 16/9; }
   .social { padding: 20px 24px; }
   .sec { padding: 48px 24px; }
+  .sec h2.philo { margin: 0 -24px; }
+  .philo-track { animation-duration: 75s; }
   .svc-grid { grid-template-columns: 1fr; }
   .steps, .steps.steps-3 { grid-template-columns: 1fr; }
   .sim-grid { grid-template-columns: 1fr; }
@@ -495,7 +513,7 @@ h2.philo { margin-bottom: 0; }
   .hero-btns .btn-dark, .hero-btns .btn-line { text-align: center; }
 }
 </style>
-<link rel="stylesheet" href="configurator/configurator.css">
+<link rel="stylesheet" href="configurator/configurator.css?v=20261211c">
 </head>
 <body>
 
@@ -539,7 +557,7 @@ h2.philo { margin-bottom: 0; }
     <div class="badge-i"><div class="badge-v">20 m²</div></div>
     <div class="badge-i"><div class="badge-v">Audio pro</div></div>
     <div class="badge-i"><div class="badge-v">Lumière pro</div></div>
-    <div class="badge-i"><div class="badge-v">Sur mesure</div></div>
+    <div class="badge-i"><div class="badge-v">Studio privatif</div></div>
   </div>
 </section>
 
@@ -630,19 +648,19 @@ h2.philo { margin-bottom: 0; }
   <div class="price-grid">
     <div class="pc">
       <div class="pc-name" data-tarif-nom="1">Hourly Session</div>
-      <div class="pc-val" data-tarif-prix="1"></div>
+      <div class="pc-val" data-tarif-prix="1">300 DH</div>
       <div class="pc-unit" data-tarif-label="1">1 heure</div>
       <button class="pc-btn" onclick="if (window.configureSpace) configureSpace(1)">Configurer mon espace</button>
     </div>
     <div class="pc">
       <div class="pc-name" data-tarif-nom="4">Half-Day Session</div>
-      <div class="pc-val" data-tarif-prix="4"></div>
+      <div class="pc-val" data-tarif-prix="4">1 000 DH</div>
       <div class="pc-unit" data-tarif-label="4">4 heures</div>
       <button class="pc-btn" onclick="if (window.configureSpace) configureSpace(4)">Configurer mon espace</button>
     </div>
     <div class="pc">
       <div class="pc-name" data-tarif-nom="8">Full-Day Session</div>
-      <div class="pc-val" data-tarif-prix="8"></div>
+      <div class="pc-val" data-tarif-prix="8">1 500 DH</div>
       <div class="pc-unit" data-tarif-label="8">8 heures</div>
       <button class="pc-btn" onclick="if (window.configureSpace) configureSpace(8)">Configurer mon espace</button>
     </div>
@@ -671,7 +689,10 @@ h2.philo { margin-bottom: 0; }
 <!-- NOTRE PHILOSOPHIE -->
 <section class="sec">
   <div class="eye">Notre philosophie</div>
-  <h2 class="philo">Rendre la production de contenu accessible à tous.</h2>
+  <h2 class="philo">
+    <span class="philo-sr">Rendre la production de contenu accessible à tous.</span>
+    <span class="philo-band" aria-hidden="true"><span class="philo-track"><span class="philo-grp"><span>Rendre la production de contenu accessible à tous.</span><span>Rendre la production de contenu accessible à tous.</span><span>Rendre la production de contenu accessible à tous.</span></span><span class="philo-grp"><span>Rendre la production de contenu accessible à tous.</span><span>Rendre la production de contenu accessible à tous.</span><span>Rendre la production de contenu accessible à tous.</span></span></span></span>
+  </h2>
 </section>
 
 <!-- FAQ -->
@@ -689,7 +710,7 @@ h2.philo { margin-bottom: 0; }
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Combien coûte une session ?<span class="faq-icon">+</span></button>
-      <div class="faq-a">Le tarif dépend uniquement de la durée réservée : <span data-tarif-prix="1"></span> pour 1 heure, <span data-tarif-prix="2"></span> pour 2 heures, <span data-tarif-prix="3"></span> pour 3 heures, <span data-tarif-prix="4"></span> la demi-journée (4 h) et <span data-tarif-prix="8"></span> la journée (8 h). Aucun supplément selon le décor choisi.</div>
+      <div class="faq-a">Le tarif dépend uniquement de la durée réservée : <span data-tarif-prix="1">300 DH</span> pour 1 heure, <span data-tarif-prix="2">600 DH</span> pour 2 heures, <span data-tarif-prix="3">900 DH</span> pour 3 heures, <span data-tarif-prix="4">1 000 DH</span> la demi-journée (4 h) et <span data-tarif-prix="8">1 500 DH</span> la journée (8 h). Aucun supplément selon le décor choisi.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)">Comment fonctionne la personnalisation ?<span class="faq-icon">+</span></button>
@@ -1167,9 +1188,9 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 });
 </script>
-<script src="tarifs.js" defer></script>
-<script src="catalogue.js" defer></script>
-<script src="configurator/studio.config.js" defer></script>
-<script src="configurator/configurator.js" defer></script>
+<script src="tarifs.js?v=20261211c" defer></script>
+<script src="catalogue.js?v=20261211c" defer></script>
+<script src="configurator/studio.config.js?v=20261211c" defer></script>
+<script src="configurator/configurator.js?v=20261211c" defer></script>
 </body>
 </html>

@@ -149,10 +149,11 @@
   }
   function maxMicsOf(s) { var d = setupDef(eff(s)); return d.maxMics || Infinity; }
   function suggestedMics(s) {
-    var c = counts(AUD.mics), want = Math.min(maxMicsOf(s), Math.max(1, placesOf(eff(s)))), best = c[0];
+    var c = counts(AUD.mics), want = Math.min(maxMicsOf(s), placesOf(eff(s))), best = c[0]; // espace vide : aucun micro
     c.forEach(function (n) { if (n <= want) best = n; });
     return best;
   }
+  function micsText(n) { return n ? n + ' micro' + (n > 1 ? 's' : '') : 'Aucun micro'; }
   function wallLabel(id) { var w = byId(CAT.walls, id); return w ? w.label : id; }
   function standOK(st, s) {
     if (st.requires && st.requires.setups && st.requires.setups.indexOf(eff(s).setup) < 0) return false;
@@ -2404,7 +2405,7 @@
     var segOf = function (o) { return o ? o.label : ''; };
     foldVal.wall.textContent = av ? segOf(byId(CAT.walls, s.wall)) : '';
     foldVal.furniture.textContent = av ? furnitureLabel(s) : '';
-    foldVal.audio.textContent = s.mics + ' micro' + (s.mics > 1 ? 's' : '');
+    foldVal.audio.textContent = micsText(s.mics);
     var lay0 = !!baseLayersOf(s);
     addPieceSec.hidden = !av;
     var white = s.wall === 'white';
@@ -2619,7 +2620,7 @@
     var mics = micPlan(s).map(function (q) {
       return byId(AUD.mics.models, q.m).label + ' sur ' + standText(byId(AUD.stands, q.st)) + ', à ' + (q.side === 'L' ? 'gauche' : 'droite');
     });
-    return n + ' micro' + (n > 1 ? 's' : '') + ' : ' + mics.join(' ; ') +
+    return (n ? micsText(n) + ' : ' + mics.join(' ; ') : micsText(0)) +
       ' · ' + (p ? p + ' casque' + (p > 1 ? 's' : '') + ' (' + mixLabel(AUD.phones, autoMix(AUD.phones, p)) + ')' : 'sans casque');
   }
   // Récapitulatif structuré : lignes générales + une entrée par décor
@@ -2689,7 +2690,7 @@
   function spaceRecap(display) {
     var sp = state.space, s = cur(), n = s.mics, p = s.phones, rows = sp.rows.slice();
     if (!display && sp.warnings.length) rows.push(['À vérifier', sp.warnings.join(' ; ')]); // pour l'équipe seulement
-    rows.push(['Audio', n + ' micro' + (n > 1 ? 's' : '') + ' (' + mixLabel(AUD.mics, mixOf(micModels(s))) + ') · ' +
+    rows.push(['Audio', micsText(n) + (n ? ' (' + mixLabel(AUD.mics, mixOf(micModels(s))) + ')' : '') + ' · ' +
       (p ? p + ' casque' + (p > 1 ? 's' : '') + ' (' + mixLabel(AUD.phones, autoMix(AUD.phones, p)) + ')' : 'sans casque')]);
     return { title: 'Décor', main: wallLabel(sp.wall) + ' · Space Simulator (aménagement personnalisé)', rows: rows };
   }
@@ -3114,7 +3115,7 @@
   }
   function renderSpec(s) {
     var items = isAV() ? [['wall', wallLabel(s.wall)], ['furn', furnitureLabel(s)]] : [['furn', 'Configuration standard']];
-    items = items.concat([['audio', s.mics + ' micro' + (s.mics > 1 ? 's' : '') + (s.phones ? ' · ' + s.phones + ' casque' + (s.phones > 1 ? 's' : '') : '')]]);
+    items = items.concat([['audio', micsText(s.mics) + (s.phones ? ' · ' + s.phones + ' casque' + (s.phones > 1 ? 's' : '') : '')]]);
     if (isAV()) {
       items.push(['light', lightSummary(s)]);
       if (s.aspect === '9:16') items.push(['fmt', 'Vertical 9:16']);

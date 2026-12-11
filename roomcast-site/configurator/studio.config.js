@@ -62,7 +62,7 @@ window.ROOMCAST_STUDIO = (function (RC) {
   audio: {
     console: 'L’ensemble du dispositif audio est connecté à une console RØDECaster Pro II.',
     mics: {
-      counts: [1, 2, 3],
+      counts: [0, 1, 2, 3], // 0 : espace vierge au départ
       /* Le client choisit le modèle de chaque micro (dans la limite du stock) ; il apparaît dans la photo.
          file : visuel ROOMCAST vu de dos (docs/visuels-a-generer.md) (orienté vers la personne), suspendu à son support ;
          pxcm : pixels par cm ; top : point d'attache au support ; body : centre du corps du micro (pixels). */
